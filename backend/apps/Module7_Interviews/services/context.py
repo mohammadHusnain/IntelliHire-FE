@@ -29,9 +29,27 @@ def _cv_summary(application):
     }
 
 
+def _profile(application):
+    """What the application form and, when the applicant has an account, their profile say. No name or contact details."""
+    profile = {
+        "education_level": application.get_education_level_display() if application.education_level else "",
+        "institution": (application.institution or "")[:200],
+        "graduation_year": application.graduation_year or "",
+    }
+    account = getattr(application.candidate_user, "candidate_profile", None) if application.candidate_user_id else None
+    if account is not None:
+        profile.update(
+            headline=(account.headline or "")[:150], target_role=(account.target_role or "")[:100],
+            experience_level=account.experience_level or "", skills=[str(s)[:60] for s in (account.skills or [])[:30]],
+            bio=redact_pii((account.bio or "")[:400], [application.full_name]),
+        )  # fmt: skip
+    return profile
+
+
 def build_context(application):
     job = application.job
     return {
+        "profile": _profile(application),
         "job_title": job.title,
         "company_name": job.company.name,
         "description": (job.description or "")[:DESCRIPTION_MAX],

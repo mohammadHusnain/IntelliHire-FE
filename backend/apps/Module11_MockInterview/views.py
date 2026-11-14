@@ -18,7 +18,7 @@ from apps.Module7_Interviews.serializers import AnswerSerializer, PublicProgress
 from apps.Module7_Interviews.services import engine
 
 from .models import InterviewRole, InterviewType
-from .serializers import CreateMockSerializer, MockDetailSerializer, MockRowSerializer, MockProgressSerializer, RoleSerializer
+from .serializers import CreateMockSerializer, LiveTokenSerializer, MockDetailSerializer, MockRowSerializer, MockProgressSerializer, RoleSerializer
 from .services import history, progress, sessions
 
 NOT_YOURS = OpenApiResponse(ErrorSerializer, description="No such session, or it is not yours.")
@@ -36,6 +36,15 @@ class _MockView(GenericAPIView):
         if found is None:
             raise NotFound("Session not found.")
         return found
+
+    def typed_session(self, request, session_id):
+        """The session for the typed start/answer path, which a live practice call does not use."""
+        from apps.Module7_Interviews.services.kinds import rules_for
+
+        session = self.session(request, session_id)
+        if rules_for(session.kind).live:
+            raise ApiError("This practice interview is a live voice call. Start the call instead.", "use_live_channel", 409)
+        return session
 
 
 class RolesView(_MockView):
@@ -82,9 +91,10 @@ class MockListCreateView(_MockView):
     @extend_schema(
         summary="Start a practice interview",
         description=(
-            "Creates the session (no questions are asked until `start`). Checks, in order: no other session in progress "
+            "Creates the session from the pre-interview form (`details`). The interview itself is a 3-minute live voice call: "
+            "get a token from `live/` and open the websocket. Checks, in order: no other session in progress "
             "(409, with `session_id` to resume), fewer than 5 sessions today (429, with `resets_at` and `Retry-After`), and for "
-            "`use_cv` a CV with readable text on your profile (400 `cv_missing`). A general interview never needs a CV."
+            "`use_cv` a CV with readable text on your profile (400 `cv_missing`)."
         ),
         request=CreateMockSerializer,
         responses={
@@ -98,12 +108,13 @@ class MockListCreateView(_MockView):
         data.is_valid(raise_exception=True)
         values = data.validated_data
         role = None
-        if values["interview_type"] == InterviewType.ROLE_SPECIFIC:
-            role = InterviewRole.objects.filter(pk=values.get("role_id"), is_active=True).first()
+        if values.get("role_id"):
+            role = InterviewRole.objects.filter(pk=values["role_id"], is_active=True).first()
             if role is None:
                 raise ApiError("Choose a role from the catalog.", "role_not_found", 400)
+        interview_type = InterviewType.ROLE_SPECIFIC if role else InterviewType.GENERAL
         try:
-            session = sessions.create(request.user, interview_type=values["interview_type"], role=role, use_cv=values["use_cv"], question_count=values.get("question_count"))
+            session = sessions.create(request.user, interview_type=interview_type, role=role, use_cv=values["use_cv"], details=dict(values["details"]))
         except sessions.OpenSessionExists as exc:
             return Response(
                 {"detail": "You already have a practice interview in progress. Resume or end it first.", "code": "session_in_progress", "session_id": exc.session_id},
@@ -153,7 +164,7 @@ class MockStartView(_MockView):
         responses={200: PublicProgressSerializer, 404: NOT_YOURS, 410: GONE, 429: OpenApiResponse(ErrorSerializer, description="Too many requests."), 503: OpenApiResponse(ErrorSerializer, description="No question could be made right now; try again (`Retry-After`).")},
     )
     def post(self, request, session_id):
-        return Response(engine.start(self.session(request, session_id)))
+        return Response(engine.start(self.typed_session(request, session_id)))
 
 
 class MockAnswerView(_MockView):
@@ -178,7 +189,7 @@ class MockAnswerView(_MockView):
         },  # fmt: skip
     )
     def post(self, request, session_id):
-        session = self.session(request, session_id)
+        session = self.typed_session(request, session_id)
         data = AnswerSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         values = data.validated_data
@@ -208,6 +219,35 @@ class MockFeedbackRetryView(_MockView):
     def post(self, request, session_id):
         sessions.retry_feedback(self.session(request, session_id))
         return Response({"detail": "Feedback queued."}, status=http.HTTP_202_ACCEPTED)
+
+
+class MockLiveTokenView(_MockView):
+    serializer_class = LiveTokenSerializer
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "interview_start"
+
+    @extend_schema(
+        summary="Get a token for the live call",
+        description=(
+            "A fresh one-time token for the first frame of `ws/interviews/live/` (`{\"type\": \"start\", \"token\": ...}`). "
+            "Asking again replaces the previous token. Only while the session is open."
+        ),
+        request=None,
+        responses={200: LiveTokenSerializer, 404: NOT_YOURS, 409: OpenApiResponse(ErrorSerializer, description="Already finished (`session_closed`).")},
+    )
+    def post(self, request, session_id):
+        return Response(sessions.live_token(self.session(request, session_id)))
+
+
+class MockClearView(_MockView):
+    @extend_schema(
+        summary="Delete my whole practice history",
+        description="Deletes every practice session exactly as a single delete does (transcripts, feedback, CV excerpts). Does not give back today's allowance.",
+        request=None,
+        responses={200: OpenApiResponse(description="{deleted: number of sessions}")},
+    )
+    def post(self, request):
+        return Response({"deleted": sessions.clear_all(request.user)})
 
 
 class MockProgressView(_MockView):

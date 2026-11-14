@@ -20,6 +20,11 @@ def overall_score(answer_scores):
     return min(Decimal(100), (sum(scores) / len(scores) * 10).quantize(CENTS, rounding=ROUND_HALF_UP))
 
 
+def metrics_score(metrics):
+    """Average of the KPI scores (0 to 10) times 10, rounded half up to two places; None when there are none."""
+    return overall_score((item or {}).get("score") for item in (metrics or {}).values())
+
+
 def rubric_averages(turns, kind):
     """Average 0 to 10 score per rubric criterion over the answers that were scored on it."""
     result = {}

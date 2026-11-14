@@ -10,6 +10,7 @@ from apps.Module5_Foundation.models import ActivityEvent, AIRequestLog, Notifica
 
 from .. import ai_hooks
 from ..models import InterviewSession, InterviewTurn
+from ..rubrics import metrics_for
 from ..services import evaluation
 from ..signals import interview_evaluated
 from .conftest import answer_turns
@@ -88,11 +89,16 @@ class TestWithHooks:
         hooks.install().score = 3.0
         monkeypatch.setattr(
             ai_hooks, "evaluate_session",
-            lambda s, t: {"summary": "Perfect!", "strengths": [], "weaknesses": [], "per_question": [], "recommendation": "advance", "overall_score": 100, "rubric_averages": {"role_alignment": 10}, "scored_answers": 99},
+            lambda s, t: {
+                "summary": "Perfect!", "strengths": [], "weaknesses": [], "per_question": [], "recommendation": "advance", "overall_score": 100,
+                "rubric_averages": {"role_alignment": 10}, "scored_answers": 99, "recommendations": ["Hire now."],
+                "metrics": {name: {"score": 3, "comment": "Thin."} for name in metrics_for("screening")},
+            },
         )  # fmt: skip
         session = finished(session_factory, application)
         evaluation.evaluate(session.pk)
         session.refresh_from_db()
+        # The overall score is the KPI average computed in code; the hook's own "overall_score" and verdict are dropped.
         assert session.recommendation == "not_recommended" and float(session.overall_score) == 30.0
         assert session.report["rubric_averages"] == {"role_alignment": 3.0} and session.report["scored_answers"] == 3
         assert "recommendation" not in session.report and "overall_score" not in session.report

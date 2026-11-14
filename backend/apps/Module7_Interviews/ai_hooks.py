@@ -73,17 +73,18 @@ def evaluate_answer(session, turn):
 
 
 def evaluate_session(session, turns):
-    """Called after the session completes, with every question, answer and stored per-answer evaluation.
+    """The insights call, after the session completes: the whole interview with its context, scored on the KPIs.
 
-    Screening and technical return {"summary", "strengths", "weaknesses", "per_question": [{"index", "comment"}]}, and for
-    technical also "technical_relevance" (strong|adequate|weak). Mock returns {"summary", "strengths", "weaknesses",
-    "suggestions", "dimension_comments": {communication, confidence, technical_relevance, structure}}.
-    The text never changes a score or the recommendation: those are computed in code.
+    Every kind returns {"summary", "strengths", "weaknesses", "metrics": {kpi: {"score" 0..10, "comment"}},
+    "recommendations"}. Screening and technical add "per_question": [{"index", "comment"}], technical also
+    "technical_relevance" (strong|adequate|weak); mock adds "suggestions" and "dimension_comments".
+    The overall score and the recommendation band are computed in code from the KPI scores.
     """
     from apps.Module5_Foundation.ai.llm import generate_json
     from apps.Module5_Foundation.ai.prompts import wrap_untrusted
 
-    from .services import scoring
+    from .rubrics import metrics_for
+    from .services import briefing, scoring
 
     scored = [t for t in turns if t.score is not None]
     overall = scoring.overall_score(t.score for t in scored)
@@ -98,10 +99,21 @@ def evaluate_session(session, turns):
         for t in turns
     )
 
+    candidate = briefing.candidate_block(session)
+    notes, excerpt = briefing.candidate_notes(session), briefing.cv_excerpt(session)
+    if excerpt:
+        candidate += "\n\nCV excerpt:\n" + wrap_untrusted("cv_excerpt", excerpt)
+    details = briefing.details_block(session)
+    if notes:
+        details += "\n\nThe candidate's own notes on what to focus on:\n" + wrap_untrusted("candidate_notes", notes[:1000])
+
     return generate_json(
         f"interview_report_{session.kind}",
         {
-            "job": _job(session),
+            "details": details,
+            "job": briefing.job_block(session),
+            "candidate": candidate,
+            "metrics": "\n".join(f"- {name}: {meaning}" for name, meaning in metrics_for(session.kind).items()),
             "scores": "\n".join(lines),
             "transcript": wrap_untrusted("interview_transcript", transcript),
         },

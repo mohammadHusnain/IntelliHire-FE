@@ -13,7 +13,8 @@ from ..models import InterviewRole, MockInterviewSession
 from ..services import progress
 from .conftest import create
 
-pytestmark = pytest.mark.django_db
+# The practice call is live now; these tests drive the shared typed engine underneath it (see `typed_engine`).
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("typed_engine")]
 URL = "/api/mock-interviews/"
 
 
@@ -84,7 +85,7 @@ class TestHistory:
 class TestProgress:
     def test_no_scored_sessions_is_an_empty_state_not_an_error(self, me):
         body = me.get(URL + "progress/").json()
-        assert body == {"scored_sessions": 0, "scores_over_time": [], "dimension_averages": {}, "best_score": None, "latest_score": None, "trend": None}
+        assert body == {"scored_sessions": 0, "scores_over_time": [], "dimension_averages": {}, "metric_averages": {}, "best_score": None, "latest_score": None, "trend": None}
 
     def test_best_latest_over_time_and_dimension_averages(self, me, scored_session):
         for days, score in ((5, 60), (4, 90), (3, 70), (1, 80)):

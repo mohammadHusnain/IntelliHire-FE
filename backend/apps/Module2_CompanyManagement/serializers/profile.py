@@ -30,10 +30,11 @@ class CompanyProfileSerializer(serializers.ModelSerializer):
             "logo",
             "company_size",
             "status",
+            "rejection_reason",
             "profile_completion",
             "created_at",
         ]
-        read_only_fields = ["id", "slug", "official_email", "status", "created_at"]
+        read_only_fields = ["id", "slug", "official_email", "status", "rejection_reason", "created_at"]
 
     def get_profile_completion(self, company) -> int:
         return profile_completion(company)

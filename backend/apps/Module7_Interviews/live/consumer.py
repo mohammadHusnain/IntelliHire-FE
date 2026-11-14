@@ -102,7 +102,8 @@ class InterviewLiveConsumer(AsyncWebsocketConsumer):
         try:
             self.session, prompt, seconds = await _open_session(raw_token)
         except ApiError as problem:
-            await self._send({"type": "error", "code": problem.code, "message": str(problem.detail)})
+            # DRF keeps the code on the detail (an ErrorDetail), not on the exception.
+            await self._send({"type": "error", "code": getattr(problem.detail, "code", "error"), "message": str(problem.detail)})
             await self.close(code=4403)
             return
         except Exception:

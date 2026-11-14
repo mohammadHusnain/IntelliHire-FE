@@ -24,15 +24,19 @@ class GeminiProvider(Provider):
 
     def __init__(self, client=None):
         self._injected = client
+        self._made = None
 
     def _client(self):
+        """The SDK client, kept on the provider: a client nothing holds is closed by the SDK before its request is sent."""
         if self._injected is not None:
             return self._injected
         if not settings.GEMINI_API_KEY:
             raise AIConfigurationError("GEMINI_API_KEY is not set.")
-        from google import genai
+        if self._made is None:
+            from google import genai
 
-        return genai.Client(api_key=settings.GEMINI_API_KEY)
+            self._made = genai.Client(api_key=settings.GEMINI_API_KEY)
+        return self._made
 
     @staticmethod
     def _call(func, **kwargs):
@@ -64,6 +68,8 @@ class GeminiProvider(Provider):
             temperature=temperature,
             max_output_tokens=max_tokens,
             response_mime_type="application/json",
+            # Constrain the reply to the template's schema; the caller still validates it.
+            response_json_schema=schema or None,
             http_options=types.HttpOptions(timeout=int(timeout * 1000)),
         )
         response = self._call(self._client().models.generate_content, model=model, contents=user, config=config)

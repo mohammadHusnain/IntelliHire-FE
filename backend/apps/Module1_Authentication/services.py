@@ -7,7 +7,7 @@ from rest_framework.exceptions import NotFound
 
 from apps.common.choices import CompanyStatus, UserRole, UserStatus
 from apps.common.errors import ApiError, violated_constraint
-from apps.common.permissions import get_membership
+from apps.common.permissions import get_membership, is_onboarding_owner
 from apps.common.storage import private_storage
 
 from . import auth_tokens, emails, tokens
@@ -126,7 +126,7 @@ def authenticate_credentials(email, password):
     user = authenticate_password(email, password)
     if user is None:
         raise ApiError(INVALID_CREDENTIALS, "invalid_credentials", 401)
-    if user.status != UserStatus.ACTIVE:
+    if user.status != UserStatus.ACTIVE and not is_onboarding_owner(user):
         raise ApiError(INACTIVE_MESSAGES[user.status], user.status, 403)
     if is_deactivated_member(user):
         raise ApiError(MEMBER_DEACTIVATED, "member_deactivated", 403)
@@ -151,7 +151,7 @@ def refresh_tokens(refresh_token):
     try:
         old = auth_tokens.load_refresh_token(refresh_token)
         user = User.objects.select_related("company_membership__company").filter(pk=old["user_id"]).first()
-        if user is None or user.status != UserStatus.ACTIVE:
+        if user is None or (user.status != UserStatus.ACTIVE and not is_onboarding_owner(user)):
             raise ApiError("Account is not active.", "account_inactive", 401)
         if is_deactivated_member(user):
             raise ApiError(MEMBER_DEACTIVATED, "member_deactivated", 401)

@@ -127,10 +127,10 @@ class TestRejectedCompanyJourney:
         company_id = admin_client.get("/api/platform-admin/companies/").json()["results"][0]["id"]
         admin_client.post(f"/api/platform-admin/companies/{company_id}/reject/", {"reason": "Details could not be verified."}, format="json")
         login = {"email": "owner@journey.example", "password": "Sunny-Day-4711"}
-        assert api_client.post("/api/auth/login/", login, format="json").json()["code"] == "rejected"
+        assert api_client.post("/api/auth/login/", login, format="json").json()["user"]["status"] == "rejected"  # profile-only access
         resubmit = {"official_email": login["email"], "password": login["password"], "company_name": "Journey Co Ltd", "industry": "Software", "admin_full_name": "Owner One", "admin_phone": "+92 300 1234567"}
         assert api_client.post("/api/auth/register/company/resubmit/", resubmit, format="json").status_code == 200
-        assert api_client.post("/api/auth/login/", login, format="json").json()["code"] == "pending_approval"
+        assert api_client.post("/api/auth/login/", login, format="json").json()["user"]["status"] == "pending_approval"
         assert admin_client.post(f"/api/platform-admin/companies/{company_id}/approve/").status_code == 200
         tokens = api_client.post("/api/auth/login/", login, format="json")
         assert tokens.status_code == 200

@@ -97,3 +97,37 @@ class BackupRecord(models.Model):
 
     def __str__(self):
         return f"Backup {self.finished_at:%Y-%m-%d %H:%M} ({self.status})"
+
+
+class AnnouncementTone(models.TextChoices):
+    INFO = "info", "Information"
+    WARNING = "warning", "Warning"
+    SUCCESS = "success", "Good news"
+
+
+class AnnouncementAudience(models.TextChoices):
+    ALL = "all", "Everyone"
+    CANDIDATE = "candidate", "Candidates"
+    COMPANY = "company", "Company staff"
+
+
+class Announcement(models.Model):
+    """The one platform-wide banner a platform admin sets. A single row (id 1), shown when enabled."""
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    enabled = models.BooleanField(default=False)
+    text = models.CharField(max_length=300, blank=True)
+    tone = models.CharField(max_length=10, choices=AnnouncementTone.choices, default=AnnouncementTone.INFO)
+    audience = models.CharField(max_length=10, choices=AnnouncementAudience.choices, default=AnnouncementAudience.ALL)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(id=1), name="announcement_single_row"),
+            enum_check("tone", AnnouncementTone, "announcement_tone_valid"),
+            enum_check("audience", AnnouncementAudience, "announcement_audience_valid"),
+        ]
+
+    def __str__(self):
+        return f"Announcement ({'on' if self.enabled else 'off'})"

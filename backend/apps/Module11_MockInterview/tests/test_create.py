@@ -10,7 +10,7 @@ from apps.common.choices import MemberRole
 from apps.Module7_Interviews.models import InterviewSession
 
 from ..models import InterviewRole, MockInterviewSession
-from .conftest import create, play
+from .conftest import DETAILS, create, play
 
 pytestmark = pytest.mark.django_db
 URL = "/api/mock-interviews/"
@@ -40,48 +40,48 @@ class TestCatalog:
 
 
 class TestCreate:
-    def test_a_general_interview_needs_no_role_and_no_cv(self, me, candidate):
-        response = create(me)
+    def test_the_form_creates_a_practice_session_and_is_stored_with_it(self, me, candidate):
+        response = create(me, details={"notes": "Focus on REST API design."})
         assert response.status_code == 201
         body = response.json()
-        assert (body["interview_type"], body["status"], body["role_title"], body["question_count"], body["answered_count"], body["feedback_status"]) == ("general", "invited", "General practice", 8, 0, "none")
+        assert (body["interview_type"], body["status"], body["role_title"], body["answered_count"], body["feedback_status"]) == ("general", "invited", "Backend Developer", 0, "none")
+        assert body["details"] == {**DETAILS, "notes": "Focus on REST API design."} and body["live_seconds"] == 180
         session = InterviewSession.objects.get(pk=body["id"])
         assert (session.kind, session.application, session.candidate_user, session.created_by) == ("mock", None, candidate, candidate)
-        assert session.context["cv_excerpt"] == "" and MockInterviewSession.objects.get(session=session).target_role is None
+        assert session.context["details"]["style"] == "technical" and session.context["focus_skills"] == ["Python", "Django"]
+        assert session.context["role_category"] == "Engineering" and session.context["cv_excerpt"] == ""
+        assert MockInterviewSession.objects.get(session=session).details["role"] == "Backend Developer"
 
-    def test_a_role_specific_interview_snapshots_the_role(self, me, role):
-        body = create(me, interview_type="role_specific", role_id=str(role.pk)).json()
-        session = InterviewSession.objects.get(pk=body["id"])
-        assert body["role_title"] == "Software Engineer" and body["target_role"] == {"id": str(role.pk), "title": "Software Engineer"}
-        assert session.context["focus_skills"] == role.focus_skills and session.context["role_category"] == "Engineering"
+    def test_the_profile_is_snapshotted_without_the_name(self, me, candidate):
+        from apps.Module1_Authentication.models import CandidateProfile
 
-    def test_a_role_specific_interview_needs_a_real_active_role(self, me, role):
-        assert create(me, interview_type="role_specific").status_code == 400
-        assert create(me, interview_type="role_specific", role_id="00000000-0000-0000-0000-000000000000").json()["code"] == "role_not_found"
+        CandidateProfile.objects.update_or_create(user=candidate, defaults={"headline": "Junior dev", "bio": "Sara Malik loves APIs.", "skills": ["Go"]})
+        session = InterviewSession.objects.get(pk=create(me).json()["id"])
+        profile = session.context["profile"]
+        assert profile["headline"] == "Junior dev" and profile["skills"] == ["Go"] and "Sara" not in profile["bio"]
+
+    def test_a_catalog_role_is_linked_and_its_title_kept(self, me, role):
+        body = create(me, details={"role": "Software Engineer"}, role_id=str(role.pk)).json()
+        assert body["interview_type"] == "role_specific" and body["target_role"] == {"id": str(role.pk), "title": "Software Engineer"}
+        role.delete()
+        assert me.get(f"{URL}{body['id']}/").json()["role_title"] == "Software Engineer"
+
+    def test_a_catalog_role_must_be_real_and_active(self, me, role):
+        assert create(me, role_id="00000000-0000-0000-0000-000000000000").json()["code"] == "role_not_found"
         InterviewRole.objects.filter(pk=role.pk).update(is_active=False)
-        assert create(me, interview_type="role_specific", role_id=str(role.pk)).status_code == 400
+        assert create(me, role_id=str(role.pk)).status_code == 400
         assert not InterviewSession.objects.exists()
 
-    def test_a_removed_role_keeps_the_title_on_the_session(self, me, role):
-        body = create(me, interview_type="role_specific", role_id=str(role.pk)).json()
-        role.delete()
-        detail = me.get(f"{URL}{body['id']}/").json()
-        assert detail["role_title"] == "Software Engineer" and detail["target_role"] is None
+    @pytest.mark.parametrize("change", [
+        {"field": "Astrology"}, {"role": ""}, {"style": "oral"}, {"experience_level": "guru"},
+        {"focus": ["x"] * 13}, {"notes": "n" * 501},
+    ])  # fmt: skip
+    def test_an_invalid_form_is_400(self, me, change):
+        assert create(me, details=change).status_code == 400
+        assert not InterviewSession.objects.exists()
 
-    def test_a_general_interview_ignores_a_role(self, me, role):
-        body = create(me, role_id=str(role.pk)).json()
-        assert body["role_title"] == "General practice" and body["target_role"] is None
-
-    @pytest.mark.parametrize("count, status", [(7, 400), (11, 400), (0, 400), (8, 201), (10, 201)])
-    def test_the_question_count_is_8_to_10(self, me, count, status):
-        assert create(me, question_count=count).status_code == status
-
-    def test_a_question_count_sets_the_target(self, me):
-        assert create(me, question_count=10).json()["question_count"] == 10
-
-    @pytest.mark.parametrize("body", [{"interview_type": "oral"}, {}])
-    def test_a_bad_type_is_400(self, me, body):
-        assert me.post(URL, body, format="json").status_code == 400
+    def test_the_form_is_required(self, me):
+        assert me.post(URL, {}, format="json").status_code == 400
 
 
 class TestCv:

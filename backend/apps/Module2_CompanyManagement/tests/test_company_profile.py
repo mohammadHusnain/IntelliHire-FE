@@ -54,7 +54,7 @@ class TestRead:
         body = auth_client(admin).get(URL).json()
         assert set(body) == {
             "id", "name", "slug", "industry", "official_email", "contact_phone", "website",
-            "description", "headquarters", "logo", "company_size", "status", "profile_completion", "created_at",
+            "description", "headquarters", "logo", "company_size", "status", "rejection_reason", "profile_completion", "created_at",
         }
         assert body["profile_completion"] == 0 and body["status"] == "approved" and body["logo"] is None
 

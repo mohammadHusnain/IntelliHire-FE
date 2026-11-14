@@ -19,10 +19,11 @@ from apps.Module2_CompanyManagement.models import Company
 from apps.Module3_JobPosting.models import JobPosting, JobStatus
 from apps.Module5_Foundation.models import ActivityEvent, SystemAlert
 
-from .models import FlagSource, FlagStatus, FlagTarget, ModerationFlag
+from .models import Announcement, AnnouncementAudience, FlagSource, FlagStatus, FlagTarget, ModerationFlag
 from .serializers import (
     AdminReasonSerializer,
     AISettingsSerializer,
+    AnnouncementSerializer,
     FlagInputSerializer,
     PromptInputSerializer,
     PromptVersionSerializer,
@@ -33,7 +34,7 @@ from .serializers import (
     alert_row,
     flag_row,
 )
-from .services import ai_admin, details, metrics, moderation
+from .services import ai_admin, analytics, details, metrics, moderation
 
 OBJECT = OpenApiTypes.OBJECT
 
@@ -67,6 +68,49 @@ class DashboardView(_Admin):
     @extend_schema(summary="Platform dashboard", description="Users, companies, jobs, applications, interviews, communities, open flags, active alerts and the AI summary for the last 24 hours.", responses={200: OBJECT})
     def get(self, request):
         return Response(metrics.dashboard())
+
+
+class AnalyticsView(_Admin):
+    pagination_class = None
+
+    @extend_schema(
+        summary="Platform analytics",
+        description=(
+            "Interview mix by kind, score distribution in 10-point bands, the average KPI scores per kind, the most practised "
+            "roles, the most requested skills in published jobs, and weekly growth (users, companies, applications, interviews) "
+            "over the last 12 weeks. Aggregates only."
+        ),
+        responses={200: OBJECT},
+    )
+    def get(self, request):
+        return Response(analytics.analytics())
+
+
+class AnnouncementView(_Admin):
+    pagination_class = None
+    serializer_class = AnnouncementSerializer
+
+    @extend_schema(summary="The platform announcement", responses={200: AnnouncementSerializer})
+    def get(self, request):
+        return Response(AnnouncementSerializer(Announcement.objects.get_or_create(pk=1)[0]).data)
+
+    @extend_schema(
+        summary="Change the platform announcement",
+        description="The banner shown across the portals while `enabled` is true. `audience` limits it to candidates or company staff.",
+        request=AnnouncementSerializer, responses={200: AnnouncementSerializer},
+    )  # fmt: skip
+    def put(self, request):
+        from apps.Module5_Foundation.events import log_event
+
+        row = Announcement.objects.get_or_create(pk=1)[0]
+        data = AnnouncementSerializer(row, data=request.data, partial=True)
+        data.is_valid(raise_exception=True)
+        row = data.save(updated_by=request.user)
+        log_event(
+            "platform.announcement_changed", actor=request.user, target_type="announcement", summary="Platform announcement changed",
+            metadata={"enabled": row.enabled, "tone": row.tone, "audience": row.audience},
+        )  # fmt: skip
+        return Response(AnnouncementSerializer(row).data)
 
 
 class UserDetailView(_Admin):
@@ -354,6 +398,23 @@ class ReportView(APIView):
         data.is_valid(raise_exception=True)
         flag, created = moderation.raise_flag(source=FlagSource.REPORTED, reported_by=request.user, **data.validated_data)
         return Response({"id": flag.pk, "status": flag.status, "created": created}, status=http.HTTP_201_CREATED)
+
+
+class PublicAnnouncementView(PublicAPIView):
+    """The banner every portal shows; public, so the sign-in pages can show it too."""
+
+    @extend_schema(
+        summary="The current platform announcement",
+        description="`{announcement: {text, tone, audience}}` while one is on, otherwise `{announcement: null}`. With `?audience=candidate|company` it is null when meant for the other side.",
+        parameters=[OpenApiParameter("audience", str, enum=AnnouncementAudience.values, required=False)],
+        responses={200: OBJECT},
+    )
+    def get(self, request):
+        row = Announcement.objects.filter(pk=1, enabled=True).exclude(text="").first()
+        wanted = request.query_params.get("audience")
+        if row is None or (wanted and row.audience not in (AnnouncementAudience.ALL, wanted)):
+            return Response({"announcement": None})
+        return Response({"announcement": {"text": row.text, "tone": row.tone, "audience": row.audience}})
 
 
 class PublicReportJobView(PublicAPIView):

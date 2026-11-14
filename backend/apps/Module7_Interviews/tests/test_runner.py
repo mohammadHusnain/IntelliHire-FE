@@ -6,6 +6,7 @@ from apps.Module5_Foundation.models import AIRequestLog
 from .. import ai_hooks, runner
 from ..ai_hooks import AIInvalidOutput, AINotConnected, AIPolicyBlocked, AIUnavailable
 from ..models import InterviewTurn
+from ..rubrics import metrics_for
 
 pytestmark = pytest.mark.django_db
 
@@ -91,7 +92,11 @@ def test_policy_blocked_is_logged_and_raised(session, monkeypatch):
 
 
 def test_the_session_report_schema_depends_on_the_kind(session, monkeypatch):
-    monkeypatch.setattr(ai_hooks, "evaluate_session", lambda s, t: {"summary": "s", "strengths": [], "weaknesses": [], "per_question": []})
+    kpis = {name: {"score": 5, "comment": "c"} for name in metrics_for("screening")}
+    monkeypatch.setattr(
+        ai_hooks, "evaluate_session",
+        lambda s, t: {"summary": "s", "strengths": [], "weaknesses": [], "per_question": [], "metrics": kpis, "recommendations": ["r"]},
+    )  # fmt: skip
     assert runner.call("evaluate_session", session, [], session=session)["summary"] == "s"
     session.kind = "technical"  # technical also needs technical_relevance
     with pytest.raises(AIInvalidOutput):

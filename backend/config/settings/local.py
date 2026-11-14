@@ -15,3 +15,9 @@ EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)  # noqa: F405
 EMAIL_TIMEOUT = 10
 
 CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=True)  # noqa: F405
+
+# With a real worker (scripts/dev_celery.sh) the web server, the worker and beat must share one cache, or the
+# worker heartbeat and the throttle counters live in separate processes. Redis is already the broker.
+REDIS_CACHE_URL = env("REDIS_CACHE_URL", default="")  # noqa: F405
+if REDIS_CACHE_URL:
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": REDIS_CACHE_URL}}

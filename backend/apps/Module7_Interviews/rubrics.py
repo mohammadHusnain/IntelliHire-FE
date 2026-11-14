@@ -11,6 +11,27 @@ SCREENING_AREAS = ("interest", "familiarity", "experience")
 MOCK_AREAS = ("communication", "confidence", "technical_relevance", "structure")
 FOCUS_AREAS = {"screening": SCREENING_AREAS, "mock": MOCK_AREAS}
 
+# The KPIs the insights call scores for the whole interview, 0 to 10 each, with a line of evidence. The overall score
+# is their average times 10 (services/scoring.py). Every kind shares the first six; a kind may add its own.
+COMMON_METRICS = {
+    "linguistic_ability": "Language quality: grammar, vocabulary, fluency and how easy the answers are to follow.",
+    "confidence": "Composure and conviction: clear, decisive answers without excessive hedging or hesitation.",
+    "communication": "Clarity and structure: answers the question asked, in a logical order, at a sensible length.",
+    "capability": "Reasoning and problem solving: thinks through problems, weighs options, explains the why.",
+    "skills": "Knowledge of the skills and tools the role or chosen field needs, shown through concrete detail.",
+    "relevance": "Relevance of experience and examples to the role and to the questions asked.",
+}
+KIND_METRICS = {
+    "screening": {"motivation": "Genuine interest in this role and company, and a credible reason for applying."},
+    "technical": {"technical_depth": "Depth of technical understanding: internals, trade-offs and edge cases, not only definitions."},
+    "mock": {},
+}
+
+
+def metrics_for(kind):
+    return {**COMMON_METRICS, **KIND_METRICS.get(kind, {})}
+
+
 DIFFICULTIES = ("easy", "medium", "hard")
 TECHNICAL_RELEVANCE = ("strong", "adequate", "weak")
 
@@ -55,12 +76,19 @@ def evaluate_answer_schema(kind):
 
 
 def evaluate_session_schema(kind):
+    metric = {
+        "type": "object", "required": ["score", "comment"],
+        "properties": {"score": _SCORE, "comment": {"type": "string", "minLength": 1, "maxLength": 600}},
+    }  # fmt: skip
+    names = list(metrics_for(kind))
     properties = {
         "summary": {"type": "string", "maxLength": 3000},
         "strengths": {"type": "array", "maxItems": 10, "items": _TEXT},
         "weaknesses": {"type": "array", "maxItems": 10, "items": _TEXT},
+        "metrics": {"type": "object", "required": names, "properties": {name: metric for name in names}, "additionalProperties": False},
+        "recommendations": {"type": "array", "minItems": 1, "maxItems": 8, "items": _TEXT},
     }
-    required = ["summary", "strengths", "weaknesses"]
+    required = ["summary", "strengths", "weaknesses", "metrics", "recommendations"]
     if kind == "mock":
         properties["suggestions"] = {"type": "array", "maxItems": 10, "items": _TEXT}
         properties["dimension_comments"] = {

@@ -25,16 +25,9 @@ class TechnicalRules(KindRules):
     # voice is how it is answered; there is no typed path left to restrict.
     allow_voice = True
     live = True
-    live_seconds = 360  # 6 minutes, inside the 5 to 7 the brief asks for
+    live_seconds = 180  # every interview is a 3-minute call; what this round probes is in Module 7 live/prompts.py
     outage_uses_bank = False  # a down question service is a 503 and, after a while, an interrupted session
     report_needs_text = True  # no report hook yet means an empty report ("Report not available yet")
-    prompt_framing = (
-        "This is the technical round, and it is deeper than a screening call. Probe the required skills one at a "
-        "time with concrete, practical questions: how they would build or debug something, what they would trade "
-        "off, and why. When an answer is thin or hand-waving, ask one follow-up on that same point before moving "
-        "on. Match the difficulty to the seniority given above. Spoken answers only, so never ask the candidate "
-        "to write or paste code: ask them to talk you through it instead."
-    )
 
     # --- Invite ---------------------------------------------------------------------------------------------
     def check_invite(self, application, user, override, note):

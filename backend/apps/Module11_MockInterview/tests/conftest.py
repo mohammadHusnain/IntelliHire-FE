@@ -14,6 +14,7 @@ from apps.Module7_Interviews.tests.conftest import (  # noqa: F401
     session,
     session_factory,
     team,
+    typed_engine,
 )
 
 from ..models import InterviewRole
@@ -43,8 +44,12 @@ def role():
     return InterviewRole.objects.get(slug="software-engineer")
 
 
-def create(client, **body):
-    return client.post("/api/mock-interviews/", {"interview_type": "general", **body}, format="json")
+DETAILS = {"field": "Engineering", "role": "Backend Developer", "focus": ["Python", "Django"], "experience_level": "mid", "style": "technical", "notes": ""}
+
+
+def create(client, details=None, **body):
+    """Create a practice session from the pre-interview form (the defaults are a mid-level backend interview)."""
+    return client.post("/api/mock-interviews/", {"details": {**DETAILS, **(details or {})}, **body}, format="json")
 
 
 def play(client, session_id, count, text="I would explain my approach clearly."):

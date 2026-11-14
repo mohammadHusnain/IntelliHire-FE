@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from apps.Module5_Foundation.models import AISettings, PromptTemplate
 
-from .models import FlagTarget
+from .models import Announcement, FlagTarget
 
 
 class FlagInputSerializer(serializers.Serializer):
@@ -80,3 +80,17 @@ def alert_row(alert):
         "id": alert.pk, "kind": alert.kind, "severity": alert.severity, "message": alert.message, "is_active": alert.is_active,
         "created_at": alert.created_at, "acknowledged_at": alert.acknowledged_at, "resolved_at": alert.resolved_at,
     }  # fmt: skip
+
+
+class AnnouncementSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Announcement
+        fields = ["enabled", "text", "tone", "audience", "updated_at"]
+        read_only_fields = ["updated_at"]
+
+    def validate(self, attrs):
+        enabled = attrs.get("enabled", getattr(self.instance, "enabled", False))
+        text = attrs.get("text", getattr(self.instance, "text", ""))
+        if enabled and not str(text).strip():
+            raise serializers.ValidationError({"text": ["Write the announcement before turning it on."]})
+        return attrs

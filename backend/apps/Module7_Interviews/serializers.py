@@ -32,12 +32,13 @@ class InterviewSessionSerializer(serializers.ModelSerializer):
     overall_score = serializers.SerializerMethodField()
     created_by = serializers.SerializerMethodField()
     application = _ApplicationRefSerializer(read_only=True)
+    job = serializers.SerializerMethodField()
 
     class Meta:
         model = InterviewSession
         fields = [
             "id", "kind", "status", "role_title", "question_target", "answered_count", "overall_score", "recommendation",
-            "invited_at", "expires_at", "started_at", "completed_at", "created_by", "application",
+            "invited_at", "expires_at", "started_at", "completed_at", "created_by", "application", "job",
         ]  # fmt: skip
         read_only_fields = fields
 
@@ -51,6 +52,10 @@ class InterviewSessionSerializer(serializers.ModelSerializer):
     def get_created_by(self, session) -> dict | None:
         user = session.created_by
         return {"id": str(user.pk), "full_name": user.full_name} if user else None
+
+    def get_job(self, session) -> dict | None:
+        application = session.application
+        return {"id": str(application.job_id), "title": session.role_title} if application else None
 
 
 class InterviewTurnSerializer(serializers.ModelSerializer):

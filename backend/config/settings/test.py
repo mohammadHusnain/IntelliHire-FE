@@ -21,4 +21,10 @@ CELERY_TASK_ALWAYS_EAGER = True
 CELERY_TASK_EAGER_PROPAGATES = True
 AI_PROVIDER = "fake"
 AI_FALLBACK_PROVIDER = ""
+# Tests assume the code defaults, whatever a developer's .env selects for real use.
+AI_CHAT_MODEL = "gpt-4o-mini"
+AI_EVAL_MODEL = "gpt-4o"
+AI_EMBED_MODEL = "text-embedding-3-small"
+CELERY_BROKER_URL = "memory://"
 AI_RETRY_DELAY_SECONDS = 0
+AI_MAX_OUTPUT_TOKENS = 1200

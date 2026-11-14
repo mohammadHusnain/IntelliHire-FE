@@ -38,6 +38,9 @@ class MockInterviewSession(models.Model):
     # The title is snapshotted on the session, so a role removed from the catalog later changes nothing.
     target_role = models.ForeignKey(InterviewRole, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     use_cv = models.BooleanField(default=False)
+    # The pre-interview form: {field, role, focus[], experience_level, style, notes}. It is copied into the session's
+    # context too, which is what the live interviewer and the insights call read; this copy is what the API shows.
+    details = models.JSONField(default=dict, blank=True)
     # False for a session ended before 3 answers: it does not use up the day's allowance.
     counts_toward_limit = models.BooleanField(default=True)
     # A deleted session keeps only this empty shell (no questions, answers, report or CV excerpt) so deleting

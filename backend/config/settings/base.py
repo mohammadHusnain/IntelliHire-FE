@@ -266,11 +266,12 @@ AI_ALLOWED_MODELS = env.list(
         "gpt-4o-mini", "gpt-4o", "gpt-4.1-mini", "gpt-4.1", "text-embedding-3-small", "text-embedding-3-large", "whisper-1",
         # Gemini, for the interview scoring and reports (the live call's model is GEMINI_LIVE_MODEL, set apart).
         "gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", "text-embedding-004",
+        "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.1-flash-lite", "gemini-embedding-001",
     ],
 )
 AI_TIMEOUT_SECONDS = 30
 AI_RETRY_DELAY_SECONDS = 10
-AI_MAX_OUTPUT_TOKENS = 1200
+AI_MAX_OUTPUT_TOKENS = env.int("AI_MAX_OUTPUT_TOKENS", default=1200)  # the KPI report needs more: see .env.example
 AI_MAX_INPUT_CHARS = 12_000
 
 # --- CV analysis (Module6_CVAnalysis) -----------------------------------------------------------------------------

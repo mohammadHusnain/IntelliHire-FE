@@ -47,7 +47,19 @@ def _used_today(user, now):
     ).count()
 
 
-def _context(user, role, interview_type, use_cv):
+def _profile(user):
+    """The candidate's own profile for the interviewer: no name, no contact details, the bio redacted."""
+    profile = getattr(user, "candidate_profile", None)
+    if profile is None:
+        return {}
+    return {
+        "headline": (profile.headline or "")[:150], "target_role": (profile.target_role or "")[:100],
+        "experience_level": profile.experience_level or "", "skills": [str(s)[:60] for s in (profile.skills or [])[:30]],
+        "bio": redact_pii((profile.bio or "")[:400], [user.full_name]),
+    }  # fmt: skip
+
+
+def _context(user, role, interview_type, use_cv, details):
     profile = getattr(user, "candidate_profile", None)
     excerpt = ""
     if use_cv:
@@ -55,15 +67,18 @@ def _context(user, role, interview_type, use_cv):
         if not text.strip():
             raise ApiError("Upload your CV first, or choose a practice without it.", "cv_missing", 400)
         excerpt = redact_pii(text[: settings.MOCK_CV_EXCERPT_CHARS], [user.full_name])
-    skills = list(role.focus_skills) if role else []
+    skills = list(details.get("focus") or []) or (list(role.focus_skills) if role else [])
     return {
-        "job_title": role.title if role else GENERAL_TITLE, "role_category": role.category if role else "", "interview_type": interview_type,
-        "focus_skills": skills, "required_skills": skills, "cv_excerpt": excerpt,
+        "job_title": details.get("role") or (role.title if role else GENERAL_TITLE),
+        "role_category": details.get("field") or (role.category if role else ""), "interview_type": interview_type,
+        "focus_skills": skills, "required_skills": skills, "cv_excerpt": excerpt, "details": details, "profile": _profile(user),
     }  # fmt: skip
 
 
-def create(user, *, interview_type, role=None, use_cv=False, question_count=None):
-    """Start a practice session. Raises OpenSessionExists (409), DailyLimitReached (429) or an ApiError (400 CV missing)."""
+def create(user, *, interview_type, role=None, use_cv=False, question_count=None, details=None):
+    """Start a practice session from the pre-interview form. Raises OpenSessionExists (409), DailyLimitReached (429) or an
+    ApiError (400 CV missing). A practice session is a 3-minute live call, so `question_count` is only a starting figure."""
+    details = dict(details or {})
     if interview_type == InterviewType.ROLE_SPECIFIC and role is None:
         raise serializers.ValidationError({"role_id": ["Choose a role for a role-specific interview."]})
     count = default_question_count() if question_count is None else question_count
@@ -78,15 +93,16 @@ def create(user, *, interview_type, role=None, use_cv=False, question_count=None
                 raise OpenSessionExists(open_.pk)
             if _used_today(user, now) >= settings.MOCK_SESSIONS_PER_DAY:
                 raise DailyLimitReached(day_start(now) + timedelta(days=1))
-            context = _context(user, role if interview_type == InterviewType.ROLE_SPECIFIC else None, interview_type, use_cv)
+            context = _context(user, role if interview_type == InterviewType.ROLE_SPECIFIC else None, interview_type, use_cv, details)
             session = InterviewSession.objects.create(
                 kind="mock", application=None, candidate_user=user, created_by=user, token_hash=links.hash_token(links.new_token()),
                 role_title=context["job_title"], context=context, question_target=count,
                 expires_at=now + timedelta(days=settings.INTERVIEW_LINK_VALID_DAYS),
             )  # the hash is random and never revealed: a mock session has no public link
             MockInterviewSession.objects.create(
-                session=session, interview_type=interview_type, target_role=role if interview_type == InterviewType.ROLE_SPECIFIC else None, use_cv=use_cv
-            )
+                session=session, interview_type=interview_type, target_role=role if interview_type == InterviewType.ROLE_SPECIFIC else None,
+                use_cv=use_cv, details=details,
+            )  # fmt: skip
     except IntegrityError as exc:
         if violated_constraint(exc) == OPEN_MOCK_CONSTRAINT:
             raise OpenSessionExists(None) from None
@@ -120,6 +136,29 @@ def retry_feedback(session):
         locked.evaluation_attempts, locked.next_evaluation_at = 0, timezone.now()
         locked.save(update_fields=["status", "evaluation_attempts", "next_evaluation_at"])
         queue_evaluation(locked.pk)
+
+
+def live_token(session):
+    """A fresh one-time token for the live call channel. The candidate is already signed in; the websocket only knows
+    tokens, so a new one is minted here (its hash replaces the old, so an earlier token stops working)."""
+    from apps.Module7_Interviews.live.prompts import live_seconds
+    from apps.Module7_Interviews.services.kinds import rules_for
+
+    if session.status not in OPEN_STATUSES:
+        raise ApiError("This practice interview is already finished.", "session_closed", 409)
+    raw = links.new_token()
+    InterviewSession.objects.filter(pk=session.pk).update(token_hash=links.hash_token(raw))
+    return {"token": raw, "seconds": live_seconds(rules_for("mock"))}
+
+
+def clear_all(user):
+    """Delete every practice session of the candidate (the history reset). Each one is deleted exactly as `delete` does,
+    so the daily allowance is not given back."""
+    count = 0
+    for session in history.mine(user):
+        delete(session, user)
+        count += 1
+    return count
 
 
 def delete(session, user):

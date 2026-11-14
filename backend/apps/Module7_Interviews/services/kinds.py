@@ -56,12 +56,7 @@ class ScreeningRules(KindRules):
     kind = "screening"
     invitable = True
     live = True
-    live_seconds = 180  # FR: a 3-minute screening call
-    prompt_framing = (
-        "This is a short screening call. Cover motivation for this role, the experience most relevant "
-        "to the required skills, and one practical example of their work. Keep it broad rather than deep: "
-        "you are judging fit and communication, not testing them."
-    )
+    live_seconds = 180  # every interview is a 3-minute call; what it covers is in live/prompts.py
 
     def check_invite(self, application, user, override, note):
         from apps.Module4_ApplicationManagement.models import ApplicationStatus

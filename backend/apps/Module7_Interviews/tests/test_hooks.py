@@ -16,7 +16,7 @@ from apps.Module5_Foundation.models import AIRequestLog, PromptTemplate
 from ..ai_hooks import evaluate_answer, evaluate_session
 from ..models import InterviewTurn
 from ..prompts import TEMPLATES
-from ..rubrics import RUBRICS, evaluate_answer_schema, evaluate_session_schema
+from ..rubrics import RUBRICS, evaluate_answer_schema, evaluate_session_schema, metrics_for
 from .conftest import answer_turns
 
 pytestmark = [pytest.mark.django_db, pytest.mark.connected_hooks]
@@ -74,8 +74,12 @@ def answer_for(kind):
     }
 
 
-def report_for(kind):
-    body = {"summary": "Spoke clearly about payments work.", "strengths": ["Concrete examples"], "weaknesses": ["Thin on testing"]}
+def report_for(kind, kpi=7.5):
+    body = {
+        "summary": "Spoke clearly about payments work.", "strengths": ["Concrete examples"], "weaknesses": ["Thin on testing"],
+        "metrics": {name: {"score": kpi, "comment": "Named the billing API."} for name in metrics_for(kind)},
+        "recommendations": ["Probe testing practice next."],
+    }  # fmt: skip
     if kind == "mock":
         return {**body, "suggestions": ["Practise naming trade-offs"], "dimension_comments": {n: "ok" for n in RUBRICS["mock"]}}
     body["per_question"] = [{"index": 1, "comment": "Clear."}]
@@ -99,14 +103,17 @@ class TestTheSeededTemplates:
     def test_the_placeholders_match_what_the_hooks_pass(self):
         for template in TEMPLATES:
             row = PromptTemplate.objects.get(key=template["key"], is_active=True)
-            expected = {"job", "criteria", "question", "answer"} if "answer_score" in template["key"] else {"job", "scores", "transcript"}
+            expected = (
+                {"job", "criteria", "question", "answer"} if "answer_score" in template["key"]
+                else {"details", "job", "candidate", "metrics", "scores", "transcript"}
+            )  # fmt: skip
             assert row.placeholders() == expected, template["key"]
 
     def test_no_report_template_asks_the_model_for_a_verdict(self):
         for template in TEMPLATES:
             if "report" in template["key"]:
                 text = template["system_text"].lower()
-                assert "never state, change, imply or argue with a score" in text
+                assert "never state whether the candidate should be hired or advanced" in text
                 assert "a person decides" in text
 
 
@@ -197,18 +204,36 @@ class TestWritingTheReport:
         evaluate_session(session, scored_turns)
         sent = stub.calls[0]["user"]
         assert "Overall score (0 to 100): 80.00" in sent
-        assert "do not change these" in sent
+        assert "Per-answer scores already computed by the system" in sent
         assert "Answers scored: 2 of 2" in sent
+
+    def test_the_insights_call_gets_the_kpis_the_details_and_the_candidate(self, provider, session, scored_turns):
+        session.context = {**session.context, "profile": {"headline": "Payments engineer"}}
+        stub = provider(report_for("screening"))
+        evaluate_session(session, scored_turns)
+        sent = stub.calls[0]["user"]
+        for name in metrics_for("screening"):
+            assert f"- {name}:" in sent
+        assert "Screening call for a real job application" in sent
+        assert "Payments engineer" in sent
 
     def test_the_transcript_is_fenced_as_data(self, provider, session, scored_turns):
         stub = provider(report_for("screening"))
         evaluate_session(session, scored_turns)
         assert "<<<INTERVIEW_TRANSCRIPT" in stub.calls[0]["user"]
 
-    def test_it_returns_only_words_and_never_a_score(self, provider, session, scored_turns):
+    def test_it_returns_the_report_and_the_kpis_but_never_a_verdict(self, provider, session, scored_turns):
         provider(report_for("screening"))
         result = evaluate_session(session, scored_turns)
-        assert set(result) == {"summary", "strengths", "weaknesses", "per_question"}
+        assert set(result) == {"summary", "strengths", "weaknesses", "per_question", "metrics", "recommendations"}
+        assert set(result["metrics"]) == set(metrics_for("screening"))
+
+    def test_a_report_missing_a_kpi_is_refused(self, provider, session, scored_turns):
+        reply = report_for("screening")
+        reply["metrics"].pop("confidence")
+        provider(reply)
+        with pytest.raises(AIInvalidOutput):
+            evaluate_session(session, scored_turns)
 
     def test_a_technical_report_must_say_how_relevant_the_work_was(self, provider, application, session_factory, scored_turns):
         technical = session_factory(application, kind="technical", token="tech-report")
@@ -249,5 +274,7 @@ class TestTheWholePointOfPhaseD:
         assert float(session.overall_score) == 75.0, "two answers at 7.5 average to 75 out of 100"
         assert session.recommendation == "advance"
         assert session.report["summary"] == "Spoke clearly about payments work."
+        assert session.report["metrics"]["confidence"] == {"score": 7.5, "comment": "Named the billing API."}
+        assert session.report["recommendations"] == ["Probe testing practice next."]
         assert [float(turn.score) for turn in session.turns.order_by("index")] == [7.5, 7.5]
         assert len(stub.calls) == 3, "two answers and one report, nothing else"

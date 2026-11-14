@@ -52,8 +52,12 @@ def detail(session):
     """The session, its current question while it is open, and the full report with the transcript once it is done."""
     status = feedback_status(session)
     role = session.mock.target_role
+    from apps.Module7_Interviews.live.prompts import live_seconds
+    from apps.Module7_Interviews.services.kinds import rules_for
+
     data = {
-        **row(session), "use_cv": session.mock.use_cv, "target_role": {"id": role.pk, "title": role.title} if role else None,
+        **row(session), "use_cv": session.mock.use_cv, "details": session.mock.details or {}, "live_seconds": live_seconds(rules_for("mock")),
+        "target_role": {"id": role.pk, "title": role.title} if role else None,
         "started_at": session.started_at, "completed_at": session.completed_at, "feedback_message": MESSAGES[status],
         "voice_available": settings.INTERVIEW_VOICE_ENABLED, "disclaimer": DISCLAIMER,
         "current_turn": None, "report": None, "transcript": [],

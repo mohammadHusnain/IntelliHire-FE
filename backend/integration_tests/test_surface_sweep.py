@@ -25,7 +25,7 @@ PUBLIC = {
     ("GET", "/api/public/jobs/{form_slug}/"), ("POST", "/api/public/jobs/{form_slug}/apply/"),
     ("GET", "/api/public/interviews/{token}/"), ("POST", "/api/public/interviews/{token}/start/"),
     ("POST", "/api/public/interviews/{token}/answer/"), ("POST", "/api/public/interviews/{token}/finish/"),
-    ("POST", "/api/public/report-job/"),
+    ("POST", "/api/public/report-job/"), ("GET", "/api/public/announcement/"),
     ("GET", "/api/public/track/{token}/"), ("POST", "/api/public/track/{token}/invitation/link/"), ("POST", "/api/public/track/request-link/"),
 }
 ANY_LOGGED_IN = {
@@ -81,8 +81,9 @@ def call(client, operation, values=None, body=None):
 
 
 def test_every_operation_is_classified():
-    # 181 since Module 5 gained GET and PATCH /api/notifications/preferences/ (7257223).
-    assert len(OPERATIONS) == 181
+    # 189 since the live practice token, practice history reset, company-wide interviews, company export, platform
+    # analytics and the platform announcement (admin GET/PUT and the public GET) were added.
+    assert len(OPERATIONS) == 189
     assert [op for op in OPERATIONS if kind(op) == "unclassified"] == []
     assert PUBLIC <= set(OPERATIONS) and ANY_LOGGED_IN <= set(OPERATIONS)
 

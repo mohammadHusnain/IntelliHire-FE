@@ -1,4 +1,6 @@
 """Company-side endpoints (JWT). Thin: they find the object inside the caller's company and call a service."""
+import uuid
+
 from django.db.models import Count, Q
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import status
@@ -193,6 +195,46 @@ class InterviewReevaluateView(_ActionView):
         return Response({"detail": "Evaluation queued."}, status=status.HTTP_202_ACCEPTED)
 
 
+def _filtered(sessions, params):
+    for field, allowed in (("kind", SessionKind.values), ("status", SessionStatus.values)):
+        value = params.get(field)
+        if value:
+            if value not in allowed:
+                raise ApiError(f"Unknown {field}.", "invalid_filter", 400)
+            sessions = sessions.filter(**{field: value})
+    return sessions
+
+
+class CompanyInterviewsView(_View):
+    serializer_class = InterviewSessionSerializer
+    pagination_class = StandardPagination
+
+    @extend_schema(
+        summary="Every interview of the company",
+        description="All screening and technical interviews across the company's jobs, newest first. Practice interviews are never here.",
+        parameters=[
+            OpenApiParameter("kind", str, enum=SessionKind.values, required=False),
+            OpenApiParameter("status", str, enum=SessionStatus.values, required=False),
+            OpenApiParameter("job", str, required=False, description="Only this job's interviews."),
+            OpenApiParameter("search", str, required=False, description="Candidate name or application reference."),
+        ],
+        responses={200: InterviewSessionSerializer(many=True), 400: OpenApiResponse(ErrorSerializer, description="Unknown filter (code `invalid_filter`).")},
+    )
+    def get(self, request):
+        sessions = _filtered(sessions_of(company_of(request)), request.query_params)
+        job_id = request.query_params.get("job")
+        if job_id:
+            try:
+                sessions = sessions.filter(application__job_id=uuid.UUID(job_id))
+            except ValueError:
+                raise ApiError("Unknown job.", "invalid_filter", 400) from None
+        term = (request.query_params.get("search") or "").strip()
+        if term:
+            sessions = sessions.filter(Q(application__full_name__icontains=term) | Q(application__reference__icontains=term))
+        page = self.paginate_queryset(sessions.order_by("-invited_at", "-id"))
+        return self.get_paginated_response(InterviewSessionSerializer(page, many=True).data)
+
+
 class JobInterviewsView(_View):
     serializer_class = InterviewSessionSerializer
     pagination_class = StandardPagination
@@ -210,12 +252,6 @@ class JobInterviewsView(_View):
             job = jobs_of(company_of(request)).get(pk=job_id)
         except JobPosting.DoesNotExist:
             raise NotFound("Job not found.") from None
-        sessions = sessions_of(company_of(request)).filter(application__job=job)
-        for field, allowed in (("kind", SessionKind.values), ("status", SessionStatus.values)):
-            value = request.query_params.get(field)
-            if value:
-                if value not in allowed:
-                    raise ApiError(f"Unknown {field}.", "invalid_filter", 400)
-                sessions = sessions.filter(**{field: value})
+        sessions = _filtered(sessions_of(company_of(request)).filter(application__job=job), request.query_params)
         page = self.paginate_queryset(sessions.order_by("-invited_at", "-id"))
         return self.get_paginated_response(InterviewSessionSerializer(page, many=True).data)

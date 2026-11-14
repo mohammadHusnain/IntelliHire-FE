@@ -25,6 +25,7 @@ EVENT_TYPES = frozenset(
         "community.created", "community.removed",
         "report.created", "moderation.resolved",
         "ai.settings_changed", "ai.provider_failure",
+        "company.exported", "platform.announcement_changed",
     }
 )  # fmt: skip
 

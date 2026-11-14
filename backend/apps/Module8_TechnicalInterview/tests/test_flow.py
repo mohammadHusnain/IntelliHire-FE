@@ -9,6 +9,7 @@ from django.utils import timezone
 from apps.Module5_Foundation.models import ActivityEvent, Notification
 from apps.Module7_Interviews import ai_hooks
 from apps.Module7_Interviews.models import InterviewQuestionBank, InterviewSession
+from apps.Module7_Interviews.rubrics import metrics_for
 from apps.Module7_Interviews.services import evaluation
 from apps.Module7_Interviews.signals import interview_evaluated
 
@@ -71,7 +72,14 @@ class TestEvaluationAndReport:
 
     def test_the_hook_cannot_change_a_score_or_add_a_recommendation(self, technical, application, hooks, monkeypatch):
         hooks.install(question=False).score = 3.0
-        monkeypatch.setattr(ai_hooks, "evaluate_session", lambda s, t: {"summary": "Great", "strengths": [], "weaknesses": [], "per_question": [{"index": 1, "comment": "x"}], "technical_relevance": "strong", "overall_score": 100, "recommendation": "advance"})
+        kpis = {name: {"score": 3, "comment": "Thin."} for name in metrics_for("technical")}
+        monkeypatch.setattr(
+            ai_hooks, "evaluate_session",
+            lambda s, t: {
+                "summary": "Great", "strengths": [], "weaknesses": [], "per_question": [{"index": 1, "comment": "x"}], "technical_relevance": "strong",
+                "overall_score": 100, "recommendation": "advance", "metrics": kpis, "recommendations": ["Probe depth."],
+            },
+        )  # fmt: skip
         session = technical(application, status="completed", target=3)
         answer_turns(session, 3)
         evaluation.evaluate(session.pk)
@@ -121,16 +129,15 @@ class TestEvaluationAndReport:
 
 
 class TestLiveTechnicalRound:
-    """The technical round is a spoken call now: 6 minutes, deeper questions, no typed path."""
+    """The technical round is a spoken call now: 3 minutes like every interview, deeper questions, no typed path."""
 
-    def test_it_is_a_live_call_of_six_minutes(self):
+    def test_it_is_a_live_call_of_three_minutes(self):
         from apps.Module7_Interviews.live.prompts import live_seconds
         from apps.Module7_Interviews.services.kinds import rules_for
 
         rules = rules_for("technical")
         assert rules.live is True
-        assert live_seconds(rules) == 360
-        assert 5 * 60 <= live_seconds(rules) <= 7 * 60, "the brief asks for 5 to 7 minutes"
+        assert live_seconds(rules) == 180
 
     def test_voice_is_how_it_is_answered_now(self):
         from apps.Module7_Interviews.services.kinds import rules_for
@@ -146,7 +153,7 @@ class TestLiveTechnicalRound:
         assert "technical round" in text
         assert "one follow-up" in text
         assert "never ask the candidate to write or paste code" in text.replace('"', "")
-        assert "about 6 minutes" in text
+        assert "about 3 minutes" in text
 
     def test_the_prompt_differs_from_the_screening_one(self, technical, application):
         from apps.Module7_Interviews.live.prompts import build_system_prompt

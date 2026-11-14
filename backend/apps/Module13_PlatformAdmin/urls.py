@@ -5,6 +5,8 @@ from . import views
 # Mounted at /api/platform-admin/
 urlpatterns = [
     path("dashboard/", views.DashboardView.as_view(), name="admin-dashboard"),
+    path("analytics/", views.AnalyticsView.as_view(), name="admin-analytics"),
+    path("announcement/", views.AnnouncementView.as_view(), name="admin-announcement"),
     path("users/<uuid:user_id>/detail/", views.UserDetailView.as_view(), name="admin-user-detail"),
     path("companies/<uuid:company_id>/onboarding/", views.CompanyOnboardingView.as_view(), name="admin-company-onboarding"),
     path("jobs/", views.JobMonitorView.as_view(), name="admin-jobs"),

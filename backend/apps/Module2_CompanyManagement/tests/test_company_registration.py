@@ -64,7 +64,7 @@ def test_company_registration_notifies_active_platform_admins(api_client, platfo
     assert notification.link == "/admin/companies" and "Acme Software" in notification.title
 
 
-def test_tc03_login_is_refused_until_the_email_is_verified_and_the_company_approved(api_client, django_capture_on_commit_callbacks):
+def test_tc03_login_is_refused_until_the_email_is_verified_and_then_limited_to_the_profile_until_approval(api_client, django_capture_on_commit_callbacks):
     register(api_client, django_capture_on_commit_callbacks)
 
     def login():
@@ -74,9 +74,16 @@ def test_tc03_login_is_refused_until_the_email_is_verified_and_the_company_appro
 
     code = code_in(next(m for m in mail.outbox if "verification code" in m.subject))
     assert api_client.post(VERIFY, {"email": "hr@acme.example", "code": code}, format="json").json()["status"] == "pending_approval"
-    blocked = login()
-    assert blocked.status_code == 403
-    assert blocked.json() == {"detail": "Your company account is awaiting administrator approval.", "code": "pending_approval"}
+    signed_in = login()
+    assert signed_in.status_code == 200
+    assert (signed_in.json()["user"]["status"], signed_in.json()["user"]["company"]["status"]) == ("pending_approval", "pending")
+    api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {signed_in.json()['access']}")
+    # The onboarding endpoints answer; everything else in the portal is still closed until approval.
+    assert api_client.get("/api/auth/me/").status_code == 200
+    assert api_client.patch("/api/company/profile/", {"website": "https://acme.example"}, format="json").status_code == 200
+    for closed in ("/api/company/dashboard/", "/api/jobs/", "/api/company/members/", "/api/applications/", "/api/notifications/"):
+        response = api_client.get(closed)
+        assert response.status_code == 401 and response.json()["code"] == "account_inactive", closed
 
 
 def test_verifying_after_the_company_was_approved_activates_the_admin_directly(api_client, django_capture_on_commit_callbacks):

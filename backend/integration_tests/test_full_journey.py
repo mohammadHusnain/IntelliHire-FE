@@ -58,7 +58,7 @@ def test_the_whole_platform_end_to_end(auth_client, user_factory, django_capture
         assert boss.post("/api/auth/register/company/", registration, format="json").status_code == 201
     assert boss.post("/api/auth/verify-email/", {"email": "hr@acme.example", "code": code_in(last_mail("verification code"))}, format="json").status_code == 200
     pending = boss.post("/api/auth/login/", {"email": "hr@acme.example", "password": PASSWORD}, format="json")
-    assert pending.status_code == 403 and pending.json()["code"] == "pending_approval"
+    assert pending.status_code == 200 and pending.json()["user"]["status"] == "pending_approval"  # signed in, profile only
     queue = platform.get("/api/platform-admin/companies/").json()["results"]
     assert [c["name"] for c in queue] == ["Acme Software"]
     with capture():

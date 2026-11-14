@@ -13,7 +13,8 @@ from apps.Module7_Interviews.services import evaluation, lifecycle
 from ..models import MockInterviewSession
 from .conftest import create, play
 
-pytestmark = pytest.mark.django_db
+# The practice call is live now; these tests drive the shared typed engine underneath it (see `typed_engine`).
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("typed_engine")]
 URL = "/api/mock-interviews/"
 
 

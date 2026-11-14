@@ -24,8 +24,9 @@ logger = logging.getLogger(__name__)
 CLAIMABLE = (SessionStatus.COMPLETED, SessionStatus.INCOMPLETE, SessionStatus.EVALUATION_FAILED)
 CENTS = Decimal("0.01")
 SWEEP_LIMIT = 200
-# The only things a hook may add to a report: words. Numbers and the recommendation are never taken from it.
-TEXT_KEYS = ("summary", "strengths", "weaknesses", "suggestions", "dimension_comments", "technical_relevance")
+# What a hook may add to a report: words, and the KPI scores of the insights call. The overall score and the
+# recommendation are never taken from it: they are computed from the KPI scores in services/scoring.py.
+TEXT_KEYS = ("summary", "strengths", "weaknesses", "suggestions", "dimension_comments", "technical_relevance", "metrics", "recommendations")
 
 
 def queue_evaluation(session_id, rescore=False):
@@ -91,6 +92,11 @@ def _report(session, scored, turns, text):
     """The numbers come from code and win over anything the hook says; the hook only adds words."""
     comments = {item["index"]: item["comment"] for item in text.get("per_question", [])}
     report = {k: v for k, v in text.items() if k in TEXT_KEYS}
+    if report.get("metrics"):
+        report["metrics"] = {
+            name: {"score": float(Decimal(str(item["score"])).quantize(CENTS, rounding=ROUND_HALF_UP)), "comment": item["comment"]}
+            for name, item in report["metrics"].items()
+        }  # fmt: skip
     for key, empty in (("summary", ""), ("strengths", []), ("weaknesses", [])):
         report.setdefault(key, empty)
     report.update(
@@ -138,7 +144,10 @@ def evaluate(session_id, rescore=False):
         text = None if rules.report_needs_text else {}
     elif failed and not scored:
         return _fail(session)
-    overall = scoring.overall_score(t.score for t in scored)
+    # The KPI scores of the insights call drive the overall score; without them, the per-answer scores do.
+    overall = scoring.metrics_score((text or {}).get("metrics"))
+    if overall is None:
+        overall = scoring.overall_score(t.score for t in scored)
     recommendation = rules.recommend(overall, minimum_for(session.kind))
     report = {} if text is None else rules.extend_report(session, turns, _report(session, scored, turns, text))
     won = InterviewSession.objects.filter(pk=session.pk, status=SessionStatus.EVALUATING).update(

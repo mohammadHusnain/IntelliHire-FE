@@ -106,12 +106,14 @@ class TestApprove:
         assert [m.to for m in mail.outbox] == [[pending_company.created_by.email]]
         assert "approved" in mail.outbox[0].subject and "/login" in mail.outbox[0].body
 
-    def test_founder_can_log_in_only_after_approval(self, api_client, admin_client, pending_company):
+    def test_founder_gets_the_full_portal_only_after_approval(self, api_client, admin_client, pending_company):
         creds = {"email": pending_company.created_by.email, "password": "Str0ng!pass-123"}
         before = api_client.post(LOGIN, creds, format="json")
-        assert before.status_code == 403 and before.json()["code"] == "pending_approval"
+        assert before.status_code == 200 and before.json()["user"]["status"] == "pending_approval"
+        api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {before.json()['access']}")
+        assert api_client.get("/api/company/dashboard/").status_code == 401
         admin_client.post(url(pending_company, "approve"))
-        assert api_client.post(LOGIN, creds, format="json").status_code == 200
+        assert api_client.get("/api/company/dashboard/").status_code == 200
 
     def test_approving_with_unverified_founder_keeps_pending_verification(self, admin_client, pending_company):
         founder = pending_company.created_by
@@ -181,10 +183,23 @@ class TestReject:
     def test_reason_too_long_is_400(self, admin_client, pending_company):
         assert admin_client.post(url(pending_company, "reject"), {"reason": "x" * 2001}, format="json").status_code == 400
 
-    def test_rejected_founder_login_is_blocked(self, api_client, admin_client, pending_company):
+    def test_rejected_founder_can_only_reach_the_profile(self, api_client, admin_client, pending_company):
         admin_client.post(url(pending_company, "reject"), {"reason": REASON}, format="json")
         response = api_client.post(LOGIN, {"email": pending_company.created_by.email, "password": "Str0ng!pass-123"}, format="json")
-        assert response.status_code == 403 and response.json()["code"] == "rejected"
+        assert response.status_code == 200 and response.json()["user"]["status"] == "rejected"
+        api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {response.json()['access']}")
+        assert api_client.get("/api/company/profile/").status_code == 200
+        assert api_client.get("/api/jobs/").status_code == 401
+
+    def test_an_unverified_or_suspended_founder_still_cannot_sign_in(self, api_client, pending_company):
+        founder = pending_company.created_by
+        creds = {"email": founder.email, "password": "Str0ng!pass-123"}
+        founder.email_verified, founder.status = False, UserStatus.PENDING_VERIFICATION
+        founder.save()
+        assert api_client.post(LOGIN, creds, format="json").json()["code"] == "pending_verification"
+        founder.email_verified, founder.status = True, UserStatus.SUSPENDED
+        founder.save()
+        assert api_client.post(LOGIN, creds, format="json").json()["code"] == "suspended"
 
     def test_cannot_reject_twice_or_after_approval(self, admin_client, pending_company):
         admin_client.post(url(pending_company, "approve"))

@@ -12,6 +12,7 @@ from apps.Module5_Foundation.ai.providers.fake import FakeProvider
 
 from .. import ai_hooks, runner
 from ..models import InterviewSession, InterviewTurn
+from ..rubrics import metrics_for
 from ..services import links
 
 TOKEN = "test-token-0001"
@@ -95,6 +96,16 @@ def session(application, session_factory):
     return session_factory(application)
 
 
+@pytest.fixture
+def typed_engine(monkeypatch):
+    """Every kind is a live call now; the typed turn-by-turn engine is kept as the fallback for a non-live kind. Tests of
+    that engine switch the mock kind back to typed so they can drive it over the public link."""
+    from ..services.kinds import rules_for
+
+    monkeypatch.setattr(rules_for("mock"), "live", False)
+    monkeypatch.setattr(rules_for("mock"), "live_seconds", 600)
+
+
 def answer_turns(session, count, score=None):
     """Create `count` answered turns directly (skipping the API) for evaluation tests."""
     now = timezone.now()
@@ -139,11 +150,25 @@ class FakeHooks:
         names = {"screening": "role_alignment", "technical": "technical_accuracy", "mock": "communication"}
         return {"score": score, "criteria": {names[session.kind]: score}, "feedback": "Clear answer.", "flags": []}
 
+    @staticmethod
+    def _metrics(session, turns):
+        """Every KPI at the average of the per-answer scores, so the KPI-driven overall equals the per-answer one."""
+        scores = [float(t.score) for t in turns if t.score is not None]
+        value = round(sum(scores) / len(scores), 2) if scores else 0
+        return {name: {"score": value, "comment": "Evidence."} for name in metrics_for(session.kind)}
+
     def _report(self, session, turns):
         self.calls.append(("evaluate_session", len(turns)))
+        shared = {"metrics": self._metrics(session, turns), "recommendations": ["Practise concrete examples."]}
         if session.kind == "mock":
-            return {"summary": "Good practice.", "strengths": ["Clear"], "weaknesses": [], "suggestions": ["Add examples"], "dimension_comments": {"communication": "Clear."}}
-        data = {"summary": "A solid candidate.", "strengths": ["Clear"], "weaknesses": ["Short"], "per_question": [{"index": t.index, "comment": "Fine"} for t in turns]}
+            return {
+                "summary": "Good practice.", "strengths": ["Clear"], "weaknesses": [], "suggestions": ["Add examples"],
+                "dimension_comments": {"communication": "Clear."}, **shared,
+            }  # fmt: skip
+        data = {
+            "summary": "A solid candidate.", "strengths": ["Clear"], "weaknesses": ["Short"],
+            "per_question": [{"index": t.index, "comment": "Fine"} for t in turns], **shared,
+        }  # fmt: skip
         if session.kind == "technical":
             data["technical_relevance"] = "adequate"
         return data
