@@ -58,15 +58,15 @@ function Applicant({ initial }) {
   const [noteError, setNoteError] = useState("");
   const [fileBusy, setFileBusy] = useState(false);
 
-  const changeStatus = async (status, text) => {
+  const changeStatus = async (status, text, options) => {
     setBusy(true);
     setDialogError("");
     try {
-      setA(await applicationsApi.changeStatus(a.id, status, text)); // the server returns the whole application, history included
+      setA(await applicationsApi.changeStatus(a.id, status, text, options)); // the server returns the whole application, history included
       setDialog(null);
-      toast({ title: `${a.name} is now ${statusLabel(status)}`, message: "The change is in their history." });
+      toast({ title: `${a.name} is now ${statusLabel(status)}`, message: options?.notify ? "The candidate was emailed about the decision." : "The change is in their history." });
     } catch (error) {
-      setDialogError(error.fieldErrors?.status?.[0] || error.fieldErrors?.note?.[0] || error.message);
+      setDialogError(error.fieldErrors?.status?.[0] || error.fieldErrors?.note?.[0] || error.fieldErrors?.decision?.[0] || error.message);
       if (error.status === 404) setDialog(null);
     } finally {
       setBusy(false);

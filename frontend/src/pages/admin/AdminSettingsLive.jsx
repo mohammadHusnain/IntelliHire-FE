@@ -1,7 +1,8 @@
-// AI settings and prompt versions (Module 13 §13.2). These are the only platform settings the
-// server stores. API keys live in the environment and never pass through this screen.
+// Platform settings (Module 13 §13.2): AI models and limits, prompt versions, and the platform announcement.
+// API keys live in the environment and never pass through this screen.
 import { useState } from "react";
-import { Check, History, Loader2, RotateCcw, Settings, Sparkles } from "lucide-react";
+import { Check, History, Loader2, Megaphone, RotateCcw, Settings, Sparkles } from "lucide-react";
+import AnnouncementBanner from "@/components/app/AnnouncementBanner";
 import { Badge, Card, CardHeader, EmptyState, PageHeader } from "@/components/app/primitives";
 import { Drawer, Tabs } from "@/components/admin/primitives";
 import { ErrorPanel, InlineError, Loading } from "@/components/admin/platformParts";
@@ -17,12 +18,79 @@ export default function AdminSettingsLive() {
     <div className="space-y-6">
       <PageHeader
         eyebrow="Platform"
-        title={<>AI <em>settings</em></>}
-        subtitle="Models, limits and the prompts behind screening, interviews and evaluation."
+        title={<>Platform <em>settings</em></>}
+        subtitle="Models, limits and the prompts behind screening, interviews and evaluation, and the announcement banner."
       />
-      <Tabs value={tab} onChange={setTab} options={[{ value: "models", label: "Models and limits" }, { value: "prompts", label: "Prompts" }]} />
-      {tab === "models" ? <ModelSettings /> : <Prompts />}
+      <Tabs value={tab} onChange={setTab} options={[{ value: "models", label: "Models and limits" }, { value: "prompts", label: "Prompts" }, { value: "announcement", label: "Announcement" }]} />
+      {tab === "models" ? <ModelSettings /> : tab === "prompts" ? <Prompts /> : <Announcement />}
     </div>
+  );
+}
+
+const TONES = [["info", "Information"], ["warning", "Warning"], ["success", "Good news"]];
+const AUDIENCES = [["all", "Everyone"], ["candidate", "Candidates"], ["company", "Company staff"]];
+const ANNOUNCEMENT_MAX = 300;
+
+function Announcement() {
+  const remote = useRemote((o) => platformAdminApi.announcement(o), []);
+  const [draft, setDraft] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const values = draft ?? remote.data;
+
+  if (remote.status === "error" && !remote.data) return <ErrorPanel message={remote.error.message} onRetry={remote.reload} />;
+  if (!values) return <Loading label="Loading the announcement" />;
+  const set = (key, value) => { setDraft({ ...values, [key]: value }); setError(""); };
+
+  const save = async (enabled) => {
+    if (enabled && !values.text.trim()) return setError("Write the announcement before turning it on.");
+    setBusy(true);
+    try {
+      const saved = await platformAdminApi.updateAnnouncement({ enabled, text: values.text.trim(), tone: values.tone, audience: values.audience });
+      setDraft(null);
+      remote.reload();
+      toast({ title: enabled ? "Announcement is live" : "Announcement turned off", message: enabled ? "It shows at the top of every page for its audience." : undefined });
+      return saved;
+    } catch (cause) {
+      setError(cause.field?.("text") || cause.message);
+    } finally {
+      setBusy(false);
+    }
+    return null;
+  };
+
+  return (
+    <Card className="max-w-3xl space-y-5 p-6">
+      <CardHeader icon={Megaphone} title="Announcement banner" subtitle={remote.data?.enabled ? "Live now." : "Off. Nobody sees it."}
+        action={<Badge tone={remote.data?.enabled ? "success" : "neutral"}>{remote.data?.enabled ? "On" : "Off"}</Badge>} />
+      <div>
+        <label htmlFor="announcement-text" className="mb-1.5 flex justify-between text-[13px] font-medium text-stone-700">
+          <span>Message</span><span className="text-[12px] text-stone-400">{values.text.length}/{ANNOUNCEMENT_MAX}</span>
+        </label>
+        <textarea id="announcement-text" rows={3} maxLength={ANNOUNCEMENT_MAX} value={values.text} onChange={(e) => set("text", e.target.value)} className="field !h-auto py-3" placeholder="For example: Scheduled maintenance on Saturday from 10 pm to midnight." />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="text-[13px] font-medium text-stone-700">Tone
+          <select value={values.tone} onChange={(e) => set("tone", e.target.value)} className="field mt-1.5">{TONES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        </label>
+        <label className="text-[13px] font-medium text-stone-700">Shown to
+          <select value={values.audience} onChange={(e) => set("audience", e.target.value)} className="field mt-1.5">{AUDIENCES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        </label>
+      </div>
+      {values.text.trim() && (
+        <div>
+          <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-stone-400">Preview</p>
+          <div className="overflow-hidden rounded-xl border border-[var(--line)]">
+            <AnnouncementBanner audience={values.audience === "all" ? "candidate" : values.audience} forcePreview={{ ...values, enabled: true }} />
+          </div>
+        </div>
+      )}
+      {error && <InlineError message={error} />}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => save(true)} disabled={busy} className="btn-primary disabled:opacity-50">{busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} {remote.data?.enabled ? "Save and keep on" : "Turn on"}</button>
+        {remote.data?.enabled && <button type="button" onClick={() => save(false)} disabled={busy} className="btn-secondary">Turn off</button>}
+      </div>
+    </Card>
   );
 }
 

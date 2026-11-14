@@ -15,7 +15,6 @@ const session = (o = {}) => ({
   started_at: null, completed_at: null, feedback_message: "Feedback is not available yet.", voice_available: false, disclaimer: "Practice only.",
   current_turn: null, report: null, transcript: [], ...o,
 });
-const turn = (index = 1) => ({ index, question_text: `Question ${index}?`, asked_at: "2026-06-01T09:00:00Z", is_follow_up: false });
 
 function mount(path, handlers = []) {
   setTokens({ access: "a", refresh: "r" });
@@ -34,31 +33,48 @@ function mount(path, handlers = []) {
   );
 }
 
-describe("Setup", () => {
-  it("starts a general session and goes to the room", async () => {
+describe("Setup: the pre-interview form", () => {
+  it("sends the form as the interview details and goes to the room", async () => {
     let body;
     mount("/candidate/interview/setup", [
-      route.get("/mock-interviews/roles/", () => paged([])),
+      route.get("/mock-interviews/roles/", () => paged([{ id: "r1", title: "Frontend Developer", category: "Engineering", focus_skills: ["React"] }])),
       route.post("/mock-interviews/", async ({ request }) => (body = await request.json(), json(session({ id: "s9" }), 201))),
     ]);
-    await userEvent.setup().click(await screen.findByRole("button", { name: /begin/i }));
-    await waitFor(() => expect(body).toEqual({ interview_type: "general", use_cv: false }));
+    const user = userEvent.setup();
+    await user.click(await screen.findByText("Frontend Developer"));
+    await user.click(screen.getByRole("radio", { name: "Senior" }));
+    await user.click(screen.getByRole("radio", { name: "Mixed" }));
+    await user.type(screen.getByLabelText(/anything else/i), "Ask about testing.");
+    await user.click(screen.getByRole("button", { name: /continue to the interview/i }));
+    await waitFor(() => expect(body).toEqual({
+      details: { field: "Engineering", role: "Frontend Developer", focus: [], experience_level: "senior", style: "mixed", notes: "Ask about testing." },
+      role_id: "r1", use_cv: false,
+    }));
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/candidate/interview/room?s=s9"));
   });
 
-  it("needs a role for a role-specific session, and sends role_id", async () => {
+  it("takes a role in the candidate's own words, with no catalog role", async () => {
     let body;
     mount("/candidate/interview/setup", [
-      route.get("/mock-interviews/roles/", () => paged([{ id: "r1", title: "Data Analyst", category: "Data", focus_skills: [] }])),
+      route.get("/mock-interviews/roles/", () => paged([])),
       route.post("/mock-interviews/", async ({ request }) => (body = await request.json(), json(session(), 201))),
     ]);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("radio", { name: "Role specific" }));
-    await user.click(screen.getByRole("button", { name: /begin/i }));
-    expect(await screen.findByText("Choose a role from the catalog.")).toBeInTheDocument();
-    await user.click(await screen.findByText("Data Analyst"));
-    await user.click(screen.getByRole("button", { name: /begin/i }));
-    await waitFor(() => expect(body).toMatchObject({ interview_type: "role_specific", role_id: "r1" }));
+    await user.click(await screen.findByRole("radio", { name: "Business" }));
+    await user.type(screen.getByLabelText("Your own role"), "Business Developer");
+    await user.click(screen.getByRole("button", { name: /continue to the interview/i }));
+    await waitFor(() => expect(body).toMatchObject({ details: { field: "Business", role: "Business Developer" }, role_id: null }));
+  });
+
+  it("needs a role before anything is sent", async () => {
+    let asked = false;
+    mount("/candidate/interview/setup", [
+      route.get("/mock-interviews/roles/", () => paged([])),
+      route.post("/mock-interviews/", () => ((asked = true), json(session(), 201))),
+    ]);
+    await userEvent.setup().click(await screen.findByRole("button", { name: /continue to the interview/i }));
+    expect(await screen.findByText(/choose a role, or type/i)).toBeInTheDocument();
+    expect(asked).toBe(false);
   });
 
   it("says the daily limit has been reached on 429", async () => {
@@ -66,70 +82,48 @@ describe("Setup", () => {
       route.get("/mock-interviews/roles/", () => paged([])),
       route.post("/mock-interviews/", () => detail(429, "limit", "daily_limit")),
     ]);
-    await userEvent.setup().click(await screen.findByRole("button", { name: /begin/i }));
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText("Your own role"), "QA Engineer");
+    await user.click(screen.getByRole("button", { name: /continue to the interview/i }));
     expect(await screen.findByText(/reached today's limit/)).toBeInTheDocument();
   });
 });
 
-describe("Room", () => {
-  it("shows the open question and sends a typed answer with its turn index", async () => {
-    let body;
-    mount("/candidate/interview/room?s=s1", [
-      route.get("/mock-interviews/s1/", () => json(session({ current_turn: turn(1) }))),
-      route.post("/mock-interviews/s1/answer/", async ({ request }) => (body = await request.json(), json({ done: false, turn: turn(2), answered_count: 1, question_count: 8 }))),
-    ]);
-    const user = userEvent.setup();
-    expect(await screen.findByText("Question 1?")).toBeInTheDocument();
-    expect(screen.getByText(/Voice answers are not available yet/)).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Your answer"), "My answer");
-    await user.click(screen.getByRole("button", { name: /submit answer/i }));
-    await waitFor(() => expect(body).toEqual({ turn_index: 1, answer_text: "My answer" }));
-    expect(await screen.findByText("Question 2?")).toBeInTheDocument();
-  });
-
-  it("goes to the report when the last answer finishes the session", async () => {
-    mount("/candidate/interview/room?s=s1", [
-      route.get("/mock-interviews/s1/", () => json(session({ current_turn: turn(8), answered_count: 7 }))),
-      route.post("/mock-interviews/s1/answer/", () => json({ done: true, turn: null, answered_count: 8, question_count: 8 })),
-    ]);
-    const user = userEvent.setup();
-    await user.type(await screen.findByLabelText("Your answer"), "Last one");
-    await user.click(screen.getByRole("button", { name: /submit answer/i }));
-    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/candidate/report/s1"));
-  });
-
-  it("refuses an empty answer without a request", async () => {
-    const seen = [];
-    mount("/candidate/interview/room?s=s1", [
-      route.get("/mock-interviews/s1/", () => json(session({ current_turn: turn(1) }))),
-      route.post("/mock-interviews/s1/answer/", () => (seen.push(1), json({}))),
-    ]);
-    await userEvent.setup().click(await screen.findByRole("button", { name: /submit answer/i }));
-    expect(await screen.findByText("Type an answer first.")).toBeInTheDocument();
-    expect(seen).toEqual([]);
+describe("Room: the live practice call", () => {
+  it("shows the practice call, ready to start, for an open session", async () => {
+    mount("/candidate/interview/room?s=s1", [route.get("/mock-interviews/s1/", () => json(session({ status: "invited", live_seconds: 180 })))]);
+    expect(await screen.findByText("Practice interview")).toBeInTheDocument();
+    expect(screen.getByText(/lasts about 3 minutes/)).toBeInTheDocument();
+    expect(screen.getByText(/only you can see it/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /start the interview/i })).toBeInTheDocument();
   });
 
   it("sends a finished session to its report instead of the room", async () => {
     mount("/candidate/interview/room?s=s1", [route.get("/mock-interviews/s1/", () => json(session({ status: "completed" })))]);
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/candidate/report/s1"));
   });
-
-  it("ending under three answers cancels and says it does not count", async () => {
-    mount("/candidate/interview/room?s=s1", [
-      route.get("/mock-interviews/s1/", () => json(session({ current_turn: turn(1) }))),
-      route.post("/mock-interviews/s1/end/", () => json(session({ status: "cancelled" }))),
-    ]);
-    await userEvent.setup().click(await screen.findByRole("button", { name: /end practice/i }));
-    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/candidate/reports"));
-  });
 });
 
 describe("Report", () => {
-  it("shows the server's message and no score instead of inventing one", async () => {
-    mount("/candidate/report/s1", [route.get("/mock-interviews/s1/", () => json(session({ status: "completed", transcript: [{ index: 1, question: "Q?", answer: "A.", answer_source: "text", score: null, feedback: "", criteria: {} }] })))]);
-    expect(await screen.findByText("Feedback is not available yet.")).toBeInTheDocument();
-    expect(screen.getByText("Not scored yet")).toBeInTheDocument();
+  it("says the call is being scored, with no invented score, while it is evaluated", async () => {
+    mount("/candidate/report/s1", [route.get("/mock-interviews/s1/", () => json(session({ status: "evaluating", transcript: [{ index: 1, question: "Q?", answer: "A.", answer_source: "voice", score: null, feedback: "", criteria: {} }] })))]);
+    expect(await screen.findByText(/being scored/)).toBeInTheDocument();
+    expect(screen.getByText("Scoring now")).toBeInTheDocument();
     expect(screen.getByText("A.")).toBeInTheDocument();
+  });
+
+  it("shows the KPI scores, recommendations and transcript once evaluated", async () => {
+    mount("/candidate/report/s1", [route.get("/mock-interviews/s1/", () => json(session({
+      status: "evaluated", feedback_status: "ready", overall_score: 72.5, feedback_message: "",
+      details: { field: "Engineering", role: "Backend Engineer", focus: ["Django"], experience_level: "mid", style: "technical" },
+      report: { summary: "Clear answers.", strengths: ["Concrete"], weaknesses: [], recommendations: ["Name trade-offs."], metrics: { confidence: { score: 7.5, comment: "Steady." } } },
+      transcript: [{ index: 1, question: "Q?", answer: "A.", answer_source: "voice", score: 7, feedback: "", criteria: {} }],
+    })))]);
+    expect(await screen.findByText("Confidence")).toBeInTheDocument();
+    expect(screen.getByText("7.5 / 10")).toBeInTheDocument();
+    expect(screen.getByText("Name trade-offs.")).toBeInTheDocument();
+    expect(screen.getByText("Overall score")).toBeInTheDocument();
+    expect(screen.queryByText(/being scored/)).not.toBeInTheDocument();
   });
 
   it("offers a retry when feedback failed", async () => {

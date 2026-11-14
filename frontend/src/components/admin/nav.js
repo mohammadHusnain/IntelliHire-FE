@@ -18,13 +18,13 @@ export const ADMIN_NAV = [
   {
     group: "Insight",
     items: [
-      { to: ROUTES.ADMIN.REPORTS, label: "AI usage", icon: TrendingUp },
+      { to: ROUTES.ADMIN.REPORTS, label: "Reports", icon: TrendingUp },
       { to: ROUTES.ADMIN.MANAGEMENT, label: "Activity log", icon: ScrollText },
     ],
   },
   {
     group: "Platform",
-    items: [{ to: ROUTES.ADMIN.SETTINGS, label: "AI settings", icon: Settings }],
+    items: [{ to: ROUTES.ADMIN.SETTINGS, label: "Settings", icon: Settings }],
   },
 ];
 
@@ -34,7 +34,7 @@ export const ADMIN_PAGE_META = [
   { match: ROUTES.ADMIN.USERS, title: "Accounts" },
   { match: ROUTES.ADMIN.COMMUNITIES, title: "Content" },
   { match: ROUTES.ADMIN.MODERATION, title: "Moderation" },
-  { match: ROUTES.ADMIN.REPORTS, title: "AI usage" },
+  { match: ROUTES.ADMIN.REPORTS, title: "Reports" },
   { match: ROUTES.ADMIN.MANAGEMENT, title: "Activity log" },
-  { match: ROUTES.ADMIN.SETTINGS, title: "AI settings" },
+  { match: ROUTES.ADMIN.SETTINGS, title: "Settings" },
 ];

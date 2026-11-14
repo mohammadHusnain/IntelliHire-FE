@@ -3,6 +3,7 @@ import { AlertCircle, CalendarClock, CheckCircle2, ChevronDown, ChevronUp, Clock
 import { Badge, Card, CardHeader } from "@/components/app/primitives";
 import ConfirmDialog from "@/components/shared/ConfirmDialog";
 import { interviewsApi } from "@/api/interviewsApi";
+import InterviewDetail from "@/components/company/InterviewDetail";
 import { useRemote } from "@/hooks/useRemote";
 
 const MANAGE_ROLES = ["admin", "hr_manager", "recruiter"];
@@ -15,45 +16,6 @@ const date = (value) => value ? new Date(value).toLocaleString(undefined, { date
 function ApiMessage({ children }) {
   if (!children) return null;
   return <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-[13px] text-red-700"><AlertCircle size={16} className="mt-0.5 shrink-0" />{children}</p>;
-}
-
-function InterviewDetail({ value }) {
-  const report = value.report || {};
-  return (
-    <div className="mt-4 border-t border-[var(--line)] pt-4">
-      {value.ai_disclaimer && <p className="text-[12px] leading-relaxed text-stone-500">{value.ai_disclaimer}</p>}
-      {report.summary ? (
-        <div className="mt-3 space-y-3 text-[13.5px]">
-          <p className="leading-relaxed text-stone-700">{report.summary}</p>
-          {report.technical_relevance && <p><span className="font-semibold text-ink">Technical relevance:</span> {report.technical_relevance}</p>}
-          {["strengths", "weaknesses"].map((key) => report[key]?.length > 0 && (
-            <div key={key}>
-              <h4 className="font-semibold text-ink">{title(key)}</h4>
-              <ul className="mt-1 list-inside list-disc text-stone-600">{report[key].map((item, i) => <li key={`${key}-${i}`}>{item}</li>)}</ul>
-            </div>
-          ))}
-        </div>
-      ) : value.report_message ? (
-        <p className="mt-3 rounded-lg bg-stone-50 px-3 py-2.5 text-[13px] text-stone-600">{value.report_message}</p>
-      ) : null}
-      <h4 className="mt-4 text-[12px] font-semibold uppercase text-stone-400">Interview transcript</h4>
-      {!value.turns?.length ? <p className="mt-2 text-[13px] text-stone-500">No answers have been recorded yet.</p> : (
-        <ol className="mt-2 space-y-3">
-          {value.turns.map((turn) => (
-            <li key={turn.index} className="rounded-xl border border-[var(--line)] p-3.5">
-              <p className="text-[13px] font-semibold text-ink">{turn.index}. {turn.question_text}{turn.is_follow_up && <Badge tone="warning" className="ml-2">Follow-up</Badge>}</p>
-              <p className="mt-2 whitespace-pre-wrap text-[13px] leading-relaxed text-stone-600">{turn.answer_text || "No answer recorded."}</p>
-              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-stone-500">
-                {turn.score != null && <span>Score {turn.score}/10</span>}
-                {turn.feedback && <span>{turn.feedback}</span>}
-                {turn.topic && <span>Topic: {turn.topic}</span>}
-              </div>
-            </li>
-          ))}
-        </ol>
-      )}
-    </div>
-  );
 }
 
 export default function TechnicalInterviewPanel({ applicationId, memberRole }) {
@@ -209,7 +171,7 @@ export default function TechnicalInterviewPanel({ applicationId, memberRole }) {
                       <button type="button" disabled={busy} onClick={() => setExtendId(extendId === session.id ? "" : session.id)} className="btn-secondary !h-8 !px-3 text-[12px]"><Clock3 size={13} /> Extend</button>
                       <button type="button" disabled={busy} onClick={() => setToCancel(session.id)} aria-label="Cancel technical interview" className="icon-btn !h-8 !w-8 text-red-600" title="Cancel interview"><X size={15} /></button>
                     </>}
-                    {canReevaluate && FINISHED_STATUSES.includes(session.status) && <button type="button" disabled={busy} onClick={() => runAction(session.id, () => interviewsApi.reevaluate(session.id), "Evaluation queued. Scores and report remain unavailable until the AI hooks are connected.")} className="btn-secondary !h-8 !px-3 text-[12px]">Re-evaluate</button>}
+                    {canReevaluate && FINISHED_STATUSES.includes(session.status) && <button type="button" disabled={busy} onClick={() => runAction(session.id, () => interviewsApi.reevaluate(session.id), "Evaluation queued. The scores and insights refresh when it finishes.")} className="btn-secondary !h-8 !px-3 text-[12px]">Re-evaluate</button>}
                   </div>
                 </div>
                 {extendId === session.id && <div className="mt-3 flex flex-wrap items-end gap-2"><label className="text-[12px] font-medium text-stone-600">Add days<input type="number" min="1" max="14" value={extendDays} onChange={(e) => setExtendDays(e.target.value)} className="field mt-1 !h-9 w-24" /></label><button type="button" disabled={busy || Number(extendDays) < 1 || Number(extendDays) > 14} onClick={() => extend(session.id)} className="btn-primary !h-9">Save extension</button></div>}

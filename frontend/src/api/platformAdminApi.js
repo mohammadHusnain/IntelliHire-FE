@@ -70,9 +70,20 @@ export const platformAdminApi = {
 
   /** Calls, failures, tokens and average latency per feature per day. No rows is an answer, not an error. */
   aiUsage: ({ from = "", to = "", feature = "" } = {}, { signal } = {}) => api.get(`${base}ai-usage/${query({ from, to, feature })}`, { signal }),
+
+  /** Interview mix, score bands, KPI averages, most practised roles, most requested skills, weekly growth (12 weeks). */
+  analytics: (options) => api.get(`${base}analytics/`, options),
+  /** The platform-wide banner: {enabled, text, tone (info|warning|success), audience (all|candidate|company)}. */
+  announcement: (options) => api.get(`${base}announcement/`, options),
+  updateAnnouncement: (changes) => api.put(`${base}announcement/`, changes),
 };
 
 /** Reporting content. Open to anyone signed in; deduplicated per reporter and target for 24 hours, and throttled hard. */
+/** The banner everyone sees: `{text, tone, audience}` or null. Public, so it never needs a token. */
+export const announcementApi = {
+  current: (audience, options) => api.get(`/public/announcement/${query({ audience })}`, { ...options, auth: false }).then((data) => data.announcement),
+};
+
 export const reportsApi = {
   report: (targetType, targetId, reason) => api.post("/reports/", { target_type: targetType, target_id: targetId, reason }),
   /** The public form on a shared job page: no account needed. */

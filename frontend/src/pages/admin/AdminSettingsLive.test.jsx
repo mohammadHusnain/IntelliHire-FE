@@ -34,7 +34,7 @@ describe("AdminSettingsLive: models and limits", () => {
   it("offers none of the platform settings the backend does not have", async () => {
     mount();
     await screen.findByLabelText("Chat model");
-    for (const gone of [/announcement banner/i, /auto-approve companies/i, /candidate sign-ups/i, /company sign-ups/i, /reset the community catalogue/i]) {
+    for (const gone of [/auto-approve companies/i, /candidate sign-ups/i, /company sign-ups/i, /reset the community catalogue/i]) {
       expect(screen.queryByText(gone)).not.toBeInTheDocument();
     }
   });
@@ -133,5 +133,29 @@ describe("AdminSettingsLive: prompts", () => {
     mount({ prompts: [] });
     await userEvent.setup().click(await screen.findByRole("tab", { name: "Prompts" }));
     expect(await screen.findByText("No prompts seeded")).toBeInTheDocument();
+  });
+});
+
+describe("AdminSettingsLive: the announcement", () => {
+  it("turns the banner on with its text, tone and audience", async () => {
+    let body;
+    mount({ handlers: [
+      route.get("/platform-admin/announcement/", () => json({ enabled: false, text: "", tone: "info", audience: "all", updated_at: null })),
+      route.put("/platform-admin/announcement/", async ({ request }) => ((body = await request.json()), json({ ...body, updated_at: null }))),
+    ] });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("tab", { name: "Announcement" }));
+    await user.type(await screen.findByLabelText(/message/i), "Maintenance tonight.");
+    await user.selectOptions(screen.getByLabelText(/shown to/i), "candidate");
+    await user.click(screen.getByRole("button", { name: "Turn on" }));
+    await waitFor(() => expect(body).toEqual({ enabled: true, text: "Maintenance tonight.", tone: "info", audience: "candidate" }));
+  });
+
+  it("refuses to turn on an empty announcement without a request", async () => {
+    mount({ handlers: [route.get("/platform-admin/announcement/", () => json({ enabled: false, text: "", tone: "info", audience: "all", updated_at: null }))] });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("tab", { name: "Announcement" }));
+    await user.click(await screen.findByRole("button", { name: "Turn on" }));
+    expect(await screen.findByText("Write the announcement before turning it on.")).toBeInTheDocument();
   });
 });

@@ -205,11 +205,12 @@ describe("CompanyCVAnalysis: the screening settings", () => {
     await waitFor(() => expect(bodies).toEqual([{ auto_shortlist: true }]));
   });
 
-  it("keeps the interview invitation read-only, as decided", async () => {
-    mount({ config: apiScreeningConfig({ invite_on_shortlist: true }) });
-    expect(await screen.findByText("Invite to a screening interview on shortlisting")).toBeInTheDocument();
-    expect(screen.queryByRole("switch", { name: /invite to a screening interview/i })).not.toBeInTheDocument();
-    expect(screen.queryByText(/Module 7 pending/)).not.toBeInTheDocument();
+  it("lets a manager switch the screening invitation on shortlisting", async () => {
+    let body;
+    mount({ handlers: [route.put("/jobs/job-1/screening-config/", async ({ request }) => ((body = await request.json()), json(apiScreeningConfig({ ...body }))))] });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("switch", { name: /invite to a screening interview/i }));
+    await waitFor(() => expect(body).toEqual({ invite_on_shortlist: true }));
   });
 
   it("refuses to send weights that do not total 100, and sends them when they do", async () => {

@@ -1,9 +1,10 @@
 // Invite one candidate to the AI screening interview (Module 7). The server only allows it for a
 // shortlisted application unless an admin or HR manager overrides with a note; the UI mirrors that.
 import { useMemo, useState } from "react";
-import { CheckCircle2, Loader2, Send } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronUp, Loader2, Send } from "lucide-react";
 import { Badge, Card, CardHeader } from "@/components/app/primitives";
 import { interviewsApi } from "@/api/interviewsApi";
+import InterviewDetail from "@/components/company/InterviewDetail";
 import { useRemote } from "@/hooks/useRemote";
 import { toast } from "@/store/toastStore";
 
@@ -11,6 +12,7 @@ const INVITE_ROLES = ["admin", "hr_manager", "recruiter"];
 const OVERRIDE_ROLES = ["admin", "hr_manager"];
 const OPEN = ["invited", "in_progress", "interrupted"];
 const ELIGIBLE = ["shortlisted", "interview"];
+const FINISHED = ["completed", "incomplete", "evaluating", "evaluated", "evaluation_failed"];
 const label = (v) => String(v || "").replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
 
 export default function ScreeningInvitePanel({ applicationId, applicationStatus, memberRole }) {
@@ -21,6 +23,7 @@ export default function ScreeningInvitePanel({ applicationId, applicationStatus,
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [showDetail, setShowDetail] = useState(false);
   const sessions = useRemote((o) => interviewsApi.listForApplication(applicationId, o), [applicationId, reload]);
   const screening = useMemo(() => (sessions.data || []).find((s) => s.kind === "screening"), [sessions.data]);
   const canInvite = INVITE_ROLES.includes(memberRole);
@@ -28,6 +31,8 @@ export default function ScreeningInvitePanel({ applicationId, applicationStatus,
   const eligible = ELIGIBLE.includes(applicationStatus);
   const blocked = screening && OPEN.includes(screening.status);
   const mayInvite = canInvite && !blocked && (eligible || canOverride);
+  const finished = screening && FINISHED.includes(screening.status);
+  const detail = useRemote((o) => (showDetail && screening ? interviewsApi.get(screening.id, o) : Promise.resolve(null)), [showDetail, screening?.id, reload]);
 
   const send = async (event) => {
     event.preventDefault();
@@ -73,6 +78,15 @@ export default function ScreeningInvitePanel({ applicationId, applicationStatus,
         </p>
       )}
       {sessions.status === "error" && <p role="alert" className="mt-3 text-[12.5px] text-red-700">{sessions.error.message}</p>}
+      {finished && (
+        <button type="button" onClick={() => setShowDetail((v) => !v)} className="btn-secondary mt-3 !h-8 !px-3 text-[12px]">
+          {showDetail ? <ChevronUp size={14} /> : <ChevronDown size={14} />} {showDetail ? "Hide" : "View"} transcript and insights
+        </button>
+      )}
+      {showDetail && (detail.status === "loading" && !detail.data
+        ? <p className="mt-3 flex items-center gap-2 text-[13px] text-stone-500"><Loader2 size={14} className="animate-spin" /> Loading the interview</p>
+        : detail.status === "error" ? <p role="alert" className="mt-3 text-[12.5px] text-red-700">{detail.error.message}</p>
+        : detail.data ? <InterviewDetail value={detail.data} /> : null)}
       {blocked && <p className="mt-2 text-[12.5px] text-stone-500">An invitation is already open, so another cannot be sent.</p>}
       {canInvite && !eligible && !blocked && !canOverride && (
         <p className="mt-2 text-[12.5px] text-stone-500">Shortlist this candidate first. Only an admin or HR manager can invite someone who is not shortlisted.</p>

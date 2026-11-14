@@ -11,6 +11,9 @@ function query(params) {
   return text ? `?${text}` : "";
 }
 
+/** The statuses that are a final hiring decision (Module 9): they can email the candidate. */
+export const DECISION_STATUSES = ["selected", "rejected", "on_hold"];
+
 export const applicationsApi = {
   /**
    * One page of applications. With `jobId` it is that job's list (which also carries `statusCounts`);
@@ -48,8 +51,16 @@ export const applicationsApi = {
     return mapApplication(await api.get(`/applications/${id}/`, { signal }));
   },
 
-  /** Returns the whole application as the server now has it (status, history and notes). */
-  async changeStatus(id, status, note = "") {
+  /**
+   * Returns the whole application as the server now has it (status, history and notes).
+   * A final decision (selected, rejected, on hold) with `notify` goes through the decision endpoint, which records it and
+   * emails the candidate; otherwise the status endpoint records it without any email.
+   */
+  async changeStatus(id, status, note = "", { notify = false } = {}) {
+    if (notify && DECISION_STATUSES.includes(status)) {
+      await api.post(`/applications/${id}/decision/`, { decision: status, note, notify: true });
+      return mapApplication(await api.get(`/applications/${id}/`));
+    }
     return mapApplication(await api.patch(`/applications/${id}/status/`, { status, note }));
   },
 

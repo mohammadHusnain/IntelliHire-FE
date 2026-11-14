@@ -393,8 +393,8 @@ function LiveWorkspace({ jobId }) {
 
 /**
  * How this role is screened (guide §6.5). Admins and HR managers edit it; everyone else reads it.
- * `invite_on_shortlist` is shown but not editable: turning it on sends real interview invitations,
- * which belongs with the interview module rather than here.
+ * `invite_on_shortlist` sends a real screening invitation (a 3-minute AI voice call) to everyone shortlisted for this
+ * role, by hand, by rule or by threshold.
  */
 function ScreeningSettings({ jobId, config, manager, loading, loadError, onReload, onSaved }) {
   const [draft, setDraft] = useState(null);
@@ -454,8 +454,10 @@ function ScreeningSettings({ jobId, config, manager, loading, loadError, onReloa
             />
             <SettingRow
               label="Invite to a screening interview on shortlisting"
-              hint="Set on the server. It is not editable here while the interview questions still come from the placeholder AI hooks."
-              control={<Badge tone={config.invite_on_shortlist ? "success" : "neutral"}>{config.invite_on_shortlist ? "On" : "Off"}</Badge>}
+              hint="Everyone shortlisted for this role is emailed a link to a 3-minute AI screening call straight away. Turn it off to invite by hand."
+              control={manager
+                ? <Toggle checked={Boolean(config.invite_on_shortlist)} disabled={busy === "invite_on_shortlist"} label="Invite to a screening interview on shortlisting" onChange={(value) => saveFlag("invite_on_shortlist", value)} />
+                : <Badge tone={config.invite_on_shortlist ? "success" : "neutral"}>{config.invite_on_shortlist ? "On" : "Off"}</Badge>}
             />
           </div>
 

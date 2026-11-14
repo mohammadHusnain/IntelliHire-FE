@@ -7,6 +7,7 @@ import { invitationsApi } from "@/api/invitationsApi";
 import { useCountdown } from "@/hooks/useCountdown";
 import { INDUSTRIES } from "@/lib/industries";
 import { ROUTES } from "@/config/routes";
+import { useAuthStore } from "@/store/authStore";
 
 const EMAIL_RX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const FIELD = { official_email: "email", password: "password", company_name: "companyName", industry: "industry", admin_full_name: "fullName", admin_phone: "phone" };
@@ -15,6 +16,8 @@ const labelCls = "mb-1.5 block text-[13px] font-medium text-stone-700";
 /** /resubmit-company  A rejected company corrects its details and goes back into review. */
 export default function ResubmitCompanyPage() {
   const navigate = useNavigate();
+  const signedIn = useAuthStore((s) => s.isAuthenticated);
+  const refreshUser = useAuthStore((s) => s.refresh);
   const [form, setForm] = useState({ email: "", password: "", companyName: "", industry: "", fullName: "", phone: "" });
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
@@ -48,7 +51,11 @@ export default function ResubmitCompanyPage() {
     setBusy(true);
     try {
       await invitationsApi.resubmitCompany({ ...form, email: form.email.trim(), companyName: form.companyName.trim(), fullName: form.fullName.trim(), phone: form.phone.trim() });
-      navigate(ROUTES.LOGIN, { replace: true, state: { resubmitted: true, email: form.email.trim() } });
+      if (signedIn) {
+        // Already signed in from the "not approved" page: back there, now showing the new review.
+        await refreshUser();
+        navigate(ROUTES.COMPANY.PENDING, { replace: true });
+      } else navigate(ROUTES.LOGIN, { replace: true, state: { resubmitted: true, email: form.email.trim() } });
     } catch (error) {
       const mapped = {};
       for (const [field, messages] of Object.entries(error.fieldErrors || {})) if (FIELD[field]) mapped[FIELD[field]] = messages[0];

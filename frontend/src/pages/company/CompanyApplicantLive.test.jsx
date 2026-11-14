@@ -207,6 +207,7 @@ describe("CompanyApplicantLive: status", () => {
     await user.click(await screen.findByRole("button", { name: "Change status" }));
     const dialog = await screen.findByRole("dialog");
     await user.selectOptions(within(dialog).getByLabelText("New status"), "rejected");
+    await user.click(within(dialog).getByLabelText(/email the candidate/i)); // the status path, without an email
     await user.click(within(dialog).getByRole("button", { name: "Update status" }));
     expect(await within(dialog).findByText("Unauthorized access.")).toBeInTheDocument();
     expect(toasts()).not.toContain("Sara Malik is now Rejected");
@@ -231,10 +232,31 @@ describe("CompanyApplicantLive: status", () => {
     expect(within(dialog).queryByRole("option", { name: "Rejected" })).not.toBeInTheDocument();
   });
 
-  it("says plainly that the candidate is not emailed", async () => {
+  it("says plainly that a plain status change is not emailed, and offers the email for a decision", async () => {
     mount();
-    await userEvent.setup().click(await screen.findByRole("button", { name: "Change status" }));
-    expect(await screen.findByText(/candidate is not notified by email/i)).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Change status" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.selectOptions(within(dialog).getByLabelText("New status"), "shortlisted");
+    expect(within(dialog).getByText(/candidate is not emailed about this change/i)).toBeInTheDocument();
+    await user.selectOptions(within(dialog).getByLabelText("New status"), "rejected");
+    expect(within(dialog).getByLabelText(/email the candidate/i)).toBeChecked();
+  });
+
+  it("a decision with the email goes through the decision endpoint", async () => {
+    let body;
+    mount({
+      handlers: [
+        route.post("/applications/app-1/decision/", async ({ request }) => ((body = await request.json()), json({ decision: "rejected", status: "rejected" }, 201))),
+      ],
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Change status" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.selectOptions(within(dialog).getByLabelText("New status"), "rejected");
+    await user.click(within(dialog).getByRole("button", { name: "Update status" }));
+    await waitFor(() => expect(body).toEqual({ decision: "rejected", note: "", notify: true }));
+    await waitFor(() => expect(toasts()).toContain("Sara Malik is now Rejected"));
   });
 });
 

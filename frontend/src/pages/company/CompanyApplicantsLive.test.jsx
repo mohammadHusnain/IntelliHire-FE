@@ -227,6 +227,7 @@ describe("CompanyApplicantsLive: changing status in bulk", () => {
     await user.click(screen.getByRole("button", { name: /change status…/i }));
     const dialog = await screen.findByRole("dialog");
     await user.selectOptions(within(dialog).getByLabelText(/new status/i), "rejected");
+    await user.click(within(dialog).getByLabelText(/email the candidate/i)); // the status path, without an email
     await user.click(within(dialog).getByRole("button", { name: "Update status" }));
     await waitFor(() => expect(toasts()).toContain("1 moved, 1 not"));
   });

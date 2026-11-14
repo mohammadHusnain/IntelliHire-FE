@@ -31,6 +31,9 @@ export const companyApi = {
     return mapCompanyProfile(await api.patch("/company/profile/", { logo: null }), user);
   },
 
+  /** The company's own data as JSON (company admins only) -> { blob, filename }. */
+  exportData: (opts) => api.download("/company/export/", opts),
+
   async dashboard(opts) {
     return mapDashboard(await api.get("/company/dashboard/", opts));
   },

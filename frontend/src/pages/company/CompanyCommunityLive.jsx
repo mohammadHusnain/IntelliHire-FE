@@ -259,12 +259,20 @@ function CommunityForm({ title, initial, onSave, onCancel }) {
   );
 }
 
-function CommunityWorkspace({ community, manage, onBack, onChanged }) {
+function CommunityWorkspace({ community: row, manage, onBack, onChanged: onListChanged }) {
   const [tab, setTab] = useState("members");
   const [editing, setEditing] = useState(false);
   const [dialog, setDialog] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [version, setVersion] = useState(0);
+  // The community as the server has it now (GET /company/communities/<id>/); the list row shows until it arrives.
+  const detail = useRemote((o) => communitiesApi.get(row.id, o), [row.id, version]);
+  const community = detail.data || row;
+  const onChanged = () => {
+    setVersion((v) => v + 1);
+    onListChanged();
+  };
 
   const act = async (run, message) => {
     setBusy(true);
@@ -694,6 +702,7 @@ function CandidateFinder({ community, onClose, onInvited }) {
 function PostsTab({ community, manage }) {
   const [version, setVersion] = useState(0);
   const [writing, setWriting] = useState(false);
+  const [editingPost, setEditingPost] = useState(null);
   const [responsesOf, setResponsesOf] = useState(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -738,6 +747,7 @@ function PostsTab({ community, manage }) {
                     <button type="button" onClick={() => setResponsesOf(post)} className="btn-secondary !h-8 !px-3 text-[12px]">
                       {post.responses ?? 0} interested
                     </button>
+                    {post.status !== "archived" && <button type="button" onClick={() => setEditingPost(post)} className="btn-secondary !h-8 !px-3 text-[12px]">Edit</button>}
                     <button type="button" disabled={busy === post.id} onClick={() => remove(post)} aria-label={`Remove ${post.title}`} className="icon-btn flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line)] text-red-600 hover:bg-red-50"><Trash2 size={14} /></button>
                   </div>
                 )
@@ -749,14 +759,18 @@ function PostsTab({ community, manage }) {
       )}
       {posts.status === "error" && <InlineError message={posts.error.message} onRetry={posts.reload} />}
       {writing && <PostForm community={community} onClose={() => setWriting(false)} onSaved={() => { setWriting(false); setVersion((v) => v + 1); }} />}
+      {editingPost && <PostForm community={community} post={editingPost} onClose={() => setEditingPost(null)} onSaved={() => { setEditingPost(null); setVersion((v) => v + 1); }} />}
       {responsesOf && <ResponsesDrawer community={community} post={responsesOf} onClose={() => setResponsesOf(null)} />}
     </div>
   );
 }
 
-function PostForm({ community, onClose, onSaved }) {
+/** A new post, or an edit of `post` (PATCH: members are not notified again). */
+function PostForm({ community, post = null, onClose, onSaved }) {
   const { jobs } = useOpenJobs();
-  const [form, setForm] = useState({ kind: "job", title: "", body: "", jobId: "", applyUrl: "", closesAt: "", notifyMembers: false });
+  const [form, setForm] = useState(() => post
+    ? { kind: post.kind, title: post.title, body: post.body, jobId: post.jobId || "", applyUrl: post.applyUrl, closesAt: post.closesAt ? new Date(post.closesAt).toISOString().slice(0, 10) : "", notifyMembers: undefined }
+    : { kind: "job", title: "", body: "", jobId: "", applyUrl: "", closesAt: "", notifyMembers: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const set = (key) => (value) => { setForm((f) => ({ ...f, [key]: value })); setError(null); };
@@ -768,11 +782,16 @@ function PostForm({ community, onClose, onSaved }) {
     setBusy(true);
     setError(null);
     try {
-      await communitiesApi.createPost(community.id, postBody(form));
-      toast({
-        title: "Posted",
-        message: form.notifyMembers ? "Members are being notified in batches." : "Only members of this community can see it.",
-      });
+      if (post) {
+        await communitiesApi.updatePost(community.id, post.id, postBody(form));
+        toast({ title: "Post updated", message: "Members see the new version. Nobody is notified again." });
+      } else {
+        await communitiesApi.createPost(community.id, postBody(form));
+        toast({
+          title: "Posted",
+          message: form.notifyMembers ? "Members are being notified in batches." : "Only members of this community can see it.",
+        });
+      }
       onSaved();
     } catch (problem2) {
       const field = ["kind", "title", "body", "job", "apply_url", "closes_at"].find((key) => problem2.field?.(key));
@@ -783,7 +802,7 @@ function PostForm({ community, onClose, onSaved }) {
   };
 
   return (
-    <Drawer title="New post" subtitle={`Visible only to members of ${community.name}`} onClose={onClose}>
+    <Drawer title={post ? "Edit post" : "New post"} subtitle={`Visible only to members of ${community.name}`} onClose={onClose}>
       <div className="space-y-4">
         <div>
           <p className="text-[12.5px] font-semibold text-stone-600">What is this</p>
@@ -818,13 +837,15 @@ function PostForm({ community, onClose, onSaved }) {
           <input type="date" value={form.closesAt} onChange={(e) => set("closesAt")(e.target.value)} className="field mt-1.5" />
           {fieldError("closesAt") && <p role="alert" className="mt-1 text-[12px] text-red-700">{fieldError("closesAt")}</p>}
         </label>
-        <label className="flex items-start gap-2 text-[12.5px] font-medium text-stone-700">
-          <input type="checkbox" checked={form.notifyMembers} onChange={(e) => set("notifyMembers")(e.target.checked)} className="mt-0.5" />
-          <span>Notify every member — in the app and by email, sent in batches of 50.</span>
-        </label>
+        {!post && (
+          <label className="flex items-start gap-2 text-[12.5px] font-medium text-stone-700">
+            <input type="checkbox" checked={form.notifyMembers} onChange={(e) => set("notifyMembers")(e.target.checked)} className="mt-0.5" />
+            <span>Notify every member — in the app and by email, sent in batches of 50.</span>
+          </label>
+        )}
         {error && !error.field && <p role="alert" className="text-[12.5px] text-red-700">{error.message}</p>}
         <div className="flex gap-2">
-          <button type="button" onClick={save} disabled={busy} className="btn-primary disabled:opacity-50"><Send size={15} /> Post</button>
+          <button type="button" onClick={save} disabled={busy} className="btn-primary disabled:opacity-50"><Send size={15} /> {post ? "Save changes" : "Post"}</button>
           <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
         </div>
       </div>

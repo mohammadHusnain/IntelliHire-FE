@@ -22,7 +22,8 @@ const STEPS = [
   { id: 3, label: "Ready" },
 ];
 
-export default function CompanyOnboarding() {
+/** `embedded`: shown inside the "waiting for approval" page, where saving stays on the page (no roles can be posted yet). */
+export default function CompanyOnboarding({ embedded = false }) {
   const navigate = useNavigate();
   const record = useCompanyRecord();
   const { updateProfile, hydrateProfile } = useCompanyActions();
@@ -57,8 +58,13 @@ export default function CompanyOnboarding() {
       try {
         const changes = changedCompanyFields(form, record.profile);
         if (Object.keys(changes).length) hydrateProfile(account, await companyApi.saveProfile(changes, account));
-        toast({ title: "Company profile saved", message: "Post your first role whenever you are ready." });
-        navigate(ROUTES.COMPANY.JOB_CREATE);
+        if (embedded) {
+          toast({ title: "Company profile saved", message: "The reviewer sees the updated profile." });
+          setStep(1);
+        } else {
+          toast({ title: "Company profile saved", message: "Post your first role whenever you are ready." });
+          navigate(ROUTES.COMPANY.JOB_CREATE);
+        }
       } catch (error) {
         // Show the server's message on the field it belongs to, on the step that holds it.
         const fields = mapCompanyFieldErrors(error.fieldErrors);
@@ -93,7 +99,9 @@ export default function CompanyOnboarding() {
 
   return (
     <div className="mx-auto max-w-[640px]">
-      <PageHeader eyebrow="Set up" title={<>Tell us about <em>your company</em></>} subtitle="Candidates see this on every role you post. You can change it later in Settings." />
+      {embedded
+        ? <h2 className="display mb-4 text-[24px]">Complete your <em>company profile</em></h2>
+        : <PageHeader eyebrow="Set up" title={<>Tell us about <em>your company</em></>} subtitle="Candidates see this on every role you post. You can change it later in Settings." />}
 
       <Reveal>
         <Card className="p-6 sm:p-8">

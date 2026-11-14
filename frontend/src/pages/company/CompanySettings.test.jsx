@@ -105,10 +105,24 @@ describe("CompanySettings: company profile (real API)", () => {
     expect(screen.getByText(/January.*2026|2026.*January/)).toBeInTheDocument();
   });
 
-  it("shows supported notifications and hides settings that have no backend", () => {
+  it("shows the data export to the company admin only", () => {
     mountProfile();
     expect(screen.getByRole("button", { name: /notifications/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /your data/i })).toBeInTheDocument();
+  });
+
+  it("hides the data export from everyone but the company admin", () => {
+    mountProfile({ memberRole: "recruiter" });
     expect(screen.queryByRole("button", { name: /your data/i })).not.toBeInTheDocument();
+  });
+
+  it("downloads the export from the server", async () => {
+    let asked = false;
+    mountProfile({ handlers: [route.get("/company/export/", () => ((asked = true), json({ company: { name: "Acme" } })))] });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /your data/i }));
+    await user.click(await screen.findByRole("button", { name: /download json/i }));
+    await waitFor(() => expect(asked).toBe(true));
   });
 
   it("loads and saves the new-applicant notification preference", async () => {

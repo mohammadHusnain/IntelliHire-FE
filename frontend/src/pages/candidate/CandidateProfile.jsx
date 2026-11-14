@@ -14,6 +14,8 @@ import { Avatar } from "@/components/app/HeaderMenus";
 import { EducationCard, ExperienceCard } from "@/components/candidate/ProfileRowsCard";
 import { USE_MOCK_API } from "@/config/env";
 import { changedFields, mapFieldErrors, profileApi } from "@/api/profileApi";
+import { mockInterviewApi } from "@/api/mockInterviewApi";
+import { useRemote } from "@/hooks/useRemote";
 import { useAuthStore } from "@/store/authStore";
 import { useCandidateActions, useCandidateRecord } from "@/store/candidateStore";
 import { formatDate, profileCompletion, sessionStats } from "@/lib/candidateStats";
@@ -136,7 +138,17 @@ export default function CandidateProfile() {
   const base = useMemo(() => pickDraft(profile), [profile]);
   const dirty = JSON.stringify(base) !== JSON.stringify(draft);
   const completion = useMemo(() => profileCompletion({ ...profile, ...draft }), [profile, draft]);
-  const stats = useMemo(() => sessionStats(sessions, prefs.weeklyGoal), [sessions, prefs.weeklyGoal]);
+  // The practice numbers come from the server (practice history, Module 11); the demo build keeps its local ones.
+  const progress = useRemote((o) => (USE_MOCK_API ? Promise.resolve(null) : mockInterviewApi.progress(o)), []);
+  const stats = useMemo(() => {
+    if (USE_MOCK_API) return sessionStats(sessions, prefs.weeklyGoal);
+    const scores = (progress.data?.scores_over_time || []).map((x) => x.score);
+    return {
+      count: progress.data?.scored_sessions || 0,
+      avg: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0,
+      best: progress.data?.best_score ? Math.round(progress.data.best_score) : 0,
+    };
+  }, [sessions, prefs.weeklyGoal, progress.data]);
   const suggestions = useMemo(
     () => (draft.targetRole ? skillsForRole(draft.targetRole).filter((s) => !draft.skills.includes(s)).slice(0, 12) : []),
     [draft.targetRole, draft.skills],

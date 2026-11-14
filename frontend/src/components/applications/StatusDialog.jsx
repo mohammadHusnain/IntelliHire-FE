@@ -2,14 +2,18 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Loader2 } from "lucide-react";
 import { APPLICATION_STATUSES, LIMITS, statusLabel } from "@/lib/applicationMap";
+import { DECISION_STATUSES } from "@/api/applicationsApi";
 
 /**
  * Change the status of one application (or of several: `count`). The current status is not offered (the server refuses
- * "the same status"). `onConfirm(status, note)`; `error` is the server's refusal, shown inside the dialog.
+ * "the same status"). `onConfirm(status, note, { notify })`: `notify` is offered (and on by default) for a final decision,
+ * so the candidate is emailed. `error` is the server's refusal, shown inside the dialog.
  */
 export default function StatusDialog({ title, current = null, initial = "", count = 1, busy, error, onConfirm, onClose }) {
   const [status, setStatus] = useState(initial);
   const [note, setNote] = useState("");
+  const [notify, setNotify] = useState(true);
+  const decision = DECISION_STATUSES.includes(status);
   const [local, setLocal] = useState("");
   const options = APPLICATION_STATUSES.filter((s) => s.value !== current);
 
@@ -24,7 +28,7 @@ export default function StatusDialog({ title, current = null, initial = "", coun
     if (busy) return;
     if (!status) return setLocal("Choose the new status");
     setLocal("");
-    onConfirm(status, note.trim());
+    onConfirm(status, note.trim(), { notify: decision && notify });
   };
 
   const message = local || error;
@@ -45,7 +49,12 @@ export default function StatusDialog({ title, current = null, initial = "", coun
         </label>
         <textarea id="status-note" rows={3} maxLength={LIMITS.statusNote} value={note} onChange={(e) => setNote(e.target.value)} className="field !h-auto resize-none py-3" />
         {message && <p role="alert" className="mt-2 text-[12.5px] text-red-600">{message}</p>}
-        <p className="mt-3 text-[12px] text-stone-500">The candidate is not notified by email.</p>
+        {decision ? (
+          <label className="mt-3 flex items-start gap-2 text-[13px] text-stone-700">
+            <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} className="mt-0.5" />
+            <span>Email the candidate about this decision <span className="text-stone-400">(a short, neutral message; your note is not included)</span></span>
+          </label>
+        ) : <p className="mt-3 text-[12px] text-stone-500">The candidate is not emailed about this change.</p>}
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button type="button" onClick={onClose} disabled={busy} className="btn-secondary">Cancel</button>
           <button type="submit" disabled={busy} className="btn-primary">{busy && <Loader2 size={16} className="animate-spin" />} Update status</button>

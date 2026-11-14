@@ -9,6 +9,9 @@ import Reveal from "@/components/shared/Reveal";
 import AuthField from "@/components/shared/AuthField";
 import { useLogout } from "@/hooks/useLogout";
 import { profileApi } from "@/api/profileApi";
+import { api } from "@/api/client";
+import { mockInterviewApi } from "@/api/mockInterviewApi";
+import { useRemote } from "@/hooks/useRemote";
 import { useCandidateActions, useCandidateRecord } from "@/store/candidateStore";
 import { useAuthStore } from "@/store/authStore";
 import { DIFFICULTIES, INTERVIEW_TYPES, LENGTHS } from "@/lib/interview/questionBank";
@@ -19,14 +22,31 @@ import { toast } from "@/store/toastStore";
 import { USE_MOCK_API } from "@/config/env";
 import LiveNotificationPreferences from "@/components/app/LiveNotificationPreferences";
 
+// Every practice interview is a 3-minute call set up from its own short form, so there are no interview defaults
+// to keep in the real build (that tab only drives the demo's local practice).
 const TABS = [
   { id: "account", label: "Account", icon: UserRound },
-  { id: "interview", label: "Interview defaults", icon: Mic },
+  { id: "interview", label: "Interview defaults", icon: Mic, demoOnly: true },
   { id: "notifications", label: "Notifications", icon: Bell },
   { id: "privacy", label: "Privacy", icon: Eye },
   { id: "security", label: "Security", icon: ShieldCheck },
   { id: "data", label: "Your data", icon: Database },
-];
+].filter((t) => USE_MOCK_API || !t.demoOnly);
+
+/** Everything the server holds for this candidate, as one JSON document (files are not included). */
+async function serverExport() {
+  const all = async (path) => (await api.get(`${path}${path.includes("?") ? "&" : "?"}page_size=100`)).results;
+  const [me, profile, education, experience, applications, practice, communities, notifications] = await Promise.all([
+    api.get("/auth/me/"), api.get("/auth/profile/"), api.get("/auth/profile/education/"), api.get("/auth/profile/experience/"),
+    all("/candidate/applications/"), all("/mock-interviews/"), api.get("/candidate/communities/mine/"), api.get("/notifications/preferences/"),
+  ]);
+  const interviews = await Promise.all(practice.map((row) => api.get(`/mock-interviews/${encodeURIComponent(row.id)}/`)));
+  return {
+    exported_at: new Date().toISOString(),
+    account: me, profile, education, experience, applications,
+    practice_interviews: interviews, communities: communities.results || communities, notification_preferences: notifications,
+  };
+}
 
 function Saved({ tick }) {
   if (!tick) return null;
@@ -71,6 +91,10 @@ export default function CandidateSettings() {
   const [pwdErrors, setPwdErrors] = useState({});
   const [pwdBusy, setPwdBusy] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [dataBusy, setDataBusy] = useState("");
+  const [practiceVersion, setPracticeVersion] = useState(0);
+  // How many practice interviews the server holds (the demo build counts its local ones).
+  const practice = useRemote((o) => (USE_MOCK_API ? Promise.resolve(null) : mockInterviewApi.list({}, o)), [practiceVersion]);
   const device = useMemo(() => deviceLabel(), []);
 
   const save = (section, changes) => {
@@ -119,19 +143,48 @@ export default function CandidateSettings() {
     toast({ type: "error", title: "Password not changed", message: result.error });
   };
 
-  const exportData = () => {
-    const payload = { exportedAt: new Date().toISOString(), profile: { ...profile, photo: profile.photo ? "[image omitted]" : null }, preferences: prefs, memberships: record.memberships, interviews: sessions };
+  const exportData = async () => {
     const name = `intellihire-data-${new Date().toISOString().slice(0, 10)}.json`;
-    downloadFile(name, JSON.stringify(payload, null, 2), "application/json");
-    toast({ title: "Data exported", message: `${sessions.length} interviews and your profile saved to ${name}.` });
+    if (USE_MOCK_API) {
+      const payload = { exportedAt: new Date().toISOString(), profile: { ...profile, photo: profile.photo ? "[image omitted]" : null }, preferences: prefs, memberships: record.memberships, interviews: sessions };
+      downloadFile(name, JSON.stringify(payload, null, 2), "application/json");
+      toast({ title: "Data exported", message: `${sessions.length} interviews and your profile saved to ${name}.` });
+      return;
+    }
+    setDataBusy("export");
+    try {
+      const payload = await serverExport();
+      downloadFile(name, JSON.stringify(payload, null, 2), "application/json");
+      toast({ title: "Data exported", message: `${payload.practice_interviews.length} practice interviews, ${payload.applications.length} applications and your profile saved to ${name}.` });
+    } catch (problem) {
+      toast({ type: "error", title: "Export failed", message: problem.message });
+    } finally {
+      setDataBusy("");
+    }
   };
 
-  const doReset = () => {
-    resetPractice();
-    setConfirmReset(false);
-    toast({ type: "info", title: "Practice history cleared", message: "Your profile and settings were kept." });
+  const doReset = async () => {
+    if (USE_MOCK_API) {
+      resetPractice();
+      setConfirmReset(false);
+      toast({ type: "info", title: "Practice history cleared", message: "Your profile and settings were kept." });
+      return;
+    }
+    setDataBusy("reset");
+    try {
+      const { deleted } = await mockInterviewApi.clearAll();
+      resetPractice();
+      setConfirmReset(false);
+      setPracticeVersion((v) => v + 1);
+      toast({ type: "info", title: "Practice history cleared", message: `${deleted} practice interview${deleted === 1 ? " was" : "s were"} deleted for good. Your profile and settings were kept.` });
+    } catch (problem) {
+      toast({ type: "error", title: "Could not clear the history", message: problem.message });
+    } finally {
+      setDataBusy("");
+    }
   };
 
+  const practiceCount = USE_MOCK_API ? sessions.length : practice.data?.count || 0;
   const iv = prefs.interview;
   const n = prefs.notifications;
   const p = prefs.privacy;
@@ -284,7 +337,7 @@ export default function CandidateSettings() {
             </button>
           </form>
         </Card>
-        <Card className="p-6">
+        {USE_MOCK_API ? <Card className="p-6">
           <CardHeader icon={Laptop} title="Where you're signed in" subtitle="Sessions are stored in this browser." />
           <div className="mt-5 flex items-center gap-4 rounded-2xl border border-[var(--line)] p-4">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-stone-600">
@@ -301,7 +354,14 @@ export default function CandidateSettings() {
               <LogOut size={15} /> Sign out
             </button>
           </div>
-        </Card>
+        </Card> : (
+          <Card className="p-6">
+            <CardHeader icon={LogOut} title="Sign out" subtitle="Changing your password above signs you out on every device." />
+            <div className="mt-5 flex justify-end">
+              <button type="button" onClick={logout} className="btn-secondary"><LogOut size={15} /> Sign out of this device</button>
+            </div>
+          </Card>
+        )}
       </div>
     ),
     data: (
@@ -310,10 +370,12 @@ export default function CandidateSettings() {
           <CardHeader icon={Download} title="Export your data" subtitle="Your profile, preferences and every interview, as JSON." />
           <div className="mt-5 flex flex-col gap-4 rounded-2xl bg-stone-50 p-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-[13.5px] text-stone-600">
-              {sessions.length} interviews, {Object.keys(record.memberships).length} community memberships and your full profile.
+              {USE_MOCK_API
+                ? `${sessions.length} interviews, ${Object.keys(record.memberships).length} community memberships and your full profile.`
+                : "Your account, profile, applications, every practice interview with its transcript and feedback, and your communities."}
             </p>
-            <button type="button" onClick={exportData} className="btn-secondary shrink-0">
-              <Download size={15} /> Download JSON
+            <button type="button" onClick={exportData} disabled={dataBusy === "export"} className="btn-secondary shrink-0 disabled:opacity-50">
+              {dataBusy === "export" ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} Download JSON
             </button>
           </div>
         </Card>
@@ -321,15 +383,15 @@ export default function CandidateSettings() {
           <CardHeader icon={RotateCcw} title="Reset practice history" subtitle="Deletes every interview and report. Your profile and settings stay." />
           {confirmReset ? (
             <div className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 animate-fade-in-up">
-              <p className="text-[14px] text-red-800">This permanently deletes {sessions.length} interview{sessions.length === 1 ? "" : "s"}. It can't be undone.</p>
+              <p className="text-[14px] text-red-800">This permanently deletes {practiceCount} practice interview{practiceCount === 1 ? "" : "s"}, with their transcripts and feedback. It can't be undone, and it does not give back today's practice allowance.</p>
               <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                 <button type="button" onClick={() => setConfirmReset(false)} className="btn-secondary">Cancel</button>
-                <button type="button" onClick={doReset} className="btn-dark !bg-red-600 hover:!bg-red-700">Delete all interviews</button>
+                <button type="button" onClick={doReset} disabled={dataBusy === "reset"} className="btn-dark !bg-red-600 hover:!bg-red-700 disabled:opacity-50">{dataBusy === "reset" && <Loader2 size={15} className="animate-spin" />} Delete all interviews</button>
               </div>
             </div>
           ) : (
             <div className="mt-5 flex justify-end">
-              <button type="button" onClick={() => setConfirmReset(true)} disabled={!sessions.length} className="btn-secondary !text-red-600 hover:!border-red-300 disabled:opacity-50">
+              <button type="button" onClick={() => setConfirmReset(true)} disabled={!practiceCount} className="btn-secondary !text-red-600 hover:!border-red-300 disabled:opacity-50">
                 <RotateCcw size={15} /> Reset history
               </button>
             </div>

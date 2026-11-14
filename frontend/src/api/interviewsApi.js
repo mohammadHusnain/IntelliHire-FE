@@ -14,6 +14,13 @@ export const interviewsApi = {
     const data = await api.get(`/jobs/${encodeURIComponent(jobId)}/interviews/?${q}`, options);
     return { count: data.count, hasNext: Boolean(data.next), results: data.results };
   },
+  /** Every interview of the company across all roles, newest first. Filters: `kind`, `status`, `job`, `search`. */
+  async listCompany({ kind = "", status = "", job = "", search = "", page = 1 } = {}, options) {
+    const q = new URLSearchParams({ page });
+    for (const [key, value] of Object.entries({ kind, status, job, search: search.trim() })) if (value) q.set(key, value);
+    const data = await api.get(`/interviews/?${q}`, options);
+    return { count: data.count, hasNext: Boolean(data.next), results: data.results };
+  },
   invite: (applicationId, payload) =>
     api.post(`/applications/${encodeURIComponent(applicationId)}/interviews/`, payload),
   get: (sessionId, options) => api.get(sessionPath(sessionId), options),

@@ -27,7 +27,7 @@ const NotFoundPage = lazy(() => import("@/pages/public/NotFoundPage"));
 const UnauthorizedPage = lazy(() => import("@/pages/public/UnauthorizedPage"));
 
 // Candidate
-const CandidateDashboard = lazy(() => import("@/pages/candidate/CandidateDashboard"));
+const CandidateDashboard = lazy(() => (DEMO ? import("@/pages/candidate/CandidateDashboard") : import("@/pages/candidate/CandidateDashboardLive")));
 const CandidateProfile = lazy(() => import("@/pages/candidate/CandidateProfile"));
 const CandidateReports = lazy(() => (DEMO ? import("@/pages/candidate/CandidateReports") : import("@/pages/candidate/MockInterviewLive").then((m) => ({ default: m.History }))));
 const InterviewSetup = lazy(() => (DEMO ? import("@/pages/candidate/InterviewSetup") : import("@/pages/candidate/MockInterviewLive").then((m) => ({ default: m.Setup }))));
@@ -93,7 +93,8 @@ function App() {
             <Route path="/track/request-link" element={<TrackingPage />} />
             <Route path="/track/:token" element={<TrackingPage />} />
             <Route path="/interview/:token" element={<InterviewRoom />} />
-            <Route path="/resubmit-company" element={<GuestRoute><ResubmitCompanyPage /></GuestRoute>} />
+            {/* Open to a signed-in rejected company too: it asks for the password itself. */}
+            <Route path="/resubmit-company" element={<ResubmitCompanyPage />} />
             <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
             {/* ── Candidate Routes (role-guarded) ── */}
@@ -131,6 +132,7 @@ function App() {
                   <Route path="/company/jobs/:id/candidates" element={<CompanyCandidates />} />
                   <Route path="/company/jobs/:id/cv-analysis" element={<CompanyCVAnalysis />} />
                   <Route path="/company/jobs/:id/interviews" element={<CompanyInterviews />} />
+                  <Route path="/company/interviews" element={<CompanyInterviews />} />
                   <Route path="/company/evaluation" element={<CompanyEvaluation />} />
                   <Route path="/company/candidates/:id" element={<CompanyCandidateProfile />} />
                   <Route path="/company/analytics" element={<CompanyAnalytics />} />

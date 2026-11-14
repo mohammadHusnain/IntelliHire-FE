@@ -147,13 +147,13 @@ function Applicants({ routeJobId }) {
   };
 
   // One request per application (the server has no bulk call); each result is reported, the lists are re-read afterwards.
-  const moveSelected = async (status, note) => {
+  const moveSelected = async (status, note, options) => {
     setBusy(true);
     let done = 0;
     const failures = [];
     for (const appId of selected) {
       try {
-        await applicationsApi.changeStatus(appId, status, note);
+        await applicationsApi.changeStatus(appId, status, note, options);
         done += 1;
       } catch (error) {
         failures.push(error.message);
@@ -163,7 +163,7 @@ function Applicants({ routeJobId }) {
     setMoving(false);
     setSelected([]);
     refresh();
-    if (!failures.length) toast({ title: `${done} moved to ${statusLabel(status)}`, message: "Their history was updated." });
+    if (!failures.length) toast({ title: `${done} moved to ${statusLabel(status)}`, message: options?.notify ? "Each candidate was emailed about the decision." : "Their history was updated." });
     else toast({ type: done ? "warning" : "error", title: done ? `${done} moved, ${failures.length} not` : "Nothing was moved", message: failures[0] });
   };
 

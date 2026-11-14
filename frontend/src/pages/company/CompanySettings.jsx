@@ -9,19 +9,21 @@ import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/store/authStore";
 import { formatDate } from "@/lib/candidateStats";
 import { downloadFile } from "@/lib/csv";
+import { saveBlob } from "@/lib/download";
 import { toast } from "@/store/toastStore";
 import { USE_MOCK_API } from "@/config/env";
 import { companyApi, mapCompanyFieldErrors } from "@/api/companyApi";
 import { COMPANY_SIZES, DESCRIPTION_MAX, LOGO_MAX_BYTES, LOGO_TYPES, changedCompanyFields, isCompanyAdmin, memberRoleLabel } from "@/lib/companyMap";
 import LiveNotificationPreferences from "@/components/app/LiveNotificationPreferences";
 
-// Data export remains demo-only; notification preferences are server-backed in live mode.
+// The data export comes from the server (GET /company/export/, company admins only); notification preferences are
+// server-backed in live mode.
 const TABS = [
   { id: "company", label: "Company", icon: Building2 },
   { id: "notifications", label: "Notifications", icon: Bell },
   { id: "security", label: "Security", icon: ShieldCheck },
-  { id: "data", label: "Your data", icon: Database, demoOnly: true },
-].filter((t) => USE_MOCK_API || !t.demoOnly);
+  { id: "data", label: "Your data", icon: Database, adminOnly: true },
+];
 
 const INDUSTRIES = ["Technology", "Finance", "Healthcare", "Education", "Retail", "Manufacturing", "Consulting", "Media", "Real Estate", "Non-profit", "Other"];
 const SIZES = USE_MOCK_API ? ["1–10 employees", "11–50 employees", "51–200 employees", "201–500 employees", "500+ employees"].map((v) => ({ value: v, label: v })) : COMPANY_SIZES;
@@ -156,7 +158,21 @@ export default function CompanySettings() {
     toast({ type: "error", title: "Password not changed", message: result.error });
   };
 
-  const exportData = () => {
+  const [exporting, setExporting] = useState(false);
+  const exportData = async () => {
+    if (!USE_MOCK_API) {
+      setExporting(true);
+      try {
+        const file = await companyApi.exportData();
+        saveBlob(file.blob, file.filename || "intellihire-company-export.json");
+        toast({ title: "Data exported", message: "Your profile, team, roles, applications and communities were saved as JSON." });
+      } catch (error) {
+        toast({ type: "error", title: "Export failed", message: error.message });
+      } finally {
+        setExporting(false);
+      }
+      return;
+    }
     const payload = { exportedAt: new Date().toISOString(), company: record.profile, jobs: record.jobs, applicants: record.applicants, team: record.team };
     const name = `${record.profile.companyName.toLowerCase().replace(/\s+/g, "-")}-data-${new Date().toISOString().slice(0, 10)}.json`;
     downloadFile(name, JSON.stringify(payload, null, 2), "application/json");
@@ -301,10 +317,12 @@ export default function CompanySettings() {
         <CardHeader icon={Download} title="Export your data" subtitle="Roles, applicants and team, as JSON" />
         <div className="mt-5 flex flex-col gap-4 rounded-2xl bg-stone-50 p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[13.5px] text-stone-600">
-            {record.jobs.length} roles, {record.applicants.length} applicants and {record.team.length} team members.
+            {USE_MOCK_API
+              ? `${record.jobs.length} roles, ${record.applicants.length} applicants and ${record.team.length} team members.`
+              : "Your company profile, team and invitations, every role with its form, every application with its answers, history and notes, and your communities. CV files are listed by name, not included."}
           </p>
-          <button type="button" onClick={exportData} className="btn-secondary shrink-0">
-            <Download size={15} /> Download JSON
+          <button type="button" onClick={exportData} disabled={exporting} className="btn-secondary shrink-0 disabled:opacity-50">
+            {exporting ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} Download JSON
           </button>
         </div>
         <p className="mt-4 text-[12.5px] leading-relaxed text-stone-500">
@@ -321,7 +339,7 @@ export default function CompanySettings() {
         <Reveal className="min-w-0">
           <nav aria-label="Settings sections" className="lg:sticky lg:top-24">
             <ul className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:px-0 lg:pb-0">
-              {TABS.map((t) => {
+              {TABS.filter((t) => USE_MOCK_API || !t.adminOnly || canEdit).map((t) => {
                 const Icon = t.icon;
                 const on = tab === t.id;
                 return (

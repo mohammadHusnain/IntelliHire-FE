@@ -1,6 +1,8 @@
-// The AI usage report (Module 13 §13.2). Calls, failures, tokens and average latency per feature
-// per day, from the request log. No rows is an answer, not an error.
+// Platform reports (Module 13 §13.2): the analytics (interview outcomes, KPI averages, practice demand, growth)
+// and the AI usage report (calls, failures, tokens and average latency per feature per day, from the request log).
 import { useState } from "react";
+import { Tabs } from "@/components/admin/primitives";
+import AnalyticsPanel from "@/components/admin/AnalyticsPanel";
 import { BarChart3, RefreshCw, TrendingUp } from "lucide-react";
 import { Card, CardHeader, EmptyState, PageHeader, StatTile } from "@/components/app/primitives";
 import { ErrorPanel, InlineError, Loading } from "@/components/admin/platformParts";
@@ -12,6 +14,17 @@ import { formatDate } from "@/lib/candidateStats";
 const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
 
 export default function AdminReportsLive() {
+  const [tab, setTab] = useState("analytics");
+  return (
+    <div className="space-y-6">
+      <PageHeader eyebrow="Platform" title={<>Platform <em>reports</em></>} subtitle="How the platform is used, and what the AI models were asked to do." />
+      <Tabs value={tab} onChange={setTab} options={[{ value: "analytics", label: "Analytics" }, { value: "ai", label: "AI usage" }]} />
+      {tab === "analytics" ? <AnalyticsPanel /> : <AIUsage />}
+    </div>
+  );
+}
+
+function AIUsage() {
   const [from, setFrom] = useState(daysAgo(29));
   const [to, setTo] = useState(daysAgo(0));
   const [feature, setFeature] = useState("");
@@ -35,18 +48,10 @@ export default function AdminReportsLive() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        eyebrow="Platform"
-        title={<>AI <em>usage</em></>}
-        subtitle="What the models were asked to do, counted from the request log. The platform keeps no other report."
-        actions={
-          <button type="button" onClick={() => setVersion((v) => v + 1)} aria-label="Refresh the report" className="icon-btn flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--line)] text-stone-500 hover:bg-stone-50">
-            <RefreshCw size={16} />
-          </button>
-        }
-      />
-
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => setVersion((v) => v + 1)} aria-label="Refresh the report" className="icon-btn flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--line)] text-stone-500 hover:bg-stone-50">
+          <RefreshCw size={16} />
+        </button>
         <label className="flex items-center gap-1.5 text-[12.5px] text-stone-500">From <input type="date" aria-label="From" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="h-11 rounded-xl border border-[var(--line)] bg-white px-3 text-[13px]" /></label>
         <label className="flex items-center gap-1.5 text-[12.5px] text-stone-500">to <input type="date" aria-label="To" value={to} min={from} onChange={(e) => setTo(e.target.value)} className="h-11 rounded-xl border border-[var(--line)] bg-white px-3 text-[13px]" /></label>
         <label>
