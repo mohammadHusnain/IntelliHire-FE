@@ -33,6 +33,8 @@ export default function CvAnalysisPanel({ applicationId, jobId, memberRole }) {
   const mayRerun = canRunScreening({ memberRole });
   const body = analysis.data;
   const match = body?.match;
+  // A failed or unreadable CV has nothing read from it, so there is nothing to show.
+  const hasParsed = Object.values(body?.parsed || {}).some((value) => (Array.isArray(value) ? value.length > 0 : Boolean(value)));
 
   const rerun = async () => {
     setBusy(true);
@@ -105,12 +107,12 @@ export default function CvAnalysisPanel({ applicationId, jobId, memberRole }) {
             </div>
           )}
           <ReviewFlags flags={body.flags} />
-          <div>
+          {hasParsed && <div>
             <button type="button" onClick={() => setExpanded((value) => !value)} className="text-[12.5px] font-semibold text-brand hover:underline">
               {expanded ? "Hide what was read from the CV" : "Show what was read from the CV"}
             </button>
             {expanded && <div className="mt-3 space-y-4"><ParsedCv parsed={body.parsed} /></div>}
-          </div>
+          </div>}
           {body.notice && <p className="border-t border-[var(--line)] pt-4 text-[11.5px] leading-relaxed text-stone-500">{body.notice}</p>}
         </div>
       )}
