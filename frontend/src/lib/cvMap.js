@@ -49,6 +49,21 @@ export const WEIGHT_FIELDS = [
 ];
 export const WEIGHTS_TOTAL = 100;
 
+/** The two hiring modes of a role (the server's `mode`). */
+export const HIRING_MODES = [
+  {
+    value: "manual", label: "Manual",
+    description: "Every CV is scored on arrival. Your team shortlists, invites and decides each step.",
+  },
+  {
+    value: "automated", label: "Automated",
+    description: "CVs at or above the threshold are shortlisted and invited to the AI screening call straight away. A screening that passes and fits the role's requirements is invited to the technical interview. Your team makes the final decision.",
+  },
+];
+
+/** The AI review's share of the final CV score, 0 to 100 (the rule-based pipeline gets the rest). */
+export const validAiWeight = (value) => /^\d{1,3}$/.test(String(value ?? "").trim()) && Number(value) <= 100;
+
 /** Every weight as a number, missing or unparseable values counting as 0. */
 export function weightValues(source = {}) {
   return WEIGHT_FIELDS.reduce((all, field) => ({ ...all, [field.key]: Number(source[field.key]) || 0 }), {});

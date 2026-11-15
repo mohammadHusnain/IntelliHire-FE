@@ -6,21 +6,26 @@ import AuthField from "@/components/shared/AuthField";
 import Reveal from "@/components/shared/Reveal";
 import CompanyBlocked from "@/components/company/CompanyBlocked";
 import ApplicationFormBuilder from "@/components/jobs/ApplicationFormBuilder";
+import HiringModeCard from "@/components/company/HiringModeCard";
 import SkillsInput from "@/components/jobs/SkillsInput";
 import ReopenDialog from "@/components/jobs/ReopenDialog";
 import { isBlocked } from "@/api/companyApi";
+import { cvAnalysisApi } from "@/api/cvAnalysisApi";
+import { jobFieldsApi } from "@/api/jobFieldsApi";
 import { jobsApi } from "@/api/jobsApi";
 import { useJobActions } from "@/hooks/useJobActions";
 import { useRemote } from "@/hooks/useRemote";
 import { skillsForRole } from "@/lib/interview/questionBank";
 import {
   EDUCATION_LEVELS, EMPLOYMENT_TYPES, LIMITS, WORK_MODES, blankJobForm, canEditJobs, canManageJobs, changedJobFields, draftProblems,
-  formFromJob, jobBody, mapJobErrors, publishProblems,
+  fieldBody, formFromField, formFromJob, jobBody, mapJobErrors, publishProblems,
 } from "@/lib/jobMap";
+import { validThreshold } from "@/lib/cvMap";
 import { useAuthStore } from "@/store/authStore";
 import { toast } from "@/store/toastStore";
 import { ROUTES } from "@/config/routes";
 
+const DEFAULT_HIRING = { mode: "manual", threshold: "70" };
 const CURRENCIES = ["PKR", "USD", "GBP", "EUR", "AED", "SAR"];
 const ERROR_KEYS = ["title", "department", "description", "responsibilities", "employmentType", "workMode", "location", "requiredSkills", "softSkills", "minExperienceYears", "educationLevel", "salaryMin", "salaryMax", "salaryCurrency", "openings", "deadline"];
 
@@ -58,6 +63,7 @@ export default function CompanyJobFormLive() {
   const user = useAuthStore((s) => s.user);
   const departments = useRemote((o) => jobsApi.departments(o), []);
   const loaded = useRemote((o) => (id ? jobsApi.get(id, o) : Promise.resolve(null)), [id]);
+  const screening = useRemote((o) => (id ? cvAnalysisApi.config(id, o) : Promise.resolve(null)), [id]);
 
   if (!canEditJobs(user)) {
     return (
@@ -82,10 +88,15 @@ export default function CompanyJobFormLive() {
   if (id && !loaded.data) return <div className="flex justify-center py-24"><Loader2 className="animate-spin text-brand" size={26} aria-label="Loading the role" /></div>;
 
   // Keyed by the job id and its server version, so a new load starts from what the server has.
-  return <JobForm key={loaded.data ? `${loaded.data.id}:${loaded.data.updatedAt}` : "new"} job={loaded.data} departments={departments.data || []} reload={loaded.reload} />;
+  return (
+    <JobForm
+      key={loaded.data ? `${loaded.data.id}:${loaded.data.updatedAt}` : "new"} job={loaded.data} departments={departments.data || []}
+      reload={loaded.reload} screening={screening.data} screeningLoading={Boolean(id) && !screening.data && !screening.error} onScreeningSaved={screening.reload}
+    />
+  );
 }
 
-function JobForm({ job, departments, reload }) {
+function JobForm({ job, departments, reload, screening, screeningLoading, onScreeningSaved }) {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const canManage = canManageJobs(user);
@@ -98,6 +109,14 @@ function JobForm({ job, departments, reload }) {
   const [reopenError, setReopenError] = useState("");
   const formRef = useRef(null);
   const actions = useJobActions({ onChanged: () => reload() });
+  // Questions written before the role exists; added to the server right after it is created.
+  const [pendingFields, setPendingFields] = useState([]);
+  // The hiring mode and threshold (Module 6 screening settings), saved with the role by admins and HR managers.
+  const hiringBase = useMemo(() => (screening ? { mode: screening.mode || "manual", threshold: String(screening.shortlist_threshold ?? 70) } : DEFAULT_HIRING), [screening]);
+  const [hiringDraft, setHiringDraft] = useState(null);
+  const hiring = hiringDraft ?? hiringBase;
+  const hiringChanged = hiring.mode !== hiringBase.mode || Number(hiring.threshold) !== Number(hiringBase.threshold);
+  const [hiringError, setHiringError] = useState("");
 
   const status = job?.status || "draft";
   const isOpen = status === "open";
@@ -106,7 +125,7 @@ function JobForm({ job, departments, reload }) {
   const readOnly = closed || expired;
   // On an open role the server allows only these to change (everything else answers 409 field_locked).
   const lockedAfterPublish = isOpen;
-  const dirty = JSON.stringify(form) !== JSON.stringify(base);
+  const dirty = JSON.stringify(form) !== JSON.stringify(base) || (canManage && hiringChanged) || pendingFields.length > 0;
 
   useEffect(() => {
     if (!dirty) return;
@@ -140,12 +159,34 @@ function JobForm({ job, departments, reload }) {
     if (error.status === 409) reload();
   };
 
+  /** The hiring mode and threshold, when an admin or HR manager changed them. */
+  const saveHiring = async (jobId) => {
+    if (!canManage || !hiringChanged) return;
+    await cvAnalysisApi.updateConfig(jobId, { mode: hiring.mode, shortlist_threshold: Number(hiring.threshold) });
+    setHiringDraft(null);
+    onScreeningSaved?.();
+  };
+
+  /** What only an existing role can take: the questions written before it was saved, then the hiring mode. */
+  const finishNew = async (created) => {
+    try {
+      for (const field of pendingFields) await jobFieldsApi.add(created.id, fieldBody(formFromField(field)));
+      await saveHiring(created.id);
+      return true;
+    } catch (error) {
+      toast({ type: "warning", title: "Role saved as a draft", message: `Some settings were not saved: ${error.message} Check them and save again.` });
+      return false;
+    }
+  };
+
   /** Saves what changed (a new role is created). Returns the saved job, or null. */
   const save = async ({ publish = false } = {}) => {
     const local = publish ? publishProblems(form) : draftProblems(form);
+    const badThreshold = canManage && !validThreshold(hiring.threshold);
+    setHiringError(badThreshold ? "Enter a whole number from 0 to 100." : "");
     setErrors(local);
     setCustomProblems([]);
-    if (Object.keys(local).length) {
+    if (Object.keys(local).length || badThreshold) {
       toast({ type: "error", title: "Check the highlighted fields", message: publish ? "A published role needs every highlighted item." : "Fix the highlighted fields to save." });
       focusFirst();
       return null;
@@ -155,7 +196,9 @@ function JobForm({ job, departments, reload }) {
     try {
       if (!job) return await jobsApi.create(jobBody(form), { publish });
       const changes = changedJobFields(form, base);
-      return Object.keys(changes).length ? await jobsApi.update(job.id, changes) : job;
+      const saved = Object.keys(changes).length ? await jobsApi.update(job.id, changes) : job;
+      await saveHiring(job.id);
+      return saved;
     } catch (error) {
       showServerErrors(error);
       return null;
@@ -167,6 +210,7 @@ function JobForm({ job, departments, reload }) {
   const saveDraft = async () => {
     const saved = await save();
     if (!saved) return;
+    if (!job) await finishNew(saved);
     toast({ title: job ? "Draft saved" : "Draft created", message: job ? `${saved.title} is saved.` : "Now add your own application questions, then publish." });
     if (!job) navigate(`/company/jobs/${saved.id}/edit`, { replace: true });
     else reload();
@@ -180,6 +224,22 @@ function JobForm({ job, departments, reload }) {
   };
 
   const publish = async () => {
+    if (!job && (pendingFields.length || hiringChanged)) {
+      // The role is created as a draft first, so its questions and hiring mode are in place before anyone can apply.
+      if (Object.keys(publishProblems(form)).length) return save({ publish: true });
+      const created = await save();
+      if (!created) return;
+      const finished = await finishNew(created);
+      const result = finished ? await actions.publish(created, { quiet: true }) : null;
+      if (result && !actions.isError(result)) {
+        toast({ title: "Role published", message: `${created.title} is now collecting applications.` });
+        navigate(`/company/jobs/${created.id}/preview`);
+      } else {
+        if (result) toast({ type: "error", title: "Saved as a draft, not published", message: result.error.message });
+        navigate(`/company/jobs/${created.id}/edit`, { replace: true });
+      }
+      return;
+    }
     if (!job) {
       const created = await save({ publish: true });
       if (created) {
@@ -299,6 +359,16 @@ function JobForm({ job, departments, reload }) {
             </Card>
           </Reveal>
 
+          <Reveal delay={180}>
+            <HiringModeCard
+              mode={hiring.mode} threshold={hiring.threshold} thresholdError={hiringError}
+              disabled={!canManage || readOnly || screeningLoading}
+              onMode={(mode) => setHiringDraft({ ...hiring, mode })}
+              onThreshold={(threshold) => { setHiringError(""); setHiringDraft({ ...hiring, threshold }); }}
+              readOnlyNote={canManage ? "" : "Only company admins and HR managers can change the hiring mode."}
+            />
+          </Reveal>
+
           {customProblems.length > 0 && (
             <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-[13.5px] text-red-700">
               <p className="font-semibold">Fix these application questions first:</p>
@@ -307,13 +377,11 @@ function JobForm({ job, departments, reload }) {
           )}
         </form>
 
-        {job ? (
-          <Reveal delay={200}>
-            <ApplicationFormBuilder key={job.id} job={job} canEdit onChanged={() => {}} />
-          </Reveal>
-        ) : (
-          <p className="rounded-2xl bg-stone-50 p-4 text-[13.5px] text-stone-600">Save the role as a draft to add your own application questions.</p>
-        )}
+        <Reveal delay={200}>
+          {job
+            ? <ApplicationFormBuilder key={job.id} job={job} canEdit onChanged={() => {}} />
+            : <ApplicationFormBuilder key="new" job={null} canEdit onChanged={setPendingFields} />}
+        </Reveal>
       </div>
 
       {!readOnly && (

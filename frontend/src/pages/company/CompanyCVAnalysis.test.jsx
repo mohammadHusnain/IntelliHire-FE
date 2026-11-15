@@ -233,7 +233,7 @@ describe("CompanyCVAnalysis: the screening settings", () => {
     await user.type(experience, "15");
     await waitFor(() => expect(screen.getByRole("button", { name: /save weights/i })).toBeEnabled());
     await user.click(screen.getByRole("button", { name: /save weights/i }));
-    await waitFor(() => expect(bodies).toEqual([{ weight_skills: 60, weight_experience: 15, weight_education: 15, weight_semantic: 10 }]));
+    await waitFor(() => expect(bodies).toEqual([{ weight_skills: 60, weight_experience: 15, weight_education: 15, weight_semantic: 10, weight_ai_review: 50 }]));
     await waitFor(() => expect(toasts()).toContain("Weights saved"));
   });
 

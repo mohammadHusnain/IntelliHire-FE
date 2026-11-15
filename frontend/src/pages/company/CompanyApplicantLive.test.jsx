@@ -422,7 +422,7 @@ describe("CompanyApplicantLive: the CV analysis panel (Module 6)", () => {
     const panel = (await screen.findByRole("heading", { name: "CV analysis" })).closest("section");
     expect(await within(panel).findByText("85%")).toBeInTheDocument();
     expect(within(panel).getByText("Meets threshold")).toBeInTheDocument();
-    for (const part of ["Skills", "Experience", "Education", "Semantic fit"]) {
+    for (const part of ["Skills", "Experience", "Education", "Semantic fit (embeddings)", "Rule-based + embeddings", "AI review"]) {
       expect(within(panel).getByText(part)).toBeInTheDocument();
     }
     expect(within(panel).getByText("Matched skills")).toBeInTheDocument();

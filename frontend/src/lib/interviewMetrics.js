@@ -8,6 +8,10 @@ export const METRIC_LABELS = {
   relevance: "Relevance",
   motivation: "Motivation",
   technical_depth: "Technical depth",
+  // The technical round's own four, scored on the interview as a whole.
+  conceptual_understanding: "Conceptual understanding",
+  technical_understanding: "Technical understanding",
+  problem_understanding: "Problem understanding",
 };
 
 export const metricLabel = (key) => METRIC_LABELS[key] || key.replaceAll("_", " ");

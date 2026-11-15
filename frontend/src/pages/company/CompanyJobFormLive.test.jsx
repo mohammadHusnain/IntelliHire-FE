@@ -48,10 +48,40 @@ describe("CompanyJobFormLive: new role", () => {
     const user = userEvent.setup();
     await user.type(screen.getByLabelText("Role title"), "Data Engineer");
     await user.type(screen.getByLabelText("Department"), "Data");
-    expect(screen.getByText(/save the role as a draft to add your own application questions/i)).toBeInTheDocument();
+    expect(screen.getByText(/your questions are added when you save or publish the role/i)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Save as draft" }));
     expect(await screen.findByTestId("where")).toHaveTextContent("/company/jobs/job-new/edit");
     expect(body).toEqual({ title: "Data Engineer", department: "Data", education_level: "none", min_experience_years: 0, openings: 1, required_skills: [], soft_skills: [], show_salary: false });
+  });
+
+  it("lets HR write questions and pick the hiring mode before the role exists, and saves them right after creating it", async () => {
+    const fields = [];
+    let config;
+    mount({ handlers: [
+      route.post("/jobs/", () => json(draftJob({ id: "job-new" }), 201)),
+      route.post("/jobs/job-new/fields/", async ({ request }) => {
+        const body = await request.json();
+        fields.push(body);
+        return json({ id: 7, key: "linkedin", label: body.label, field_type: body.field_type, required: body.required, options: body.options, help_text: "", max_length: null, order: 0 }, 201);
+      }),
+      route.put("/jobs/job-new/screening-config/", async ({ request }) => ((config = await request.json()), json({ mode: "automated", shortlist_threshold: 75 }))),
+    ] });
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Role title"), "Data Engineer");
+    await user.type(screen.getByLabelText("Department"), "Data");
+    await user.click(screen.getByRole("button", { name: /add a question/i }));
+    await user.type(screen.getByLabelText("Question"), "LinkedIn profile");
+    await user.selectOptions(screen.getByLabelText("Answer type"), "url");
+    await user.click(screen.getByRole("button", { name: "Add question" }));
+    expect(screen.getByText("LinkedIn profile")).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: /automated/i }));
+    const threshold = screen.getByLabelText("CV score threshold");
+    await user.clear(threshold);
+    await user.type(threshold, "75");
+    await user.click(screen.getByRole("button", { name: "Save as draft" }));
+    expect(await screen.findByTestId("where")).toHaveTextContent("/company/jobs/job-new/edit");
+    expect(fields).toEqual([{ label: "LinkedIn profile", field_type: "url", required: false, help_text: "", options: [], max_length: null }]);
+    expect(config).toEqual({ mode: "automated", shortlist_threshold: 75 });
   });
 
   it("a draft needs a title and department locally", async () => {

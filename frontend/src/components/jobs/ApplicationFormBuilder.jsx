@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ListChecks, Loader2, Lock, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Badge, Card, CardHeader } from "@/components/app/primitives";
 import { ActionDialog } from "@/components/admin/primitives";
@@ -8,12 +8,25 @@ import { toast } from "@/store/toastStore";
 
 const ALWAYS_ASKED = ["Full name", "Email", "Phone number", "Highest education level", "Institution", "Graduation year", "CV"];
 
+/** A question written on a role that is not saved yet, in the same shape as a server field. */
+const localField = (id, form) => ({
+  id, label: form.label.trim(), type: form.type, required: Boolean(form.required), helpText: form.helpText.trim(),
+  options: isChoiceType(form.type) ? form.options.map((o) => o.trim()) : [],
+  maxLength: isTextType(form.type) && form.maxLength !== "" ? Number(form.maxLength) : null,
+});
+
 /**
- * The questions HR adds to a job's application form (after the fixed ones). Everything goes through the server:
- * the list only changes from what the server returns, and the server's lock messages are shown as they are.
+ * The questions HR adds to a job's application form (after the fixed ones). For a saved role everything goes through
+ * the server: the list only changes from what the server returns, and the server's lock messages are shown as they are.
  * `job` is { id, status, applicationsCount, customFields }.
+ *
+ * A new role (`job` without an id) keeps its questions here until the role is saved: `onChanged` hands the list to
+ * the page, which adds them to the server right after creating the role (see `fieldBody` / `formFromField`).
  */
-export default function ApplicationFormBuilder({ job, canEdit, onChanged }) {
+export default function ApplicationFormBuilder({ job: given, canEdit, onChanged }) {
+  const job = given?.id ? given : { id: null, status: "draft", applicationsCount: 0, customFields: given?.customFields || [] };
+  const local = job.id === null;
+  const nextLocalId = useRef(1);
   const [fields, setFields] = useState(job.customFields);
   const [editor, setEditor] = useState(null); // null | { id: null | number, form, errors, error }
   const [busy, setBusy] = useState(false);
@@ -32,6 +45,7 @@ export default function ApplicationFormBuilder({ job, canEdit, onChanged }) {
 
   /** Reads the list again from the server (after a refusal or a delete), so what is shown is what is stored. */
   const reload = async () => {
+    if (local) return;
     try {
       apply(await jobFieldsApi.list(job.id));
     } catch {
@@ -49,6 +63,12 @@ export default function ApplicationFormBuilder({ job, canEdit, onChanged }) {
     if (busy) return;
     const problems = fieldProblems(editor.form);
     if (Object.keys(problems).length) return setEditor((e) => ({ ...e, errors: problems }));
+    if (local) {
+      const field = localField(editor.id ?? `new-${nextLocalId.current++}`, editor.form);
+      apply(editor.id === null ? [...fields, field] : fields.map((f) => (f.id === field.id ? field : f)));
+      setEditor(null);
+      return;
+    }
     setBusy(true);
     try {
       const body = fieldBody(editor.form);
@@ -78,6 +98,7 @@ export default function ApplicationFormBuilder({ job, canEdit, onChanged }) {
     const target = index + delta;
     if (target < 0 || target >= ids.length) return;
     [ids[index], ids[target]] = [ids[target], ids[index]];
+    if (local) return apply(ids.map((id) => fields.find((f) => f.id === id)));
     setBusy(true);
     try {
       apply(await jobFieldsApi.reorder(job.id, ids));
@@ -90,6 +111,10 @@ export default function ApplicationFormBuilder({ job, canEdit, onChanged }) {
   };
 
   const remove = async () => {
+    if (local) {
+      apply(fields.filter((f) => f.id !== removing.id));
+      return setRemoving(null);
+    }
     setBusy(true);
     try {
       await jobFieldsApi.remove(job.id, removing.id);
@@ -113,6 +138,7 @@ export default function ApplicationFormBuilder({ job, canEdit, onChanged }) {
       <CardHeader icon={ListChecks} title="Application form" subtitle="Candidates always answer the basics. Add your own questions below." />
 
       <p className="mt-5 text-[12.5px] text-stone-500"><span className="font-semibold text-stone-600">Always asked:</span> {ALWAYS_ASKED.join(", ")}.</p>
+      {local && <p className="mt-2 text-[12.5px] text-stone-500">Your questions are added when you save or publish the role.</p>}
 
       {(closed || expired) && (
         <p role="status" className="mt-4 flex items-start gap-2 rounded-xl bg-stone-50 p-3 text-[13px] text-stone-600"><Lock size={15} className="mt-0.5 shrink-0" /> {closed ? "This role is closed, so its form is read-only. Reopen it to change the form." : "The deadline passed, so the form can't be changed. Close the role and reopen it with a new deadline."}</p>

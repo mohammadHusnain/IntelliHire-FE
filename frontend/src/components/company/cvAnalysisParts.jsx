@@ -4,12 +4,20 @@ import { AlertTriangle, Loader2 } from "lucide-react";
 import { Badge, Card, ProgressBar } from "@/components/app/primitives";
 import { AI_NOTICE, analysisStateLabel, cvLabel, cvLabelTone, scoreBarTone, scoreText } from "@/lib/cvMap";
 
-/** The four parts of the score, in the order the guide lists them. */
+/** The four parts of the rule-based score (pipeline one), in the order the guide lists them. */
 const SCORE_PARTS = [
   ["Skills", "skills_score"],
   ["Experience", "experience_score"],
   ["Education", "education_score"],
-  ["Semantic fit", "semantic_score"],
+  ["Semantic fit (embeddings)", "semantic_score"],
+];
+/** What the AI review (pipeline two) rates, by its API keys. */
+const REVIEW_CRITERIA = [
+  ["Skills fit", "skills_fit"],
+  ["Experience relevance", "experience_relevance"],
+  ["Responsibilities fit", "responsibilities_fit"],
+  ["Education fit", "education_fit"],
+  ["Impact", "impact"],
 ];
 
 export function ScoreLine({ label, value }) {
@@ -38,20 +46,78 @@ export function ScoreSummary({ match, label }) {
   );
 }
 
+/**
+ * The final score is a blend of two pipelines: the rule-based one (skills, experience and education matched in code,
+ * plus the cosine similarity of the CV and job embeddings) and the AI review of the whole CV against the whole job.
+ */
 export function ScoreBreakdown({ match }) {
   if (!match) return null;
+  const weights = match.weights_used || {};
+  const aiWeight = match.ai_score != null ? Number(weights.ai_review ?? 0) : 0;
   return (
-    <section>
-      <h3 className="text-[13px] font-semibold text-ink">Score breakdown</h3>
-      <div className="mt-3 space-y-3">
-        {SCORE_PARTS.map(([label, key]) => <ScoreLine key={key} label={label} value={match[key]} />)}
+    <section className="space-y-5">
+      <div>
+        <h3 className="text-[13px] font-semibold text-ink">How the score is made</h3>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <div className="rounded-xl border border-[var(--line)] p-3">
+            <p className="text-[11px] font-semibold uppercase text-stone-400">Rule-based + embeddings</p>
+            <p className="mt-1 text-[20px] font-semibold tabular-nums text-ink">{scoreText(match.rule_score ?? match.score)}</p>
+            <p className="text-[11.5px] text-stone-500">{100 - aiWeight}% of the final score</p>
+          </div>
+          <div className="rounded-xl border border-[var(--line)] p-3">
+            <p className="text-[11px] font-semibold uppercase text-stone-400">AI review</p>
+            <p className="mt-1 text-[20px] font-semibold tabular-nums text-ink">{scoreText(match.ai_score)}</p>
+            <p className="text-[11.5px] text-stone-500">{match.ai_score != null ? `${aiWeight}% of the final score` : "Did not run for this CV"}</p>
+          </div>
+        </div>
       </div>
-      {match.weights_used && (
-        <p className="mt-2 text-[11.5px] text-stone-400">
-          Weighted {match.weights_used.weight_skills}/{match.weights_used.weight_experience}/{match.weights_used.weight_education}/{match.weights_used.weight_semantic}
-        </p>
-      )}
+      <div>
+        <h3 className="text-[13px] font-semibold text-ink">Rule-based parts</h3>
+        <div className="mt-3 space-y-3">
+          {SCORE_PARTS.map(([label, key]) => <ScoreLine key={key} label={label} value={match[key]} />)}
+        </div>
+        {weights.skills != null && (
+          <p className="mt-2 text-[11.5px] text-stone-400">Weighted {weights.skills}/{weights.experience}/{weights.education}/{weights.semantic}</p>
+        )}
+      </div>
+      <AiReview match={match} />
     </section>
+  );
+}
+
+/** The AI review: each criterion with its evidence, the summary, strengths and concerns. */
+export function AiReview({ match }) {
+  const review = match?.ai_review;
+  if (!review?.criteria) return null;
+  return (
+    <div className="rounded-xl border border-[var(--line)] p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-[13px] font-semibold text-ink">AI review</h3>
+        <Badge tone="warning">{AI_NOTICE}</Badge>
+      </div>
+      {review.summary && <p className="mt-2 text-[12.5px] leading-relaxed text-stone-600">{review.summary}</p>}
+      <div className="mt-3 space-y-3">
+        {REVIEW_CRITERIA.filter(([, key]) => review.criteria[key]).map(([label, key]) => (
+          <div key={key}>
+            <ScoreLine label={label} value={review.criteria[key].score} />
+            <p className="mt-1 text-[11.5px] leading-relaxed text-stone-500">{review.criteria[key].evidence}</p>
+          </div>
+        ))}
+      </div>
+      {review.strengths?.length > 0 && <ReviewList title="Strengths" items={review.strengths} />}
+      {review.concerns?.length > 0 && <ReviewList title="Concerns" items={review.concerns} />}
+    </div>
+  );
+}
+
+function ReviewList({ title, items }) {
+  return (
+    <div className="mt-3">
+      <p className="text-[11.5px] font-semibold uppercase text-stone-400">{title}</p>
+      <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[12px] leading-relaxed text-stone-600">
+        {items.map((item) => <li key={item}>{item}</li>)}
+      </ul>
+    </div>
   );
 }
 

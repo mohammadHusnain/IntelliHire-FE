@@ -27,6 +27,7 @@ import { formatDate } from "@/lib/candidateStats";
 import { statusLabel, statusTone } from "@/lib/applicationMap";
 import {
   ANALYSIS_STATES,
+  HIRING_MODES,
   RUN_MODES,
   WEIGHT_FIELDS,
   canManageScreening,
@@ -36,6 +37,7 @@ import {
   runMode,
   scoreText,
   scoreTone,
+  validAiWeight,
   validThreshold,
   weightValues,
   weightsError,
@@ -400,10 +402,23 @@ function ScreeningSettings({ jobId, config, manager, loading, loadError, onReloa
   const [draft, setDraft] = useState(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const weights = useMemo(() => (draft ?? (config ? weightValues(config) : null)), [draft, config]);
+  const weights = useMemo(() => (draft ?? (config ? { ...weightValues(config), weight_ai_review: config.weight_ai_review ?? 50 } : null)), [draft, config]);
   const total = weights ? weightsTotal(weights) : 0;
-  const localError = weights ? weightsError(weights) : "";
-  const changed = Boolean(config && weights && WEIGHT_FIELDS.some((field) => Number(config[field.key]) !== Number(weights[field.key])));
+  const localError = weights ? weightsError(weights) || (validAiWeight(weights.weight_ai_review) ? "" : "The AI review share is a whole number from 0 to 100.") : "";
+  const changed = Boolean(config && weights && [...WEIGHT_FIELDS, { key: "weight_ai_review" }].some((field) => Number(config[field.key]) !== Number(weights[field.key])));
+
+  const saveMode = async (automated) => {
+    setBusy("mode");
+    setError("");
+    try {
+      onSaved(await cvAnalysisApi.updateConfig(jobId, { mode: automated ? "automated" : "manual" }));
+      toast({ title: automated ? "Automated hiring on" : "Manual hiring", message: automated ? "New CVs at or above the threshold are shortlisted and invited automatically." : "Your team moves candidates from stage to stage." });
+    } catch (problem) {
+      setError(problem.message);
+    } finally {
+      setBusy("");
+    }
+  };
 
   const saveFlag = async (key, value) => {
     setBusy(key);
@@ -422,7 +437,7 @@ function ScreeningSettings({ jobId, config, manager, loading, loadError, onReloa
     setBusy("weights");
     setError("");
     try {
-      onSaved(await cvAnalysisApi.updateConfig(jobId, weightValues(weights)));
+      onSaved(await cvAnalysisApi.updateConfig(jobId, { ...weightValues(weights), weight_ai_review: Number(weights.weight_ai_review) }));
       setDraft(null);
       toast({ title: "Weights saved", message: "Every analysed CV of this role is being re-scored in the background." });
     } catch (problem) {
@@ -439,6 +454,13 @@ function ScreeningSettings({ jobId, config, manager, loading, loadError, onReloa
         <>
           <div className="mt-4 divide-y divide-[var(--line)] text-[13px]">
             <SettingRow
+              label="Automated hiring"
+              hint={HIRING_MODES.find((m) => m.value === "automated").description}
+              control={manager
+                ? <Toggle checked={config.mode === "automated"} disabled={busy === "mode"} label="Automated hiring" onChange={saveMode} />
+                : <Badge tone={config.mode === "automated" ? "success" : "neutral"}>{config.mode === "automated" ? "Automated" : "Manual"}</Badge>}
+            />
+            <SettingRow
               label="Analyse each CV on arrival"
               hint="Every new application is read and scored without anyone asking."
               control={manager
@@ -454,7 +476,7 @@ function ScreeningSettings({ jobId, config, manager, loading, loadError, onReloa
             />
             <SettingRow
               label="Invite to a screening interview on shortlisting"
-              hint="Everyone shortlisted for this role is emailed a link to a 3-minute AI screening call straight away. Turn it off to invite by hand."
+              hint="Everyone shortlisted for this role is emailed a link to the 3-minute AI screening call straight away. Turn it off to invite by hand."
               control={manager
                 ? <Toggle checked={Boolean(config.invite_on_shortlist)} disabled={busy === "invite_on_shortlist"} label="Invite to a screening interview on shortlisting" onChange={(value) => saveFlag("invite_on_shortlist", value)} />
                 : <Badge tone={config.invite_on_shortlist ? "success" : "neutral"}>{config.invite_on_shortlist ? "On" : "Off"}</Badge>}
@@ -463,7 +485,7 @@ function ScreeningSettings({ jobId, config, manager, loading, loadError, onReloa
 
           <div className="mt-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-[13px] font-semibold text-ink">Scoring weights</h3>
+              <h3 className="text-[13px] font-semibold text-ink">Rule-based scoring weights</h3>
               <span className={`text-[12px] font-semibold tabular-nums ${total === 100 ? "text-emerald-700" : "text-amber-700"}`}>{total} / 100</span>
             </div>
             <div className="mt-3 space-y-2.5">
@@ -490,6 +512,25 @@ function ScreeningSettings({ jobId, config, manager, loading, loadError, onReloa
                 </label>
               ))}
             </div>
+            <label className="mt-4 flex items-center justify-between gap-3 border-t border-[var(--line)] pt-3 text-[12.5px]">
+              <span className="min-w-0">
+                <span className="font-medium text-stone-700">AI review share of the final score</span>
+                <span className="block text-[11.5px] text-stone-400">The final CV score blends the rule-based score above with an AI review of the whole CV against the whole job. 0 turns the AI review off.</span>
+              </span>
+              {manager ? (
+                <span className="relative shrink-0">
+                  <input
+                    type="number" min="0" max="100" step="1" aria-label="AI review share"
+                    value={weights?.weight_ai_review ?? ""}
+                    onChange={(event) => { setError(""); setDraft({ ...(weights || {}), weight_ai_review: event.target.value }); }}
+                    className="field !h-9 w-[86px] !pr-7 text-right"
+                  />
+                  <span aria-hidden className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[12px] text-stone-400">%</span>
+                </span>
+              ) : (
+                <span className="shrink-0 font-semibold tabular-nums text-ink">{config.weight_ai_review}%</span>
+              )}
+            </label>
             {manager && (
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <button type="button" onClick={saveWeights} disabled={!changed || Boolean(localError) || busy === "weights"} className="btn-secondary !h-9 text-[12.5px] disabled:opacity-50">
