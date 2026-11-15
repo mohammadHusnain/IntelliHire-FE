@@ -46,7 +46,8 @@ REASON_POLICY = "The CV could not be processed automatically"
 REASON_AI_DOWN = "The AI service was unavailable"
 REASON_AI_SETUP = "The AI service is not set up correctly"
 REASON_UNEXPECTED = "Unexpected error during analysis"
-CV_REVIEW_MAX_CHARS = 20000
+# The CV text sent to a model, kept under AI_MAX_INPUT_CHARS so the cut never removes the fence closing it.
+CV_PROMPT_MAX_CHARS = 11000
 REASON_PAUSED = "Waiting: the company is not active"
 REASON_CAPPED = "Waiting: the daily analysis limit was reached"
 NOTIFY_ROLES = (MemberRole.ADMIN, MemberRole.HR_MANAGER, MemberRole.RECRUITER)
@@ -243,7 +244,7 @@ def _run(analysis):
     config = config_for(job)
     redacted = redact_pii(text, [application.full_name])
     try:
-        raw = llm.generate_json("cv_extract", {"cv_text": wrap_untrusted("cv", redacted)}, related=application)
+        raw = llm.generate_json("cv_extract", {"cv_text": wrap_untrusted("cv", redacted[:CV_PROMPT_MAX_CHARS])}, related=application)
         parsed = clean_parsed(raw)
         (cv_vector,) = llm.embed([scoring.cv_scoring_text(parsed)], related=application)
         values = scoring.compute(parsed, job, config.weights, cv_vector, job_vector(job, config))
@@ -289,7 +290,7 @@ def _ai_review(application, redacted_text, config):
     try:
         review = llm.generate_json(
             "cv_review",
-            {"job": scoring.job_review_text(job), "cv_text": wrap_untrusted("cv", redacted_text[:CV_REVIEW_MAX_CHARS])},
+            {"job": scoring.job_review_text(job), "cv_text": wrap_untrusted("cv", redacted_text[:CV_PROMPT_MAX_CHARS])},
             related=application,
         )
     except AIError:

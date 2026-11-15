@@ -14,6 +14,21 @@ POLICY_MARKERS = ("safety", "blocked", "prohibited", "content policy", "recitati
 TRANSIENT_MARKERS = ("rate limit", "resource exhausted", "quota", "unavailable", "deadline", "timeout", "500", "502", "503", "504")
 
 
+# Size and range limits Gemini's structured output cannot always take: a schema with many of them across nested arrays
+# is refused as a whole ("400 Request contains an invalid argument"). They are left out of what Gemini is sent; the
+# caller still validates the reply against the full schema, so no limit is lost.
+GEMINI_DROPPED_KEYWORDS = frozenset({"maxItems", "minItems", "maxLength", "minLength", "minimum", "maximum", "pattern"})
+
+
+def gemini_schema(schema):
+    """The schema as Gemini is sent it: types, required fields and enums, without the size and range limits."""
+    if isinstance(schema, dict):
+        return {key: gemini_schema(value) for key, value in schema.items() if key not in GEMINI_DROPPED_KEYWORDS}
+    if isinstance(schema, list):
+        return [gemini_schema(value) for value in schema]
+    return schema
+
+
 def _looks_like(markers, text):
     lowered = text.lower()
     return any(marker in lowered for marker in markers)
@@ -68,8 +83,8 @@ class GeminiProvider(Provider):
             temperature=temperature,
             max_output_tokens=max_tokens,
             response_mime_type="application/json",
-            # Constrain the reply to the template's schema; the caller still validates it.
-            response_json_schema=schema or None,
+            # Constrain the reply to the template's schema (its shape; see gemini_schema); the caller still validates it.
+            response_json_schema=gemini_schema(schema) if schema else None,
             http_options=types.HttpOptions(timeout=int(timeout * 1000)),
         )
         response = self._call(self._client().models.generate_content, model=model, contents=user, config=config)

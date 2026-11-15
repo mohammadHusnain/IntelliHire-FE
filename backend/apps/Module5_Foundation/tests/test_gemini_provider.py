@@ -10,7 +10,7 @@ import pytest
 
 from apps.Module5_Foundation.ai.errors import AIConfigurationError, AIPolicyBlocked, AIUnavailable
 from apps.Module5_Foundation.ai.providers import get_provider
-from apps.Module5_Foundation.ai.providers.gemini_provider import GeminiProvider
+from apps.Module5_Foundation.ai.providers.gemini_provider import GeminiProvider, gemini_schema
 
 CHAT = dict(system="s", user="u", model="gemini-2.5-flash", temperature=0.2, max_tokens=50, timeout=5)
 
@@ -142,3 +142,16 @@ class TestConfiguration:
     def test_transcription_is_not_connected_here(self):
         with pytest.raises(AIConfigurationError):
             GeminiProvider(client=Client()).transcribe(None, model="m", timeout=5)
+
+
+def test_gemini_is_sent_the_schema_shape_without_size_and_range_limits():
+    """Gemini refuses a whole schema with many such limits (the CV extraction one), so they stay on our side only."""
+    from apps.Module6_CVAnalysis.prompts import CV_EXTRACT_SCHEMA
+
+    sent = gemini_schema(CV_EXTRACT_SCHEMA)
+    text = str(sent)
+    for keyword in ("maxItems", "maxLength", "minimum", "maximum"):
+        assert keyword not in text
+    assert sent["required"] == CV_EXTRACT_SCHEMA["required"]
+    assert sent["properties"]["education"]["items"]["properties"]["level"]["enum"] == ["none", "intermediate", "bachelor", "master", "phd"]
+    assert "maxItems" in str(CV_EXTRACT_SCHEMA), "the stored schema keeps its limits for validation"
