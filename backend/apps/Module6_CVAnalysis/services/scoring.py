@@ -208,7 +208,7 @@ def job_signature(job, weights):
 
 
 def compute(parsed, job, weights, cv_vector, job_vector, today=None):
-    """All parts of a match from the parsed CV, as plain values ready to store."""
+    """The rule-based pipeline: all parts of a match from the parsed CV, as plain values ready to store."""
     skills, matched, missing = skills_part(parsed.get("technical_skills"), job.required_skills)
     years = experience_years(parsed.get("experience"), parsed.get("total_experience_years"), today=today)
     parts = {
@@ -217,8 +217,10 @@ def compute(parsed, job, weights, cv_vector, job_vector, today=None):
         "education": education_part(highest_level(parsed.get("education")), job.education_level),
         "semantic": semantic_part(cv_vector, job_vector),
     }
+    rule = round2(weighted_total(parts, weights))
     return {
-        "score": round2(weighted_total(parts, weights)),
+        "score": rule,  # the rule-based pipeline only; the pipeline blends in the AI review
+        "rule_score": rule,
         "skills_score": round2(parts["skills"]),
         "experience_score": round2(parts["experience"]),
         "education_score": round2(parts["education"]),
@@ -229,3 +231,52 @@ def compute(parsed, job, weights, cv_vector, job_vector, today=None):
         "weights_used": dict(weights),
         "job_signature": job_signature(job, weights),
     }
+
+
+# --- The AI review (the second pipeline) and the blend ----------------------------------------------------------
+# How much each AI review criterion counts towards the review score. Sums to 100.
+AI_REVIEW_WEIGHTS = {"skills_fit": 30, "experience_relevance": 25, "responsibilities_fit": 25, "education_fit": 10, "impact": 10}
+
+
+def ai_review_score(criteria):
+    """The review score, 0 to 100: the criteria the model rated, weighted here in code."""
+    total = sum(max(0.0, min(float(criteria[name]["score"]), 100.0)) * weight for name, weight in AI_REVIEW_WEIGHTS.items())
+    return round2(total / 100.0)
+
+
+def blend(rule_score, ai_score, ai_weight):
+    """The final CV score: the rule-based score and the AI review mixed by the job's AI review weight (0 to 100).
+
+    Without an AI review the rule-based score stands alone.
+    """
+    if ai_score is None:
+        return round2(rule_score)
+    weight = max(0, min(int(ai_weight), 100))
+    return round2((float(rule_score) * (100 - weight) + float(ai_score) * weight) / 100.0)
+
+
+def job_review_text(job):
+    """The whole job as the AI review reads it: everything the company wrote when posting the role."""
+    level = dict(EducationLevel.choices).get(job.education_level, "")
+    pairs = [
+        ("Title", job.title),
+        ("Department", job.department),
+        ("Employment type", job.get_employment_type_display() if job.employment_type else ""),
+        ("Work mode", job.get_work_mode_display() if job.work_mode else ""),
+        ("Location", job.location),
+        ("Minimum years of experience", job.min_experience_years or 0),
+        ("Required education level", level if job.education_level != EducationLevel.NONE else "No requirement"),
+        ("Required skills", ", ".join(job.required_skills or [])),
+        ("Soft skills", ", ".join(job.soft_skills or [])),
+    ]
+    lines = [f"- {label}: {value}" for label, value in pairs if str(value).strip()]
+    if (job.description or "").strip():
+        lines.append("\nDescription:\n" + job.description.strip())
+    if (job.responsibilities or "").strip():
+        lines.append("\nResponsibilities:\n" + job.responsibilities.strip())
+    return "\n".join(lines)
+
+
+def review_signature(job):
+    """Fingerprint of the job text an AI review read: a review is reused only while this still matches."""
+    return hashlib.sha256(job_review_text(job).encode()).hexdigest()

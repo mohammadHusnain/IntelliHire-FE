@@ -170,7 +170,7 @@ class TestRanking:
         scores = [r["score"] for r in rows[:3]]
         assert scores == sorted(scores, reverse=True) and rows[3]["score"] is None and rows[3]["analysis_status"] == "queued"
         assert set(rows[0]) == {"rank", "id", "reference", "full_name", "email", "status", "submitted_at", "score", "skills_score",
-                                "experience_score", "education_score", "semantic_score", "cv_label", "analysis_status", "stale"}  # fmt: skip
+                                "experience_score", "education_score", "semantic_score", "rule_score", "ai_score", "cv_label", "analysis_status", "stale"}  # fmt: skip
 
     def test_the_ranking_updates_when_a_new_cv_is_scored(self, clients, job, scored, analysed):
         analysed(parsed_cv(technical_skills=ALL_SKILLS, total_experience_years=9), full_name="Newcomer")

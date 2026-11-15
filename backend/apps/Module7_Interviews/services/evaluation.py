@@ -26,7 +26,10 @@ CENTS = Decimal("0.01")
 SWEEP_LIMIT = 200
 # What a hook may add to a report: words, and the KPI scores of the insights call. The overall score and the
 # recommendation are never taken from it: they are computed from the KPI scores in services/scoring.py.
-TEXT_KEYS = ("summary", "strengths", "weaknesses", "suggestions", "dimension_comments", "technical_relevance", "metrics", "recommendations")
+TEXT_KEYS = (
+    "summary", "strengths", "weaknesses", "suggestions", "dimension_comments", "technical_relevance", "metrics", "recommendations",
+    "screening_facts",
+)  # fmt: skip
 
 
 def queue_evaluation(session_id, rescore=False):
@@ -116,8 +119,9 @@ def evaluate(session_id, rescore=False):
         return "skipped"
     session, previous = claimed
     turns = list(session.turns.filter(answered_at__isnull=False).order_by("index"))
+    rules = kinds.rules_for(session.kind)
     answer_hook, failed = True, False
-    for turn in turns:
+    for turn in turns if rules.score_answers else ():
         if turn.score is not None and not rescore:
             continue
         try:
@@ -137,7 +141,6 @@ def evaluate(session_id, rescore=False):
     except Exception as exc:
         logger.warning("evaluate_session hook failed: %s", type(exc).__name__)
         return _fail(session)
-    rules = kinds.rules_for(session.kind)
     if text is runner.NOT_CONNECTED:
         if not scored:
             return _fail(session) if failed else _park(session, previous)
@@ -148,8 +151,8 @@ def evaluate(session_id, rescore=False):
     overall = scoring.metrics_score((text or {}).get("metrics"))
     if overall is None:
         overall = scoring.overall_score(t.score for t in scored)
-    recommendation = rules.recommend(overall, minimum_for(session.kind))
     report = {} if text is None else rules.extend_report(session, turns, _report(session, scored, turns, text))
+    recommendation = rules.recommend(overall, minimum_for(session.kind), report)
     won = InterviewSession.objects.filter(pk=session.pk, status=SessionStatus.EVALUATING).update(
         status=SessionStatus.EVALUATED, overall_score=overall, recommendation=recommendation,
         report=report, evaluation_claimed_at=None, next_evaluation_at=None,

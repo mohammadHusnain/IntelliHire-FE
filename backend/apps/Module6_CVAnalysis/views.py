@@ -60,7 +60,10 @@ class ScreeningConfigView(_JobView):
 
     @extend_schema(
         summary="How this job's CVs are analysed and shortlisted",
-        description="Created with defaults on first use: analyse on arrival, threshold 70, weights 50/25/15/10, no automatic shortlisting.",
+        description=(
+            "Created with defaults on first use: manual mode (analyse on arrival, no automatic shortlisting or invitation), "
+            "threshold 70, rule-based weights 50/25/15/10 and an AI review weight of 50."
+        ),
         responses={200: ScreeningConfigSerializer, 404: NOT_FOUND},
     )
     def get(self, request, job_id):
@@ -69,8 +72,9 @@ class ScreeningConfigView(_JobView):
     @extend_schema(
         summary="Change the screening settings (admin, HR manager)",
         description=(
-            "Send any of the fields. The four weights must add up to 100. Changing a weight re-scores every analysed CV "
-            "of the job in the background. `invite_on_shortlist` is stored now and takes effect with the interview module."
+            "Send any of the fields. The four rule-based weights must add up to 100; `weight_ai_review` (0 to 100) is the AI "
+            "review's share of the final score. Changing a weight re-scores every analysed CV of the job in the background. "
+            "`mode: automated` turns on analyse on arrival, auto-shortlist at the threshold and the screening invitation."
         ),
         request=ScreeningConfigSerializer,
         responses={200: ScreeningConfigSerializer, 400: OpenApiResponse(description="Invalid value, or weights do not total 100."), 403: FORBIDDEN, 404: NOT_FOUND},

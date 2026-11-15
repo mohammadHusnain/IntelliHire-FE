@@ -89,9 +89,12 @@ def evaluate_session(session, turns):
     scored = [t for t in turns if t.score is not None]
     overall = scoring.overall_score(t.score for t in scored)
     averages = scoring.rubric_averages(turns, session.kind)
-    lines = [f"- Overall score (0 to 100): {overall if overall is not None else 'not scored'}"]
-    lines += [f"- {name} (0 to 10): {value}" for name, value in sorted(averages.items())]
-    lines.append(f"- Answers scored: {len(scored)} of {len(turns)}")
+    if scored:
+        lines = [f"- Overall score (0 to 100): {overall}"]
+        lines += [f"- {name} (0 to 10): {value}" for name, value in sorted(averages.items())]
+        lines.append(f"- Answers scored: {len(scored)} of {len(turns)}")
+    else:
+        lines = ["- This round is not scored answer by answer: judge the interview as a whole."]
 
     transcript = "\n\n".join(
         f"Question {t.index}: {t.question_text}\nAnswer: {t.answer_text}"

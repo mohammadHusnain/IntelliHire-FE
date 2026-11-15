@@ -1,4 +1,8 @@
-"""Reads one CV into fields, scores it against its job and moves the application forward.
+"""Reads one CV, scores it against its job with both pipelines and moves the application forward.
+
+Pipeline one is rule-based: the model reads the CV into fields, then code scores skills, experience and education
+against the job and compares the embeddings of CV and job (cosine similarity). Pipeline two is the AI review: a model
+rates the whole CV against the whole job on fixed criteria. The final score blends the two (`scoring.blend`).
 
 Durable like the email outbox: the `queued` row is the source of truth, a claim (`queued` to `processing`) makes
 a second worker skip, and the sweep re-queues anything that got stuck. AI calls happen outside any transaction.
@@ -42,6 +46,7 @@ REASON_POLICY = "The CV could not be processed automatically"
 REASON_AI_DOWN = "The AI service was unavailable"
 REASON_AI_SETUP = "The AI service is not set up correctly"
 REASON_UNEXPECTED = "Unexpected error during analysis"
+CV_REVIEW_MAX_CHARS = 20000
 REASON_PAUSED = "Waiting: the company is not active"
 REASON_CAPPED = "Waiting: the daily analysis limit was reached"
 NOTIFY_ROLES = (MemberRole.ADMIN, MemberRole.HR_MANAGER, MemberRole.RECRUITER)
@@ -248,10 +253,14 @@ def _run(analysis):
         return _retry_or_fail(analysis, REASON_AI_DOWN)
     except AIError:
         return _fail(analysis, REASON_AI_SETUP)
+    values.update(_ai_review(application, redacted, config))
+    values["score"] = scoring.blend(values["rule_score"], values["ai_score"], config.weight_ai_review)
+    unavailable = config.weight_ai_review and values["ai_score"] is None
+    flags = _flags(parsed, application) + (["ai_review_unavailable"] if unavailable else [])
 
     with transaction.atomic():
         saved = _finish(
-            analysis, status=AnalysisStatus.COMPLETED, parsed=parsed, flags=_flags(parsed, application), text_chars=len(text),
+            analysis, status=AnalysisStatus.COMPLETED, parsed=parsed, flags=flags, text_chars=len(text),
             embedding=cv_vector, embedding_model=get_config().embed_model, parser_version=settings.CV_PARSER_VERSION,
             failure_reason="", analysed_at=timezone.now(),
         )  # fmt: skip
@@ -266,6 +275,42 @@ def _run(analysis):
     return "completed"
 
 
+NO_REVIEW = {"ai_score": None, "ai_review": {}, "ai_signature": ""}
+
+
+def _ai_review(application, redacted_text, config):
+    """Pipeline two: the model rates the whole CV against the whole job. Optional: on failure the rule-based score stands.
+
+    Returns the AI fields of a match (`ai_score` None when the review could not run). A weight of 0 turns it off.
+    """
+    if not config.weight_ai_review:
+        return dict(NO_REVIEW)
+    job = application.job
+    try:
+        review = llm.generate_json(
+            "cv_review",
+            {"job": scoring.job_review_text(job), "cv_text": wrap_untrusted("cv", redacted_text[:CV_REVIEW_MAX_CHARS])},
+            related=application,
+        )
+    except AIError:
+        logger.warning("The AI review of a CV could not run; the rule-based score stands alone")
+        return dict(NO_REVIEW)
+    criteria = {
+        name: {"score": int(max(0, min(int(review["criteria"][name]["score"]), 100))), "evidence": clean_text(review["criteria"][name]["evidence"], 400)}
+        for name in scoring.AI_REVIEW_WEIGHTS
+    }  # fmt: skip
+    return {
+        "ai_score": scoring.ai_review_score(criteria),
+        "ai_review": {
+            "criteria": criteria,
+            "summary": clean_text(review.get("summary"), 700, multiline=True),
+            "strengths": _strings(review.get("strengths"), 6, 240),
+            "concerns": _strings(review.get("concerns"), 6, 240),
+        },
+        "ai_signature": scoring.review_signature(job),
+    }
+
+
 def _explain(application, values):
     """Two or three sentences for HR, written from the numbers. Optional: the match stands without it."""
     facts = {
@@ -274,6 +319,9 @@ def _explain(application, values):
         "experience_score": float(values["experience_score"]),
         "education_score": float(values["education_score"]),
         "semantic_score": float(values["semantic_score"]),
+        "rule_based_score": float(values["rule_score"]),
+        "ai_review_score": float(values["ai_score"]) if values.get("ai_score") is not None else "not available",
+        "ai_review_summary": (values.get("ai_review") or {}).get("summary", ""),
         "matched_skills": values["matched_skills"],
         "missing_skills": values["missing_skills"],
         "experience_years": float(values["experience_years"]),
@@ -317,10 +365,26 @@ def rescore(application_id):
         (cv_vector,) = llm.embed([scoring.cv_scoring_text(analysis.parsed)], related=application)
         CVAnalysis.objects.filter(pk=analysis.pk).update(embedding=cv_vector, embedding_model=get_config().embed_model)
     values = scoring.compute(analysis.parsed, job, config.weights, cv_vector, job_vector(job, config))
+    values.update(_review_for_rescore(application, config))
+    values["score"] = scoring.blend(values["rule_score"], values["ai_score"], config.weight_ai_review)
     CVMatch.objects.update_or_create(application=application, defaults={**values, "explanation": "", "computed_at": timezone.now()})
     cv_scored.send_robust(sender=CVMatch, application=application)
     _after_scoring(application, config, values["score"])
     return True
+
+
+def _review_for_rescore(application, config):
+    """Reuse the stored AI review while the job text it read is unchanged; otherwise read the CV and review it again."""
+    if not config.weight_ai_review:
+        return dict(NO_REVIEW)
+    match = CVMatch.objects.filter(application=application).first()
+    if match and match.ai_score is not None and match.ai_signature == scoring.review_signature(application.job):
+        return {"ai_score": match.ai_score, "ai_review": match.ai_review, "ai_signature": match.ai_signature}
+    try:
+        text = _read_text(application)
+    except (OSError, ValueError):
+        return dict(NO_REVIEW)
+    return _ai_review(application, redact_pii(text, [application.full_name]), config)
 
 
 def rescore_job(job_id):

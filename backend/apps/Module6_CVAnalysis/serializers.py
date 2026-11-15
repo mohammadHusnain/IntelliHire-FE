@@ -7,20 +7,32 @@ from .services.scoring import job_signature
 WEIGHT_FIELDS = ("weight_skills", "weight_experience", "weight_education", "weight_semantic")
 
 
+MODES = ("manual", "automated")
+
+
 class ScreeningConfigSerializer(serializers.ModelSerializer):
+    """The role's screening settings. `mode` is the one switch HR sees: `automated` turns on analysing every CV on
+    arrival, shortlisting at the threshold and sending the screening invitation; `manual` leaves the moves to people."""
+
     warnings = serializers.SerializerMethodField()
+    mode = serializers.ChoiceField(choices=MODES, required=False, help_text="manual or automated (sets the three automation switches).")
 
     class Meta:
         model = JobScreeningConfig
         fields = [
-            "auto_analyse", "shortlist_threshold", "auto_shortlist", "invite_on_shortlist",
-            *WEIGHT_FIELDS, "updated_at", "warnings",
+            "mode", "auto_analyse", "shortlist_threshold", "auto_shortlist", "invite_on_shortlist",
+            *WEIGHT_FIELDS, "weight_ai_review", "updated_at", "warnings",
         ]  # fmt: skip
         read_only_fields = ["updated_at", "warnings"]
         extra_kwargs = {
             "shortlist_threshold": {"min_value": 0, "max_value": 100},
-            **{name: {"min_value": 0, "max_value": 100} for name in WEIGHT_FIELDS},
+            **{name: {"min_value": 0, "max_value": 100} for name in (*WEIGHT_FIELDS, "weight_ai_review")},
         }
+
+    def to_representation(self, config):
+        data = super().to_representation(config)
+        data["mode"] = "automated" if config.automated else "manual"
+        return data
 
     def get_warnings(self, config) -> list:
         warnings = []
@@ -32,6 +44,11 @@ class ScreeningConfigSerializer(serializers.ModelSerializer):
         weights = {name: attrs.get(name, getattr(self.instance, name)) for name in WEIGHT_FIELDS}
         if sum(weights.values()) != 100:
             raise serializers.ValidationError({"weights": ["The four weights must add up to 100."]})
+        mode = attrs.pop("mode", None)
+        if mode == "automated":
+            attrs.update(auto_analyse=True, auto_shortlist=True, invite_on_shortlist=True)
+        elif mode == "manual":
+            attrs.update(auto_shortlist=False, invite_on_shortlist=False)
         return attrs
 
 
@@ -85,6 +102,8 @@ class RankingRowSerializer(serializers.Serializer):
     experience_score = serializers.FloatField(allow_null=True)
     education_score = serializers.FloatField(allow_null=True)
     semantic_score = serializers.FloatField(allow_null=True)
+    rule_score = serializers.FloatField(allow_null=True)
+    ai_score = serializers.FloatField(allow_null=True)
     cv_label = serializers.CharField(allow_null=True)
     analysis_status = serializers.CharField(allow_null=True)
     stale = serializers.BooleanField()
@@ -110,6 +129,8 @@ def ranking_row(application, rank, signature):
         "experience_score": part("experience_score"),
         "education_score": part("education_score"),
         "semantic_score": part("semantic_score"),
+        "rule_score": part("rule_score") if match and match.rule_score is not None else None,
+        "ai_score": part("ai_score") if match and match.ai_score is not None else None,
         "cv_label": cv_label(application),
         "analysis_status": analysis.status if analysis else None,
         "stale": bool(match and match.job_signature != signature),
@@ -123,7 +144,7 @@ class MatchSerializer(serializers.ModelSerializer):
     class Meta:
         model = CVMatch
         fields = [
-            "score", "skills_score", "experience_score", "education_score", "semantic_score", "matched_skills",
+            "score", "rule_score", "ai_score", "ai_review", "skills_score", "experience_score", "education_score", "semantic_score", "matched_skills",
             "missing_skills", "experience_years", "weights_used", "explanation", "explanation_is_ai_generated",
             "stale", "computed_at",
         ]  # fmt: skip

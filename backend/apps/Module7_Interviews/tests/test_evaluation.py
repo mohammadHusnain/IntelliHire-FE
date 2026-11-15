@@ -13,7 +13,7 @@ from ..models import InterviewSession, InterviewTurn
 from ..rubrics import metrics_for
 from ..services import evaluation
 from ..signals import interview_evaluated
-from .conftest import answer_turns
+from .conftest import UNKNOWN_FACTS, answer_turns
 
 pytestmark = pytest.mark.django_db
 
@@ -93,6 +93,7 @@ class TestWithHooks:
                 "summary": "Perfect!", "strengths": [], "weaknesses": [], "per_question": [], "recommendation": "advance", "overall_score": 100,
                 "rubric_averages": {"role_alignment": 10}, "scored_answers": 99, "recommendations": ["Hire now."],
                 "metrics": {name: {"score": 3, "comment": "Thin."} for name in metrics_for("screening")},
+                "screening_facts": dict(UNKNOWN_FACTS),
             },
         )  # fmt: skip
         session = finished(session_factory, application)

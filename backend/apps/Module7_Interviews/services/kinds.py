@@ -7,8 +7,9 @@ from rest_framework import serializers
 
 from apps.common.errors import ApiError
 
+from ..models import Recommendation
 from ..rubrics import FOCUS_AREAS
-from . import scoring
+from . import fit, scoring
 
 
 class KindRules:
@@ -21,7 +22,7 @@ class KindRules:
     # conversation and the transcript becomes the turns afterwards, so the typed REST flow is refused.
     live = False
     live_seconds = 180
-    prompt_framing = ""
+    score_answers = True  # score each answer on the rubric before the insights call
     outage_uses_bank = True  # when the question hook is down, keep going with bank questions
     report_needs_text = False  # when no report hook is connected, still store the computed numbers
 
@@ -42,7 +43,7 @@ class KindRules:
             hint["focus_area"] = areas[len(turns) % len(areas)]
         return hint
 
-    def recommend(self, score, minimum):
+    def recommend(self, score, minimum, report=None):
         return None
 
     def on_policy_blocked(self, session):
@@ -56,7 +57,7 @@ class ScreeningRules(KindRules):
     kind = "screening"
     invitable = True
     live = True
-    live_seconds = 180  # every interview is a 3-minute call; what it covers is in live/prompts.py
+    live_seconds = 180  # a 3-minute call; what it covers is in live/prompts.py
 
     def check_invite(self, application, user, override, note):
         from apps.Module4_ApplicationManagement.models import ApplicationStatus
@@ -71,8 +72,18 @@ class ScreeningRules(KindRules):
             raise serializers.ValidationError({"note": ["A note is required when inviting from this status."]})
         return True
 
-    def recommend(self, score, minimum):
+    def recommend(self, score, minimum, report=None):
+        """The score band, except that a candidate outside the role's requirements is never advanced."""
+        if (report or {}).get("fit", {}).get("meets_requirements") is False:
+            return Recommendation.NOT_RECOMMENDED if score is not None else None
         return scoring.recommendation_for(score, minimum)
+
+    def extend_report(self, session, turns, report):
+        """Compare what the call established (salary, work arrangement, experience, ...) with the role's requirements."""
+        facts = report.pop("screening_facts", None)
+        if facts is not None:
+            report["fit"] = fit.check(session.context, facts)
+        return report
 
 
 _RULES = {"screening": ScreeningRules()}

@@ -37,8 +37,8 @@ transcript. You score the interview on a fixed set of KPIs and write the insight
 Rules
 - Score every KPI listed under "KPIs to score" from 0 to 10 in `metrics`, each with a one or two
   sentence `comment` that names the evidence from the transcript. 0 means no evidence at all,
-  5 adequate, 8 strong, 10 exceptional. A three-minute call is short: judge what was shown, and do
-  not punish the candidate for topics there was no time to reach.
+  5 adequate, 8 strong, 10 exceptional. The call is short: judge what was shown, and do not
+  punish the candidate for topics there was no time to reach.
 - Use the CV and profile only to judge relevance and consistency. Never score the CV itself, and
   never reward a claim in the CV that the candidate did not support in the interview.
 - The answers were spoken and transcribed automatically. Ignore filler words, false starts and
@@ -57,6 +57,22 @@ Rules
 _SCREENING_EXTRA = """
 - This is a screening call for the recruiting team: per_question gives one short comment per
   question, by its index.
+- `screening_facts` records what the candidate SAID in the call, so the system can compare it
+  with the role's requirements. Use only the transcript, never the CV or the application form, and
+  use null or "unknown" for anything the call did not establish. Never guess.
+  - current_role: their current or most recent role, in a few words.
+  - years_experience: the years of relevant experience they stated, as a number.
+  - highest_education: none, intermediate, bachelor, master or phd, as stated.
+  - graduation_year: the year they stated.
+  - expected_salary_stated: their salary expectation in their own words, for example "300k a month".
+  - expected_salary: that expectation as one number in the SAME currency and the SAME period as
+    the role's posted salary range (see "Salary range" under The role). Convert "k" and "lakh",
+    convert monthly to yearly or the reverse when they used a different period, and for a range use
+    its lower end. null when no figure was given or there is no posted range to compare with.
+  - work_arrangement_ok: yes or no if they said whether they can work in the role's work mode and
+    location, otherwise unknown.
+  - employment_type_ok: yes or no if they said whether the employment type suits them, otherwise unknown.
+  - availability: their stated start date or notice period, in a few words.
 """
 
 _ANSWER_USER = """## The role
@@ -92,8 +108,14 @@ _REPORT_USER = """## What this interview was about
 """
 
 _TECHNICAL_EXTRA = """
-- This is a technical round for the recruiting team: per_question gives one short comment per
-  question, by its index.
+- This is a technical round for the recruiting team. Score the four KPIs on the interview AS A
+  WHOLE, across every question and follow-up, not question by question:
+  communication (how clearly technical ideas were explained), conceptual_understanding (how and why
+  things work), technical_understanding (hands-on knowledge of the role's required skills, holding up
+  under follow-ups) and problem_understanding (breaking down a problem, assumptions, trade-offs,
+  approach). Each comment names the specific moments in the transcript that justify the score.
+- Weigh depth over breadth: a candidate who answered follow-ups precisely scores higher than one who
+  named many technologies without explaining any of them.
 - Also set `technical_relevance` to strong, adequate or weak: how closely what the candidate
   discussed matches the technical work this role actually requires. This is a description of fit,
   not a rating of the candidate.

@@ -115,7 +115,12 @@ class TestContextAndWarnings:
 
 
 class TestAutomaticInvitation:
-    def evaluated(self, session_factory, application, hooks, score):
+    def evaluated(self, session_factory, application, hooks, score, automated=True):
+        from apps.Module6_CVAnalysis.services.config import config_for
+
+        config = config_for(application.job)
+        config.auto_shortlist = config.invite_on_shortlist = automated
+        config.save()
         hooks.install().score = score
         screening = session_factory(application, kind="screening", status="completed", target=3, token="auto-screening")
         answer_turns(screening, 3)
@@ -129,6 +134,27 @@ class TestAutomaticInvitation:
         assert ActivityEvent.objects.get(event_type="interview.invited", metadata__kind="technical").metadata["automatic"] is True
         application.refresh_from_db()
         assert application.status == "interview"
+
+    def test_a_manual_role_waits_for_hr(self, session_factory, application, hooks):
+        self.evaluated(session_factory, application, hooks, 8.0, automated=False)
+        assert not InterviewSession.objects.filter(kind="technical").exists()
+
+    def test_a_candidate_outside_the_requirements_is_not_advanced(self, session_factory, application, hooks):
+        from apps.Module6_CVAnalysis.services.config import config_for
+
+        config = config_for(application.job)
+        config.auto_shortlist = config.invite_on_shortlist = True
+        config.save()
+        hooks.install().score = 9.0
+        hooks.facts = {**hooks.facts, "expected_salary": 300000, "expected_salary_stated": "300k"}
+        screening = session_factory(application, kind="screening", status="completed", target=3, token="over-budget")
+        screening.context = {**screening.context, "salary_min": 150000, "salary_max": 200000, "salary_currency": "PKR"}
+        screening.save(update_fields=["context"])
+        answer_turns(screening, 3)
+        evaluation.evaluate(screening.pk)
+        screening.refresh_from_db()
+        assert screening.recommendation == "not_recommended" and screening.report["fit"]["meets_requirements"] is False
+        assert not InterviewSession.objects.filter(kind="technical").exists()
 
     @pytest.mark.parametrize("score", [5.0, 2.0])
     def test_hold_and_not_recommended_send_nothing(self, session_factory, application, hooks, score):

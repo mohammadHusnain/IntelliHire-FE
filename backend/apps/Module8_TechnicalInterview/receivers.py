@@ -11,13 +11,18 @@ logger = logging.getLogger(__name__)
 
 @receiver(interview_evaluated, dispatch_uid="technical_interview.invite_after_screening")
 def invite_after_screening(sender, session, recommendation, **kwargs):
-    """A screening evaluated as `advance` sends the technical invitation (guide P2-1: the next invitation is automatic).
+    """On an automated role, a screening evaluated as `advance` sends the technical invitation by itself.
 
-    HR can cancel it. Runs in a savepoint and never raises, so it cannot undo the evaluation that triggered it.
+    `advance` already means the score passed and the candidate fits the role's requirements (services/fit.py). On a
+    manual role HR reads the screening and invites. HR can cancel either way. Runs in a savepoint and never raises,
+    so it cannot undo the evaluation that triggered it.
     """
     from apps.Module7_Interviews.services.invite import invite
 
     if session.kind != "screening" or recommendation != "advance" or not session.application_id:
+        return
+    config = getattr(session.application.job, "screening_config", None)
+    if config is None or not config.automated:
         return
     try:
         with transaction.atomic():

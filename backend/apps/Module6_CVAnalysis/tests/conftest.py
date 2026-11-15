@@ -10,7 +10,7 @@ from apps.Module4_ApplicationManagement.models import Application, ApplicationSt
 from apps.Module5_Foundation.ai import llm
 from apps.Module5_Foundation.ai.providers.fake import FakeProvider
 
-from ..models import CVAnalysis
+from ..models import CVAnalysis, JobScreeningConfig
 
 CV_TEXT = (
     "Sara Malik sara.malik@example.com +92 300 1234567 linkedin.com/in/saramalik "
@@ -33,6 +33,14 @@ def parsed_cv(**overrides):
     }
     data.update(overrides)
     return data
+
+
+@pytest.fixture(autouse=True)
+def _rule_based_only(request, monkeypatch):
+    """Most tests here pin the rule-based pipeline's exact numbers, so the AI review is off (weight 0) unless a test
+    is marked `ai_review`; test_dual_pipeline.py covers the review and the blend."""
+    if request.node.get_closest_marker("ai_review") is None:
+        monkeypatch.setattr(JobScreeningConfig._meta.get_field("weight_ai_review"), "default", 0)
 
 
 @pytest.fixture(autouse=True)

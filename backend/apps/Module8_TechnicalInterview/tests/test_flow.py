@@ -62,13 +62,16 @@ class TestEvaluationAndReport:
         answer_turns(session, 3)
         assert evaluation.evaluate(session.pk) == "evaluated"
         session.refresh_from_db()
-        assert float(session.overall_score) == 80.0
+        assert float(session.overall_score) == 80.0  # the average of the four KPIs, times 10
         assert session.recommendation is None  # no pass rule: the score feeds Module 9 and HR decides
         report = session.report
-        assert set(report) >= {"summary", "technical_relevance", "strengths", "weaknesses", "questions", "rubric_averages"}
-        assert report["technical_relevance"] == "adequate" and report["rubric_averages"] == {"technical_accuracy": 8.0}
-        assert [(q["index"], q["score"], q["comment"]) for q in report["questions"]] == [(1, 9.0, "Fine"), (2, 7.0, "Fine"), (3, 8.0, "Fine")]
-        assert "per_question" not in report and report["questions"][0]["question"] == "Question 1?"
+        assert set(report["metrics"]) == {"communication", "conceptual_understanding", "technical_understanding", "problem_understanding"}
+        assert set(report) >= {"summary", "technical_relevance", "strengths", "weaknesses", "metrics", "recommendations"}
+        assert report["technical_relevance"] == "adequate"
+        # Scored on the interview as a whole: no per-question scores, and no answer was scored on its own.
+        for key in ("questions", "per_question", "rubric_averages", "scored_answers"):
+            assert key not in report
+        assert not session.turns.filter(score__isnull=False).exists()
 
     def test_the_hook_cannot_change_a_score_or_add_a_recommendation(self, technical, application, hooks, monkeypatch):
         hooks.install(question=False).score = 3.0
@@ -87,17 +90,13 @@ class TestEvaluationAndReport:
         assert float(session.overall_score) == 30.0 and session.recommendation is None
         assert "overall_score" not in session.report and "recommendation" not in session.report
 
-    def test_without_the_report_hook_the_report_stays_empty_but_the_score_is_kept(self, technical, application, hooks, clients):
+    def test_without_the_report_hook_nothing_is_scored_and_it_waits(self, technical, application, hooks):
         hooks.install(question=False, report=False).score = 8.0
         session = technical(application, status="completed", target=3)
         answer_turns(session, 3)
-        assert evaluation.evaluate(session.pk) == "evaluated"
+        assert evaluation.evaluate(session.pk) == "not_connected"
         session.refresh_from_db()
-        assert session.report == {} and float(session.overall_score) == 80.0
-        from apps.common.choices import MemberRole
-
-        body = clients[MemberRole.VIEWER].get(f"/api/interviews/{session.pk}/").json()
-        assert body["report_message"] == "Report not available yet" and body["overall_score"] == 80.0
+        assert session.status == "completed" and session.overall_score is None
 
     def test_with_no_hook_at_all_nothing_happens(self, technical, application, clients):
         session = technical(application, status="completed", target=3)
@@ -129,15 +128,15 @@ class TestEvaluationAndReport:
 
 
 class TestLiveTechnicalRound:
-    """The technical round is a spoken call now: 3 minutes like every interview, deeper questions, no typed path."""
+    """The technical round is a spoken call of five to seven minutes, deeply technical, with no typed path."""
 
-    def test_it_is_a_live_call_of_three_minutes(self):
+    def test_it_is_a_live_call_of_up_to_seven_minutes(self):
         from apps.Module7_Interviews.live.prompts import live_seconds
         from apps.Module7_Interviews.services.kinds import rules_for
 
         rules = rules_for("technical")
         assert rules.live is True
-        assert live_seconds(rules) == 180
+        assert live_seconds(rules) == 420
 
     def test_voice_is_how_it_is_answered_now(self):
         from apps.Module7_Interviews.services.kinds import rules_for
@@ -150,10 +149,11 @@ class TestLiveTechnicalRound:
 
         session = technical(application)
         text = build_system_prompt(session, rules_for("technical"))
-        assert "technical round" in text
-        assert "one follow-up" in text
-        assert "never ask the candidate to write or paste code" in text.replace('"', "")
-        assert "about 3 minutes" in text
+        text = " ".join(text.split())
+        assert "technical round" in text and "must be genuinely technical" in text
+        assert "ask one simpler follow-up" in text and "never ask the candidate to write or paste code" in text
+        assert "five to seven minutes" in text and "never wrap up early" in text
+        assert "underlying concepts" in text and "cover at least three of them" in text
 
     def test_the_prompt_differs_from_the_screening_one(self, technical, application):
         from apps.Module7_Interviews.live.prompts import build_system_prompt

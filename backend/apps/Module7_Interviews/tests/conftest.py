@@ -117,6 +117,13 @@ def answer_turns(session, count, score=None):
         )
 
 
+UNKNOWN_FACTS = {
+    "current_role": None, "years_experience": None, "highest_education": "unknown", "graduation_year": None,
+    "expected_salary_stated": None, "expected_salary": None, "work_arrangement_ok": "unknown", "employment_type_ok": "unknown",
+    "availability": None,
+}  # fmt: skip
+
+
 class FakeHooks:
     """Installs fixed hooks (a fixed question, fixed score, fixed report) in place of the not-connected defaults."""
 
@@ -125,6 +132,7 @@ class FakeHooks:
         self.calls = []
         self.score = 8.0
         self.counter = itertools.count(1)
+        self.facts = dict(UNKNOWN_FACTS)  # what the screening call established; nothing by default
 
     def install(self, question=True, answer=True, report=True, voice=False):
         if question:
@@ -150,10 +158,13 @@ class FakeHooks:
         names = {"screening": "role_alignment", "technical": "technical_accuracy", "mock": "communication"}
         return {"score": score, "criteria": {names[session.kind]: score}, "feedback": "Clear answer.", "flags": []}
 
-    @staticmethod
-    def _metrics(session, turns):
-        """Every KPI at the average of the per-answer scores, so the KPI-driven overall equals the per-answer one."""
+    def _metrics(self, session, turns):
+        """Every KPI at the average of the per-answer scores, so the KPI-driven overall equals the per-answer one.
+
+        A kind not scored per answer (technical) gets the scores this fake would have given each answer."""
         scores = [float(t.score) for t in turns if t.score is not None]
+        if not scores and turns:
+            scores = [float(self.score(t) if callable(self.score) else self.score) for t in turns]
         value = round(sum(scores) / len(scores), 2) if scores else 0
         return {name: {"score": value, "comment": "Evidence."} for name in metrics_for(session.kind)}
 
@@ -171,6 +182,9 @@ class FakeHooks:
         }  # fmt: skip
         if session.kind == "technical":
             data["technical_relevance"] = "adequate"
+            del data["per_question"]
+        else:
+            data["screening_facts"] = dict(self.facts)
         return data
 
     def _voice(self, audio_file):

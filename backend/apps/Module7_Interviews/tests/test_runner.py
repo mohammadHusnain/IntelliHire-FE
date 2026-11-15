@@ -7,6 +7,7 @@ from .. import ai_hooks, runner
 from ..ai_hooks import AIInvalidOutput, AINotConnected, AIPolicyBlocked, AIUnavailable
 from ..models import InterviewTurn
 from ..rubrics import metrics_for
+from .conftest import UNKNOWN_FACTS
 
 pytestmark = pytest.mark.django_db
 
@@ -97,8 +98,17 @@ def test_the_session_report_schema_depends_on_the_kind(session, monkeypatch):
         ai_hooks, "evaluate_session",
         lambda s, t: {"summary": "s", "strengths": [], "weaknesses": [], "per_question": [], "metrics": kpis, "recommendations": ["r"]},
     )  # fmt: skip
+    with pytest.raises(AIInvalidOutput):  # screening also needs the facts the call established
+        runner.call("evaluate_session", session, [], session=session)
+    monkeypatch.setattr(
+        ai_hooks, "evaluate_session",
+        lambda s, t: {
+            "summary": "s", "strengths": [], "weaknesses": [], "per_question": [], "metrics": kpis, "recommendations": ["r"],
+            "screening_facts": dict(UNKNOWN_FACTS),
+        },
+    )  # fmt: skip
     assert runner.call("evaluate_session", session, [], session=session)["summary"] == "s"
-    session.kind = "technical"  # technical also needs technical_relevance
+    session.kind = "technical"  # technical scores its own four KPIs and needs technical_relevance
     with pytest.raises(AIInvalidOutput):
         runner.call("evaluate_session", session, [], session=session)
 

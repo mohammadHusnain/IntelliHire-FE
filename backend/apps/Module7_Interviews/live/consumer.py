@@ -32,7 +32,7 @@ from channels.generic.websocket import AsyncWebsocketConsumer
 from apps.common.errors import ApiError
 
 from . import gemini
-from .prompts import OPENING_NUDGE, build_system_prompt, live_seconds
+from .prompts import OPENING_NUDGE, WRAP_UP_NUDGE, build_system_prompt, live_seconds, wrap_up_seconds
 from .transcript import CANDIDATE, INTERVIEWER, Transcript
 
 logger = logging.getLogger(__name__)
@@ -146,7 +146,11 @@ class InterviewLiveConsumer(AsyncWebsocketConsumer):
                                 await self._send({"type": "interrupted"})
 
                 async def timer():
-                    await asyncio.sleep(seconds)
+                    # The model has no clock: tell it shortly before the end so it closes the interview itself.
+                    warning = wrap_up_seconds(seconds)
+                    await asyncio.sleep(seconds - warning)
+                    await live.send_realtime_input(text=WRAP_UP_NUDGE)
+                    await asyncio.sleep(warning)
                     return "time_up"
 
                 tasks = {asyncio.create_task(c()) for c in (browser_to_gemini, gemini_to_browser, timer)}

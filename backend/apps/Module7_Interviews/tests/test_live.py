@@ -101,7 +101,31 @@ class TestPrompt:
         session, _ = screening
         text = prompts.build_system_prompt(session, rules_for("screening"))
         assert "about 3 minutes" in text
-        assert "short screening call" in text
+        assert "This is a screening call, not a technical test" in text
+        for topic in ("expected salary", "graduation year", "notice period", "years of relevant experience"):
+            assert topic in text, topic
+
+    def test_the_screening_knows_the_whole_role_and_the_budget_rule(self, screening):
+        session, _ = screening
+        session.context = {
+            **session.context, "salary_min": 150000, "salary_max": 200000, "salary_currency": "PKR", "work_mode": "onsite",
+            "location": "Lahore", "employment_type": "full_time", "responsibilities": "Own the billing API.",
+            "candidate_first_name": "Sara", "answers": [{"label": "Notice period", "answer": "One month"}],
+            "cv_text": "Built a billing API in Django.",
+        }  # fmt: skip
+        text = prompts.build_system_prompt(session, rules_for("screening"))
+        for expected in (
+            "150,000 to 200,000 PKR", "Do not say the budget first", "on-site in Lahore", "full time", "Own the billing API.",
+            "First name, for greeting only: Sara", "Application form: Notice period: One month", "<<<CV_EXCERPT",
+        ):  # fmt: skip
+            assert expected in text, expected
+
+    def test_every_prompt_is_written_for_a_voice_agent(self, screening):
+        session, _ = screening
+        for kind in ("screening", "technical", "mock"):
+            text = prompts.build_system_prompt(session, rules_for(kind))
+            assert "you are a voice agent" in text and "Never use headings" in text and "special characters" in text
+            assert "one or two sentences" in text and prompts.WRAP_UP_NUDGE in text
 
     def test_answers_are_framed_as_data_and_no_verdict_may_be_given(self, screening):
         session, _ = screening
@@ -236,9 +260,9 @@ class TestTypedPathIsRefusedForLiveKinds:
         assert response.status_code == 200
         assert response.data["kind"] == "screening"
 
-    def test_every_kind_is_a_three_minute_live_call(self):
-        for kind in ("screening", "technical", "mock"):
-            assert (rules_for(kind).live, prompts.live_seconds(rules_for(kind))) == (True, 180), kind
+    def test_every_kind_is_a_live_call_and_the_technical_round_is_the_longest(self):
+        for kind, seconds in (("screening", 180), ("technical", 420), ("mock", 180)):
+            assert (rules_for(kind).live, prompts.live_seconds(rules_for(kind))) == (True, seconds), kind
 
 
 class TestTheGate:
@@ -329,7 +353,12 @@ class TestTheScreeningChain:
     ):
         from ..models import InterviewSession
 
+        from apps.Module6_CVAnalysis.services.config import config_for
+
         session, _ = screening
+        config = config_for(session.application.job)
+        config.auto_shortlist = config.invite_on_shortlist = True  # an automated role
+        config.save()
         hooks.install()
         begin_live(session)
         with django_capture_on_commit_callbacks(execute=True):
@@ -343,8 +372,22 @@ class TestTheScreeningChain:
         session.refresh_from_db()
         assert session.recommendation == "advance"
         technical = InterviewSession.objects.filter(application=session.application, kind="technical").first()
-        assert technical is not None, "advancing should invite the technical round by itself"
+        assert technical is not None, "on an automated role, advancing should invite the technical round by itself"
         assert technical.status == "invited"
+
+    def test_on_a_manual_role_advancing_leaves_the_technical_invitation_to_hr(
+        self, screening, hooks, django_capture_on_commit_callbacks
+    ):
+        from ..models import InterviewSession
+
+        session, _ = screening
+        hooks.install()
+        begin_live(session)
+        with django_capture_on_commit_callbacks(execute=True):
+            finish_live(session, [{"role": "interviewer", "text": "Why this role?"}, {"role": "candidate", "text": "Payments."}], "time_up")
+        session.refresh_from_db()
+        assert session.recommendation == "advance"
+        assert not InterviewSession.objects.filter(application=session.application, kind="technical").exists()
 
     def test_a_screening_that_does_not_advance_invites_nothing(
         self, screening, hooks, django_capture_on_commit_callbacks
@@ -365,12 +408,12 @@ class TestTheScreeningChain:
         assert session.recommendation != "advance"
         assert not InterviewSession.objects.filter(application=session.application, kind="technical").exists()
 
-    def test_both_rounds_are_live_three_minute_calls(self):
+    def test_screening_is_three_minutes_and_technical_seven(self):
         from ..live.prompts import live_seconds
         from ..services.kinds import rules_for
 
         assert live_seconds(rules_for("screening")) == 180
-        assert live_seconds(rules_for("technical")) == 180
+        assert live_seconds(rules_for("technical")) == 420
 
 
 class TestWhatTheCandidateIsTold:
@@ -383,10 +426,10 @@ class TestWhatTheCandidateIsTold:
         body = api_client.get(f"{PUBLIC}{raw_token}/").json()
         assert body["estimated_minutes"] == 3
 
-    def test_a_technical_call_says_three_minutes(self, application, session_factory, api_client):
+    def test_a_technical_call_says_seven_minutes(self, application, session_factory, api_client):
         session = session_factory(application, kind="technical")
         body = api_client.get(f"{PUBLIC}{session.raw_token}/").json()
-        assert body["estimated_minutes"] == 3
+        assert body["estimated_minutes"] == 7
 
     def test_voice_is_reported_as_available_for_a_live_call(self, screening, api_client, settings):
         settings.INTERVIEW_VOICE_ENABLED = False  # the typed transcribe hook is still unconnected

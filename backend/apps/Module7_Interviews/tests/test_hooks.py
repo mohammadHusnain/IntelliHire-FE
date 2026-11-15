@@ -17,7 +17,7 @@ from ..ai_hooks import evaluate_answer, evaluate_session
 from ..models import InterviewTurn
 from ..prompts import TEMPLATES
 from ..rubrics import RUBRICS, evaluate_answer_schema, evaluate_session_schema, metrics_for
-from .conftest import answer_turns
+from .conftest import UNKNOWN_FACTS, answer_turns
 
 pytestmark = [pytest.mark.django_db, pytest.mark.connected_hooks]
 
@@ -82,9 +82,11 @@ def report_for(kind, kpi=7.5):
     }  # fmt: skip
     if kind == "mock":
         return {**body, "suggestions": ["Practise naming trade-offs"], "dimension_comments": {n: "ok" for n in RUBRICS["mock"]}}
-    body["per_question"] = [{"index": 1, "comment": "Clear."}]
     if kind == "technical":
         body["technical_relevance"] = "adequate"
+        return body
+    body["per_question"] = [{"index": 1, "comment": "Clear."}]
+    body["screening_facts"] = dict(UNKNOWN_FACTS)
     return body
 
 
@@ -225,7 +227,7 @@ class TestWritingTheReport:
     def test_it_returns_the_report_and_the_kpis_but_never_a_verdict(self, provider, session, scored_turns):
         provider(report_for("screening"))
         result = evaluate_session(session, scored_turns)
-        assert set(result) == {"summary", "strengths", "weaknesses", "per_question", "metrics", "recommendations"}
+        assert set(result) == {"summary", "strengths", "weaknesses", "per_question", "metrics", "recommendations", "screening_facts"}
         assert set(result["metrics"]) == set(metrics_for("screening"))
 
     def test_a_report_missing_a_kpi_is_refused(self, provider, session, scored_turns):

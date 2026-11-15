@@ -25,7 +25,9 @@ class TechnicalRules(KindRules):
     # voice is how it is answered; there is no typed path left to restrict.
     allow_voice = True
     live = True
-    live_seconds = 180  # every interview is a 3-minute call; what this round probes is in Module 7 live/prompts.py
+    live_seconds = 420  # five to seven minutes: the call ends at seven; what this round probes is in Module 7 live/prompts.py
+    # Scored on four KPIs over the interview as a whole (rubrics.TECHNICAL_METRICS), not answer by answer.
+    score_answers = False
     outage_uses_bank = False  # a down question service is a 503 and, after a while, an interrupted session
     report_needs_text = True  # no report hook yet means an empty report ("Report not available yet")
 
@@ -62,11 +64,9 @@ class TechnicalRules(KindRules):
 
     # --- Report ---------------------------------------------------------------------------------------------
     def extend_report(self, session, turns, report):
-        """The report shape of FR-51. Every number comes from the code that scored the turns, never from the hook."""
-        comments = {item["index"]: item["comment"] for item in report.pop("per_question", [])}
-        report["questions"] = [
-            {"index": t.index, "question": t.question_text, "score": float(t.score) if t.score is not None else None, "comment": comments.get(t.index, "")}
-            for t in turns
-        ]  # fmt: skip
+        """The technical report: the four KPI scores with evidence and the words around them. No per-question scores:
+        the transcript is shown as it was, and the overall score is the average of the KPIs (computed in code)."""
+        for key in ("per_question", "rubric_averages", "scored_answers"):
+            report.pop(key, None)
         report.setdefault("technical_relevance", "")
         return report
