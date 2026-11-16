@@ -31,6 +31,15 @@ def by_index(*scores):
     return lambda turn: scores[turn.index - 1]
 
 
+
+@pytest.fixture
+def per_answer_scoring(monkeypatch):
+    """The engine's per-answer path, still used by practice interviews, exercised here through a screening session."""
+    from ..services.kinds import rules_for
+
+    monkeypatch.setattr(rules_for("screening"), "score_answers", True)
+
+
 class TestWithoutHooks:
     def test_nothing_happens_and_the_session_stays_completed(self, session_factory, application):
         session = finished(session_factory, application)
@@ -54,6 +63,7 @@ class TestWithoutHooks:
         assert session.status == "in_progress"
 
 
+@pytest.mark.usefixtures("per_answer_scoring")
 class TestWithHooks:
     def test_numbers_and_recommendation_are_computed_in_code(self, session_factory, application, hooks):
         hooks.install().score = by_index(9, 7, 8)
@@ -200,6 +210,7 @@ class TestAfterEvaluation:
             interview_evaluated.disconnect(broken)
 
 
+@pytest.mark.usefixtures("per_answer_scoring")
 class TestFailures:
     def failing(self, hooks, monkeypatch, which="session"):
         hooks.install(question=False, answer=which != "answer").score = 8.0

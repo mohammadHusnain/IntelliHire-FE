@@ -57,6 +57,15 @@ Rules
 _SCREENING_EXTRA = """
 - This is a screening call for the recruiting team: per_question gives one short comment per
   question, by its index.
+- A screening call gathers facts and a first impression; it is not a technical test. Most of its
+  questions (years of experience, graduation year, salary, work arrangement, notice period) call for
+  a short, direct answer, and a clear short answer is a GOOD answer: never mark a candidate down for
+  brevity there. Judge depth only where a question invited it (their background, their current role,
+  why this role). A candidate who answers every question clearly and relevantly is at least adequate
+  (5 to 6) on every KPI, and higher when they add relevant detail or show real interest.
+- Many candidates speak English as a second language, and the speech-to-text can garble short
+  words. Judge what they meant from the question and the answer together; do not score accent,
+  mixed-language words or transcription noise as weak language or low confidence.
 - `screening_facts` records what the candidate SAID in the call, so the system can compare it
   with the role's requirements. Use only the transcript, never the CV or the application form, and
   use null or "unknown" for anything the call did not establish. Never guess.
@@ -72,6 +81,9 @@ _SCREENING_EXTRA = """
   - work_arrangement_ok: yes or no if they said whether they can work in the role's work mode and
     location, otherwise unknown.
   - employment_type_ok: yes or no if they said whether the employment type suits them, otherwise unknown.
+  - A short affirmative reply to a yes/no question counts as yes, in any language or as garbled by
+    the transcription: "yes", "ja", "haan", "ji", "sure", "okay", "it suits me". When one answer
+    replies to two yes/no questions asked together, apply it to both.
   - availability: their stated start date or notice period, in a few words.
 """
 

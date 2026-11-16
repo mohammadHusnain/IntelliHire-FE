@@ -58,6 +58,9 @@ class ScreeningRules(KindRules):
     invitable = True
     live = True
     live_seconds = 180  # a 3-minute call; what it covers is in live/prompts.py
+    # Scored in the one insights call (KPIs, a comment per question and the facts for the fit check): scoring each
+    # answer separately cost one AI call per answer and could run past the task's time limit on a long call.
+    score_answers = False
 
     def check_invite(self, application, user, override, note):
         from apps.Module4_ApplicationManagement.models import ApplicationStatus

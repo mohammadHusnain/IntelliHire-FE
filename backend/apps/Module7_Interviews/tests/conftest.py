@@ -162,7 +162,9 @@ class FakeHooks:
         """Every KPI at the average of the per-answer scores, so the KPI-driven overall equals the per-answer one.
 
         A kind not scored per answer (technical) gets the scores this fake would have given each answer."""
-        scores = [float(t.score) for t in turns if t.score is not None]
+        from ..services.kinds import rules_for
+
+        scores = [float(t.score) for t in turns if t.score is not None] if rules_for(session.kind).score_answers else []
         if not scores and turns:
             scores = [float(self.score(t) if callable(self.score) else self.score) for t in turns]
         value = round(sum(scores) / len(scores), 2) if scores else 0

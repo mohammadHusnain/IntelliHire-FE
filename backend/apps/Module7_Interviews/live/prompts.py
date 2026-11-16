@@ -80,6 +80,7 @@ def _screening_round(session):
         if salary
         else "The role's budget is not stated; just record their expectation."
     )
+    employment_line = f"\n7. Employment type: whether {employment} suits them, as its own question." if employment else ""
     return f"""This is a screening call, not a technical test. Collect the facts the hiring team needs so they can be
 compared with what the role requires, and get a first impression of the candidate. Cover these topics in order, one
 question each, adapting to what the application form and CV already say: when something is already known, confirm it
@@ -91,11 +92,12 @@ in one short question instead of asking it from scratch.
    position most relevant to this job. One short follow-up on what they personally did there.
 4. Education: their highest qualification, the field, and the graduation year.
 5. Salary: their expected salary as a number, and whether it is monthly or yearly. {salary_rule}
-6. Work arrangement: {_work_arrangement(context)}.{f" Also confirm that {employment} suits them." if employment else ""}
-7. Availability: when they could start, or their notice period.
-8. If time remains: one light question on why this role interests them.
+6. Work arrangement: {_work_arrangement(context)}.{employment_line}
+8. Availability: when they could start, or their notice period.
+9. If time remains: one light question on why this role interests them.
 Ask for a clear number or a clear yes or no whenever a topic needs one (years, salary, graduation year, work
-arrangement). Keep it friendly and brisk."""
+arrangement, employment type), and never put two yes/no questions in one turn. If an answer is unclear or sounds
+garbled, ask them to confirm it in a few words before moving on. Keep it friendly and brisk."""
 
 
 TECHNICAL_ROUND = """This is the technical round for a real job application, and it must be genuinely technical. Base

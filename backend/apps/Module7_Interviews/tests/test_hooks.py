@@ -248,6 +248,12 @@ class TestWritingTheReport:
         with pytest.raises(AIInvalidOutput):
             evaluate_session(technical, scored_turns)
 
+    def test_a_screening_report_does_not_punish_short_answers_or_garbled_yes(self, provider, session, scored_turns):
+        stub = provider(report_for("screening"))
+        evaluate_session(session, scored_turns)
+        system = " ".join(stub.calls[0]["system"].split())
+        assert "a clear short answer is a GOOD answer" in system and '"ja"' in system and "apply it to both" in system
+
     def test_a_mock_report_is_written_for_the_candidate(self, provider, application, session_factory, scored_turns):
         mock = session_factory(application, kind="mock", token="mock-report")
         stub = provider(report_for("mock"))
@@ -261,7 +267,7 @@ class TestTheWholePointOfPhaseD:
     def test_a_finished_live_call_becomes_a_score_and_a_recommendation(self, provider, session, django_capture_on_commit_callbacks):
         from ..live.session import begin_live, finish_live
 
-        stub = provider(answer_for("screening"), answer_for("screening"), report_for("screening"))
+        stub = provider(report_for("screening"))
         begin_live(session)
         with django_capture_on_commit_callbacks(execute=True):
             finish_live(session, [
@@ -273,10 +279,10 @@ class TestTheWholePointOfPhaseD:
 
         session.refresh_from_db()
         assert session.status == "evaluated"
-        assert float(session.overall_score) == 75.0, "two answers at 7.5 average to 75 out of 100"
+        assert float(session.overall_score) == 75.0, "every KPI at 7.5 averages to 75 out of 100"
         assert session.recommendation == "advance"
         assert session.report["summary"] == "Spoke clearly about payments work."
         assert session.report["metrics"]["confidence"] == {"score": 7.5, "comment": "Named the billing API."}
         assert session.report["recommendations"] == ["Probe testing practice next."]
-        assert [float(turn.score) for turn in session.turns.order_by("index")] == [7.5, 7.5]
-        assert len(stub.calls) == 3, "two answers and one report, nothing else"
+        assert [turn.score for turn in session.turns.order_by("index")] == [None, None]
+        assert len(stub.calls) == 1, "one insights call for the whole screening, nothing else"

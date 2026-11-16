@@ -117,6 +117,7 @@ class TestPrompt:
         for expected in (
             "150,000 to 200,000 PKR", "Do not say the budget first", "on-site in Lahore", "full time", "Own the billing API.",
             "First name, for greeting only: Sara", "Application form: Notice period: One month", "<<<CV_EXCERPT",
+            "7. Employment type: whether full time suits them, as its own question.", "never put two yes/no questions in one turn",
         ):  # fmt: skip
             assert expected in text, expected
 
@@ -328,7 +329,8 @@ class TestLiveEvaluation:
         assert session.status == SessionStatus.EVALUATED
         assert float(session.overall_score) == 80.0
         assert session.recommendation == "advance"
-        assert [float(t.score) for t in session.turns.order_by("index")] == [8.0, 8.0, 8.0]
+        # A screening is scored in the one insights call: no answer is scored on its own.
+        assert [t.score for t in session.turns.order_by("index")] == [None, None, None]
 
     def test_without_hooks_it_stays_completed_with_no_score(self, screening, django_capture_on_commit_callbacks):
         session, _ = screening
