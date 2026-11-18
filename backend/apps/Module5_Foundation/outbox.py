@@ -1,6 +1,7 @@
 """Durable email: every message is a row first, so a broker or SMTP outage never loses or duplicates it."""
 import logging
 import smtplib
+import ssl
 from datetime import timedelta
 
 from django.conf import settings
@@ -86,6 +87,23 @@ def _permanent(exc):
     return isinstance(exc, smtplib.SMTPResponseException) and isinstance(code, int) and 500 <= code < 600
 
 
+# Errors that mean the connection to the mail server broke before the message was handed over: worth trying again at
+# once, because on a poor link to the server (seen with Gmail: about half of connections dropped) the next try often
+# gets through. Anything else waits for the outbox's own retry schedule.
+CONNECTION_ERRORS = (smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError, ssl.SSLError, TimeoutError, ConnectionError)
+SEND_TRIES = 3
+
+
+def _send(message):
+    for attempt in range(1, SEND_TRIES + 1):
+        try:
+            return message.send(fail_silently=False)
+        except CONNECTION_ERRORS:
+            if attempt == SEND_TRIES:
+                raise
+            logger.info("Mail server connection dropped; trying again at once (%d of %d)", attempt + 1, SEND_TRIES)
+
+
 def _describe(exc):
     code = getattr(exc, "smtp_code", None)
     return f"{type(exc).__name__}{f' {code}' if code else ''}"[:300]
@@ -104,7 +122,7 @@ def deliver(email_id):
         message = EmailMultiAlternatives(email.subject, email.body_text, settings.DEFAULT_FROM_EMAIL, [email.to_email])
         if email.body_html:
             message.attach_alternative(email.body_html, "text/html")
-        message.send(fail_silently=False)
+        _send(message)
     except Exception as exc:  # noqa: BLE001 - classified below; delivery errors never propagate
         return _failed(email, exc)
     fields = {"status": EmailStatus.SENT, "sent_at": timezone.now(), "last_error": "", "claimed_at": None}

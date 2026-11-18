@@ -16,6 +16,7 @@ class AIConfig:
     embed_model: str
     stt_model: str
     fallback_chat_model: str
+    fallback_model: str
     temperature_questions: float
     temperature_evaluation: float
     timeout_seconds: int
@@ -44,6 +45,7 @@ def _build():
         embed_model=row.embed_model or settings.AI_EMBED_MODEL,
         stt_model=row.stt_model or settings.AI_STT_MODEL,
         fallback_chat_model=row.fallback_chat_model or settings.AI_CHAT_MODEL,
+        fallback_model=settings.AI_FALLBACK_MODEL,
         temperature_questions=row.temperature_questions,
         temperature_evaluation=row.temperature_evaluation,
         timeout_seconds=row.timeout_seconds or settings.AI_TIMEOUT_SECONDS,

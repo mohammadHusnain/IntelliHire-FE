@@ -121,7 +121,8 @@ def generate_json(template_key, variables, *, related=None, feature=None):
     """Run the active template `template_key` and return its answer as a dict that passed the schema.
 
     Raises PromptError (bad template or variables), AIPolicyBlocked, AIConfigurationError, AIUnavailable or
-    AIInvalidOutput. A fallback provider, if configured, is tried when the primary one fails.
+    AIInvalidOutput. A fallback model on the same provider, then a fallback provider, if configured, are tried in
+    turn when the primary model fails.
     """
     config = get_config()
     template = active_template(template_key)
@@ -130,6 +131,8 @@ def generate_json(template_key, variables, *, related=None, feature=None):
     is_eval = template.model_role == "eval"
     temperature = config.temperature_evaluation if is_eval else config.temperature_questions
     targets = [(config.provider, config.eval_model if is_eval else config.chat_model)]
+    if config.fallback_model and config.fallback_model != targets[0][1]:
+        targets.append((config.provider, config.fallback_model))
     if config.fallback_provider and config.fallback_provider != config.provider:
         targets.append((config.fallback_provider, config.fallback_chat_model))
     totals, started, last_error = _Totals(), time.monotonic(), None

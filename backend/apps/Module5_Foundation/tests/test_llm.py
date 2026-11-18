@@ -271,6 +271,21 @@ class TestFallback:
             run()
         assert providers["primary"].calls == 2
 
+    def test_a_fallback_model_on_the_same_provider_answers_when_the_main_model_is_down(self, providers, settings):
+        settings.AI_FALLBACK_PROVIDER, settings.AI_FALLBACK_MODEL = "", "lite-model"
+        models = []
+
+        class Recording(Stub):
+            def chat(self, **kw):
+                models.append(kw["model"])
+                return super().chat(**kw)
+
+        providers["primary"] = Recording("primary", AIUnavailable("503"), AIUnavailable("503"), '{"score": 4, "feedback": "lite"}')
+        assert run()["feedback"] == "lite"
+        assert models[-1] == "lite-model" and models[0] != "lite-model"
+        log = only_log()
+        assert (log.status, log.model) == ("fallback_used", "lite-model")
+
     def test_a_failing_log_write_never_breaks_the_call(self, template, monkeypatch, caplog):
         template()
         monkeypatch.setattr(AIRequestLog.objects, "create", lambda **kw: (_ for _ in ()).throw(RuntimeError("db")))

@@ -115,6 +115,19 @@ class TestFailures:
                 OutboundEmail.objects.filter(pk=row.pk).update(next_attempt_at=timezone.now())
         assert delays == [1, 5, 15, 60] and row.attempts == 4
 
+    def test_a_dropped_connection_is_tried_again_at_once_before_waiting(self):
+        row = queue()
+        with mock.patch(SEND, side_effect=[smtplib.SMTPServerDisconnected("gone"), smtplib.SMTPServerDisconnected("gone"), 1]) as send:
+            assert outbox.deliver(row.pk) == "sent"
+        row.refresh_from_db()
+        assert send.call_count == 3 and row.status == "sent" and row.attempts == 1
+
+    def test_a_refusal_by_the_server_is_not_tried_again_at_once(self):
+        row = queue()
+        with mock.patch(SEND, side_effect=smtplib.SMTPDataError(451, b"later")) as send:
+            assert outbox.deliver(row.pk) == "retry"
+        assert send.call_count == 1
+
     def test_after_the_last_attempt_it_is_failed_for_good(self, settings):
         settings.EMAIL_OUTBOX_MAX_ATTEMPTS = 2
         row = queue()

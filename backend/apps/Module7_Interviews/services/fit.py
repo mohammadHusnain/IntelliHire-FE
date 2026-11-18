@@ -12,6 +12,7 @@ PASS, FAIL, UNKNOWN, INFO = "pass", "fail", "unknown", "info"
 LEVELS = ("none", "intermediate", "bachelor", "master", "phd")
 LEVEL_NAMES = {"intermediate": "intermediate", "bachelor": "a bachelor's degree", "master": "a master's degree", "phd": "a PhD"}
 WORK_MODES = {"onsite": "on-site", "remote": "remote", "hybrid": "hybrid"}
+NOT_STATED = {"unknown", "not stated", "not mentioned", "none", "n/a", "na", "null"}
 EMPLOYMENT = {"full_time": "full time", "part_time": "part time", "internship": "an internship", "contract": "a contract"}
 
 
@@ -90,9 +91,9 @@ def check(context, facts):
     ]
     if facts.get("graduation_year"):
         rows.append(_row("graduation_year", "Graduation year", INFO, str(facts["graduation_year"])))
-    if (facts.get("availability") or "").strip():
-        rows.append(_row("availability", "Availability", INFO, facts["availability"].strip()))
-    if (facts.get("current_role") or "").strip():
-        rows.append(_row("current_role", "Current role", INFO, facts["current_role"].strip()))
+    for key, label in (("availability", "Availability"), ("current_role", "Current role")):
+        value = str(facts.get(key) or "").strip()
+        if value and value.lower() not in NOT_STATED:
+            rows.append(_row(key, label, INFO, value))
     rows = [row for row in rows if row]
     return {"checks": rows, "meets_requirements": not any(row["status"] == FAIL for row in rows), "facts": facts}

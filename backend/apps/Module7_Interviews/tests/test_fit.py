@@ -58,3 +58,8 @@ def test_screening_never_advances_a_candidate_outside_the_requirements():
     assert rules.recommend(95, 60, outside) == Recommendation.NOT_RECOMMENDED
     assert rules.recommend(95, 60, {"fit": {"meets_requirements": True}}) == Recommendation.ADVANCE
     assert rules.recommend(95, 60) == Recommendation.ADVANCE
+
+
+def test_a_placeholder_instead_of_a_fact_is_not_shown():
+    keys = [row["key"] for row in fit.check(ROLE, facts(availability="unknown", current_role="Not stated"))["checks"]]
+    assert "availability" not in keys and "current_role" not in keys
