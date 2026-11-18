@@ -12,7 +12,8 @@ EMAIL_PORT = env.int("EMAIL_PORT", default=587)  # noqa: F405
 EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")  # noqa: F405
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")  # noqa: F405
 EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)  # noqa: F405
-EMAIL_TIMEOUT = 10
+EMAIL_USE_SSL = env.bool("EMAIL_USE_SSL", default=False)  # noqa: F405  (port 465; set EMAIL_USE_TLS=False with it)
+EMAIL_TIMEOUT = env.int("EMAIL_TIMEOUT", default=30)  # noqa: F405  (Gmail can take 10+ seconds to open a TLS connection)
 
 CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=True)  # noqa: F405
 
