@@ -41,10 +41,10 @@ function ProductCard({ card: { pill, title, desc, tags, Panel, label } }) {
     <article className="flex h-full flex-col gap-6 p-4 sm:p-5 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-8">
       <div className="order-last flex flex-col items-start p-1 pt-0 lg:order-none lg:p-3">
         <SectionPill>{pill}</SectionPill>
-        <h3 className="mt-5 text-[28px] font-medium leading-[1.08] tracking-[-0.03em] text-ink sm:text-[36px] lg:mt-auto lg:text-[44px]">{title}</h3>
-        <p className="mt-3 max-w-[26rem] text-[17px] leading-[1.5]">{desc}</p>
-        <ul className="mt-6 flex w-full flex-wrap gap-x-6 gap-y-1 border-t border-[var(--line)] pt-4 text-[15px] text-ink">
-          {tags.map((tag) => <li key={tag}>{tag}</li>)}
+        <h3 className="mt-5 text-[28px] font-medium leading-[1.08] tracking-[-0.03em] text-ink text-balance sm:text-[36px] lg:text-[clamp(2.75rem,3.9vw,3.5rem)] lg:leading-[1.02]">{title}</h3>
+        <p className="mt-4 max-w-[26rem] text-[17px] leading-[1.5] lg:text-[18px]">{desc}</p>
+        <ul className="mt-6 w-full divide-y divide-[var(--line)] border-t border-[var(--line)] text-[16px] leading-none text-ink lg:mt-auto">
+          {tags.map((tag) => <li key={tag} className="py-3.5 lg:py-4">{tag}</li>)}
         </ul>
       </div>
       <ProductPanel label={label}>

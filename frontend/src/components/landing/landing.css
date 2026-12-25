@@ -61,6 +61,13 @@
 @media (min-width: 48rem) { .lp-slot { min-height: var(--tablet); } }
 @media (min-width: 64rem) { .lp-slot { min-height: var(--desktop); } }
 
+/*
+ * A section out of sight is left out of layout, paint and animation. `data-measured` comes after its first real layout:
+ * from then on the browser remembers its true size (`auto`), so nothing moves when it is skipped.
+ */
+.lp-section { contain-intrinsic-height: auto 1000px; }
+.lp-section[data-measured="true"] { content-visibility: auto; }
+
 .lp-container { width: 100%; max-width: 85rem; margin-inline: auto; padding-inline: 1.25rem; }
 @media (min-width: 40rem) { .lp-container { padding-inline: 2rem; } }
 
@@ -82,9 +89,6 @@
   color: var(--text-primary);
 }
 
-/* The one big sentence of the page. */
-.lp-statement { font-size: clamp(3.25rem, 9vw, 7.75rem); font-weight: 500; line-height: 0.95; letter-spacing: -0.05em; color: var(--text-primary); }
-
 /* Beside a picture, where it has less than half the page. */
 .lp-h2-side { font-size: clamp(2.75rem, 4.9vw, 4.5rem); }
 @media (min-width: 64rem) { .lp-h2-last { font-size: clamp(3.5rem, 5.7vw, 5.5rem); } } /* one line beside the picture, with its dot */
@@ -93,7 +97,7 @@
 /* Grid, because the lines' negative margins would collapse into each other in normal flow. */
 .lp-lines { display: grid; }
 .lp-line { display: block; overflow-x: visible; overflow-y: clip; padding-block: 0.08em 0.2em; margin-block: -0.08em -0.2em; }
-.lp-word { display: inline-block; transform-origin: 0 100%; animation: lp-rise 800ms var(--ease-premium) both; animation-delay: calc(var(--i, 0) * 70ms); }
+.lp-word { display: inline-block; transform-origin: 0 100%; animation: lp-rise 800ms var(--ease-premium) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
 .lp-dot {
   display: inline-block;
   width: 0.16em;
@@ -101,10 +105,11 @@
   margin-left: 0.05em;
   border-radius: 50%;
   background: var(--orange);
-  animation: lp-land 520ms var(--ease-premium) both;
+  animation: lp-land 520ms var(--ease-premium) backwards;
   animation-delay: calc(var(--i, 0) * 70ms + 260ms);
 }
-.lp-lines[data-play="false"] :is(.lp-word, .lp-dot) { animation-play-state: paused; }
+/* Until it is seen a word is only clear, not paused at the start of its animation: that would hold a layer for each. */
+.lp-lines[data-play="false"] :is(.lp-word, .lp-dot) { animation: none; opacity: 0; }
 @keyframes lp-rise { from { transform: translateY(115%) rotate(8deg); opacity: 0.3; } }
 @keyframes lp-land { from { transform: translateY(-0.7em) scale(0.3); opacity: 0; } }
 
@@ -238,7 +243,7 @@
 [data-live="true"] .lp-voice i { animation: lp-voice 520ms ease-in-out calc(var(--v, 0) * -130ms) 9 alternate both; }
 .lp-voice i:nth-child(2) { --v: 3; } .lp-voice i:nth-child(3) { --v: 1; } .lp-voice i:nth-child(4) { --v: 5; } .lp-voice i:nth-child(5) { --v: 2; }
 @keyframes lp-voice { from { transform: scaleY(0.2); } to { transform: scaleY(1); } }
-.lp-now { animation: ws-in 320ms var(--ease-premium) both; }
+.lp-now { animation: ws-in 320ms var(--ease-premium) backwards; }
 
 /* All roles on one line; a drop of ink runs to the live one. */
 .liquid-drop { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; transition: opacity 200ms var(--ease-premium); }
@@ -256,13 +261,13 @@
 :is(.lp-role:hover, .lp-role:focus-visible) .lp-round, button:hover > .lp-round, button.lp-round:hover { background: var(--text-primary); border-color: var(--text-primary); color: #fff; }
 
 /* Work samples: each plays one small thing, and ends as it stood before. */
-:is([data-live="true"], .ws-play, .lp-stage) .ws-draw { stroke-dasharray: 1; animation: lp-draw 700ms var(--ease-premium) var(--at, 0ms) both; }
-:is([data-live="true"], .ws-play, .lp-stage) .ws-grow { transform-box: fill-box; animation: ws-grow 420ms var(--ease-premium) var(--at, 0ms) both; }
-:is([data-live="true"], .ws-play, .lp-stage) .ws-in { animation: ws-in 320ms var(--ease-premium) var(--at, 0ms) both; }
-:is([data-live="true"], .ws-play, .lp-stage) .ws-go { animation: ws-go 700ms var(--ease-premium) var(--at, 0ms) both; }
-:is([data-live="true"], .ws-play, .lp-stage) .ws-spin { transform-box: fill-box; transform-origin: center; animation: ws-spin 900ms var(--ease-premium) both; }
-:is([data-live="true"], .ws-play, .lp-stage) .ws-hop-x { animation: ws-hop-x 900ms linear both; }
-:is([data-live="true"], .ws-play, .lp-stage) .ws-hop-y { animation: ws-hop-y 900ms both; }
+:is([data-live="true"], .ws-play, .lp-stage) .ws-draw { stroke-dasharray: 1; animation: lp-draw 700ms var(--ease-premium) var(--at, 0ms) backwards; }
+:is([data-live="true"], .ws-play, .lp-stage) .ws-grow { transform-box: fill-box; animation: ws-grow 420ms var(--ease-premium) var(--at, 0ms) backwards; }
+:is([data-live="true"], .ws-play, .lp-stage) .ws-in { animation: ws-in 320ms var(--ease-premium) var(--at, 0ms) backwards; }
+:is([data-live="true"], .ws-play, .lp-stage) .ws-go { animation: ws-go 700ms var(--ease-premium) var(--at, 0ms) backwards; }
+:is([data-live="true"], .ws-play, .lp-stage) .ws-spin { transform-box: fill-box; transform-origin: center; animation: ws-spin 900ms var(--ease-premium) backwards; }
+:is([data-live="true"], .ws-play, .lp-stage) .ws-hop-x { animation: ws-hop-x 900ms linear backwards; }
+:is([data-live="true"], .ws-play, .lp-stage) .ws-hop-y { animation: ws-hop-y 900ms backwards; }
 @keyframes ws-grow { from { transform: scaleX(0); } }
 @keyframes ws-in { from { opacity: 0; transform: translateY(6px); } }
 @keyframes ws-go { from { transform: translate(var(--x, 0), var(--y, 0)); } }
@@ -272,13 +277,18 @@
   from { transform: translateY(60px); animation-timing-function: cubic-bezier(0.33, 0.67, 0.67, 1); }
   62.3% { transform: translateY(-34.7px); animation-timing-function: cubic-bezier(0.33, 0, 0.67, 0.33); }
 }
-/* A panel's contents wait at their first frame until it is seen. */
-.lp-stage[data-play="false"] [class*="ws-"] { animation-play-state: paused !important; }
-:is(.ws-play, .lp-stage) .ws-wave { animation: ws-wave 700ms ease-in-out var(--at, 0ms) 7 alternate both; }
-.lp-stage .ws-breathe { animation: ws-breathe 1100ms ease-in-out 4 alternate both; }
-.lp-stage .ws-dial { animation: ws-dial 1100ms var(--ease-premium) 150ms both; }
+/* A panel's contents wait where they start until it is seen. They are placed there, not paused: a paused animation holds a layer. */
+.lp-stage[data-play="false"] [class*="ws-"] { animation: none !important; }
+.lp-stage[data-play="false"] .ws-in { opacity: 0; }
+.lp-stage[data-play="false"] .ws-grow { transform: scaleX(0); }
+.lp-stage[data-play="false"] .ws-go { transform: translate(var(--x, 0), var(--y, 0)); }
+.lp-stage[data-play="false"] .ws-draw { stroke-dashoffset: 1; }
+.lp-stage[data-play="false"] .ws-dial { stroke-dashoffset: var(--full); }
+:is(.ws-play, .lp-stage) .ws-wave { animation: ws-wave 700ms ease-in-out var(--at, 0ms) 7 alternate backwards; }
+.lp-stage .ws-breathe { animation: ws-breathe 1100ms ease-in-out 4 alternate backwards; }
+.lp-stage .ws-dial { animation: ws-dial 1100ms var(--ease-premium) 150ms backwards; }
 .ws-scan { position: absolute; inset: 0 0 auto; height: 2px; background: var(--orange); opacity: 0; }
-.lp-stage .ws-scan { animation: ws-scan 1500ms linear both; }
+.lp-stage .ws-scan { animation: ws-scan 1500ms linear backwards; }
 @keyframes ws-wave { from { transform: scaleY(0.35); } }
 @keyframes ws-breathe { to { transform: scale(1.08); } }
 @keyframes ws-dial { from { stroke-dashoffset: var(--full); } }
@@ -291,22 +301,8 @@
 .lp-panel-note { position: absolute; bottom: 6px; left: 8px; border-radius: 6px; background: var(--panel); padding: 6px 8px; font-size: 13px; line-height: 1; color: var(--grey-500); }
 @media (min-width: 40rem) { .lp-panel { padding: 2.5rem 2rem; } }
 @media (min-width: 64rem) and (min-height: 40rem) and (prefers-reduced-motion: no-preference) {
-  .lp-stacked { position: sticky; top: calc(88px + var(--n) * 16px); height: min(37rem, calc(100svh - 88px - 3.5rem)); }
+  .lp-stacked { position: sticky; top: calc(88px + var(--n) * 16px); height: min(32.5rem, calc(100svh - 88px - 3.5rem)); }
 }
-
-/* A held section: one text at a time, all in the same place, and the numbers that lead to each. */
-.lp-swap { grid-area: 1 / 1; opacity: 0; transform: translateY(12px); transition: opacity 200ms var(--ease-premium), transform 420ms var(--ease-premium); }
-.lp-swap[data-on="true"] { opacity: 1; transform: none; transition-delay: 160ms; }
-.lp-steps { display: flex; gap: 6px; }
-.lp-steps button { position: relative; display: flex; width: 56px; height: 44px; align-items: center; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--grey-500); }
-.lp-steps button[data-on="true"] { color: var(--text-primary); }
-.lp-steps button::before, .lp-steps button::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: var(--line-strong); }
-.lp-steps button::after { background: var(--orange); transform: scaleX(0); transform-origin: left; transition: transform 420ms var(--ease-premium); }
-.lp-steps button[data-on="true"]::after { transform: none; }
-.lp-steps-v { flex-direction: column; }
-.lp-steps-v button { width: 44px; justify-content: center; }
-.lp-steps-v button::before, .lp-steps-v button::after { inset: 0 0 0 auto; width: 2px; height: auto; }
-.lp-steps-v button::after { transform: scaleY(0); transform-origin: top; }
 
 /* The product film, on the same grey as every panel. */
 .lp-film { position: relative; isolation: isolate; overflow: hidden; aspect-ratio: 4 / 5; border-radius: 16px; background: var(--panel); }
@@ -322,45 +318,6 @@
 .lp-film-big { width: min(100% - 4rem, 81.25rem, (100svh - 6rem) * 16 / 9); }
 .lp-film-words { position: absolute; inset: 0; display: grid; width: 100%; max-width: 85rem; grid-template-columns: 1fr auto; align-content: center; gap: 3rem 2rem; margin-inline: auto; padding-inline: 2rem; }
 .lp-film-words h2 { grid-column: 1 / -1; }
-
-/* How it works: the centre stays, what stands around it oozes out of it. pipeline/hub.js moves the things and draws the liquid. */
-.pipe { position: relative; width: 100%; aspect-ratio: 1 / 1.16; font-size: 14px; line-height: 1.4; color: var(--text-primary); }
-@media (min-width: 40rem) { .pipe { aspect-ratio: 10 / 8.4; max-height: calc(100svh - 7rem); font-size: 15px; } }
-/* Beside its text on a tablet the picture is narrow, so it stands taller. */
-@media (min-width: 48rem) and (max-width: 63.99rem) { .pipe { aspect-ratio: 1 / 1.1; } }
-.pipe-thing { position: absolute; width: max-content; max-width: 100%; visibility: hidden; }
-.pipe-chip { display: block; white-space: nowrap; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); padding: 0.75em 1.15em; line-height: 1; }
-.pipe-chip-strong { border-color: var(--black); background: var(--black); color: #fff; }
-.pipe-box { display: block; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); padding: 0.85em 1em; }
-.pipe-box b { font-weight: 500; text-decoration: underline; text-decoration-color: var(--orange); text-decoration-thickness: 2px; text-underline-offset: 4px; }
-.pipe-papers { position: relative; display: block; width: 5.5rem; text-align: center; }
-.pipe-paper { display: block; height: 6.25rem; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); padding: 12px 10px; }
-.pipe-paper:nth-child(-n + 2) { position: absolute; inset: 0 0 auto; transform: rotate(-9deg); }
-.pipe-paper:nth-child(2) { transform: rotate(6deg); }
-.pipe-paper:nth-child(3) { position: relative; }
-.pipe-paper i { display: block; width: 80%; height: 5px; margin-top: 8px; border-radius: 9px; background: var(--line-strong); }
-.pipe-paper i:first-child { width: 20px; height: 20px; margin: 0 0 12px; }
-.pipe-paper i:last-child { width: 55%; }
-
-.pipe-centre { position: absolute; top: 50%; left: 50%; width: clamp(5.25rem, 26%, 10.5rem); aspect-ratio: 1; transform: translate(-50%, -50%); }
-.pipe-mark, .pipe-person { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; transition: transform 700ms var(--ease-premium), opacity 400ms var(--ease-premium); }
-.pipe-mark img { width: 42%; height: auto; }
-.pipe-person { color: #fff; opacity: 0; transform: translateY(18%) scale(0.8); }
-[data-decides="true"] .pipe-mark { transform: translate(-46%, -38%) scale(0.72); }
-[data-decides="true"] .pipe-mark img { transform: translate(-18%, -14%) scale(0.9); }
-.pipe-mark img { transition: transform 700ms var(--ease-premium); }
-.pipe-note { position: absolute; right: 0; bottom: -1.75rem; font-size: 13px; line-height: 1; color: var(--grey-500); }
-[data-decides="true"] .pipe-person { opacity: 1; transform: none; }
-
-.pipe-who { display: inline-flex; align-items: center; border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 500; line-height: 1; background: var(--orange); color: var(--text-primary); }
-.pipe-who[data-who="You"] { background: var(--black); color: #fff; }
-
-[data-ripple] { opacity: 0; }
-
-/* Words that come up out of their line. */
-.lp-up { display: inline-block; overflow: clip; white-space: pre; padding-bottom: 0.14em; margin-bottom: -0.14em; }
-.lp-up > span { display: inline-block; transform: translateY(110%); transition: transform 200ms var(--ease-premium); }
-[data-on="true"] .lp-up > span { transform: none; transition: transform 640ms var(--ease-premium) calc(180ms + var(--i) * 60ms); }
 
 /* A row that opens: its plus turns into a minus. */
 .lp-open:hover > .lp-round { border-color: var(--text-primary); }
@@ -411,13 +368,6 @@
 .lp-foot-link { position: relative; display: inline-block; padding-block: 5px; font-size: 17px; color: var(--text-primary); }
 .lp-foot-link::after { content: ""; position: absolute; inset: auto 0 3px; height: 2px; background: var(--orange); transform: scaleX(0); transform-origin: right; transition: transform 300ms var(--ease-premium); }
 .lp-foot-link:is(:hover, :focus-visible)::after { transform: none; transform-origin: left; }
-
-.lp-camera { position: absolute; top: 0; left: 0; width: 27.5rem; transform-origin: 0 0; transition: transform 900ms var(--ease-premium); }
-.lp-report-part { transition: opacity 500ms var(--ease-premium); }
-.lp-report-part + .lp-report-part { border-top: 1px solid var(--line); }
-.lp-report-part[data-on="false"] { opacity: 0.35; }
-.lp-mark { background: linear-gradient(var(--orange), var(--orange)) 0 100% / 100% 2px no-repeat; transition: background-size 700ms var(--ease-premium) 500ms; }
-[data-on="false"] .lp-mark, [data-play="false"] .lp-mark { background-size: 0 2px; }
 
 .lp-tabs { position: relative; display: grid; width: 100%; max-width: 22rem; grid-template-columns: 1fr 1fr; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); padding: 4px; }
 .lp-tabs-thumb { position: absolute; inset: 4px 50% 4px 4px; border-radius: 999px; background: var(--text-primary); transition: transform 380ms var(--ease-premium); }

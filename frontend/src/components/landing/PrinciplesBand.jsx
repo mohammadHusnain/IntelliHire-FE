@@ -1,15 +1,33 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { DIMENSION_LABEL } from "@/lib/interview/evaluate";
-import ScrubLine from "./motion/ScrubLine";
+import useInView from "@/hooks/useInView";
+import Photo from "./Photo";
 import SectionPill from "./SectionPill";
 import { Dial } from "./panels/parts";
 import { at } from "./panels/at";
+import { OVERALL, ROUNDS } from "./panels/sampleHire";
 import { SAMPLE_REPORT } from "./sampleReport";
-import mountStage from "./principle/stage";
+import flyDrop from "./principle/flyDrop";
 import "./principle/principle.css";
 
-// The logo as lines, traced from logo-mark.png on its own 256 grid. Its dot is drawn apart, because it moves.
-const STEM = "M112.2 100.6L141 86Q143 85.2 148.2 85.2V182C148.2 195 133 209 105.6 212.4C114.5 207 120 197 120 186V110C120 104 118 101.4 112.2 100.6Z";
+/** The logo mark, traced from logo-mark.png on its own 256 grid, so it stays sharp at full height. */
+const Mark = () => (
+  <svg viewBox="103 40 50 175" aria-hidden="true" className="pr-mark">
+    <path d="M112.2 100.6L141 86Q143 85.2 148.2 85.2V182C148.2 195 133 209 105.6 212.4C114.5 207 120 197 120 186V110C120 104 118 101.4 112.2 100.6Z" fill="var(--black)" />
+    <circle cx="131.5" cy="61" r="18.5" fill="var(--orange)" />
+  </svg>
+);
+
+const [cv, screening, technical] = ROUNDS.map((round) => round.score);
+const WORK = [
+  ["Read the CV", `${cv}% match`],
+  ["Ran two interviews", `${screening} and ${technical}`],
+  ["Wrote the report", `${OVERALL} overall`],
+];
+const CHOICES = [
+  { label: "Invite", after: "You agreed. Now it is a decision." },
+  { label: "Not yet", after: "You overruled the AI. Your call stands." },
+];
 
 /** The interview slides out of office hours to the time that suits the candidate. */
 const OwnTime = () => (
@@ -45,103 +63,79 @@ const Reasons = () => (
   </div>
 );
 
-const CHOICES = [
-  { label: "Invite", after: "You agreed. Now it is a decision." },
-  { label: "Not yet", after: "You overruled the AI. Your call stands." },
-];
-
-const Decision = ({ choice, onChoose }) => (
-  <div className="grid gap-3">
-    <p role="status" className="text-[15px] leading-[1.3] text-ink">{choice?.after ?? "The AI says invite. It waits for you."}</p>
-    <div role="group" aria-label="Your decision" className="grid grid-cols-2 gap-2">
-      {CHOICES.map((one) => (
-        <button key={one.label} type="button" aria-pressed={choice === one} onClick={(e) => onChoose(one, e.currentTarget)} className="pr-choice">{one.label}</button>
-      ))}
-    </div>
-  </div>
-);
-
-const PRINCIPLES = [
+const OTHERS = [
   { Show: OwnTime, title: "Candidate respect", desc: "Interviews on their own time, with feedback instead of silence." },
   { Show: SameQuestions, title: "Consistent evaluation", desc: "Every candidate answers comparable questions, scored on the same criteria." },
   { Show: Reasons, title: "Explainable scores", desc: "Reports show why a candidate scored as they did, not just a number." },
-  { Show: Decision, title: "Human in control", desc: "AI recommends. Recruiters review, override and decide." },
 ];
 
-/** The principle, acted out: the logo works, then waits. The full stop of "People decide" is empty until somebody does. */
+function Other({ Show, title, desc }) {
+  const [ref, inView] = useInView({ threshold: 0.5 });
+  return (
+    <li ref={ref} data-play={inView} className="pr-other lp-stage">
+      <div className="pr-show" aria-hidden="true"><Show /></div>
+      <h3 className="pr-title">{title}</h3>
+      <p className="mt-1.5 text-[16px] leading-[1.5]">{desc}</p>
+    </li>
+  );
+}
+
+/** The principle as a sentence in two halves, the AI's and yours. Its full stop is an empty ring until somebody decides. */
 export default function PrinciplesBand() {
-  const root = useRef(null);
-  const stage = useRef(null);
+  const [halves, inView] = useInView({ threshold: 0.3 });
+  const stop = useRef(null);
+  const drop = useRef(null);
   const [choice, setChoice] = useState(null);
   const [decided, setDecided] = useState(false);
 
-  useEffect(() => {
-    const made = mountStage(root.current);
-    stage.current = made;
-    const tiles = [...root.current.querySelectorAll("[data-tile]")];
-    const watch = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver((seen) => {
-      seen.filter((s) => s.isIntersecting).forEach((s) => {
-        watch.unobserve(s.target);
-        made.seen(tiles.indexOf(s.target));
-      });
-    }, { threshold: 0.55 });
-    tiles.forEach((tile, n) => (watch ? watch.observe(tile) : made.seen(n)));
-    return () => {
-      watch?.disconnect();
-      made.destroy();
-    };
-  }, []);
-
   const choose = (one, button) => {
     setChoice(one);
-    stage.current.decide(button, () => setDecided(true));
+    flyDrop(drop.current, button, stop.current).then(() => setDecided(true));
   };
 
   return (
-    <section className="overflow-x-clip bg-[var(--panel)] py-20 sm:py-28">
+    <section className="bg-[var(--panel)] py-20 sm:py-28">
       <div className="lp-container">
-        <div ref={root} data-decided={decided} className="pr-stage">
-          <svg fill="none" aria-hidden="true" className="pr-under">
-            <circle data-ring stroke="var(--line-strong)" />
-            <circle data-ring stroke="var(--orange)" strokeWidth="1.5" />
-            <path data-draw="routes" stroke="var(--line-strong)" />
-            {[0, 1, 2].map((n) => <circle key={n} data-ripple stroke="var(--orange)" strokeWidth="1.5" opacity="0" />)}
-            <circle data-draw="point" r="6" fill="var(--orange)" />
-            <path data-draw="voice" stroke="var(--orange)" strokeWidth="2.5" strokeLinecap="round" />
-            <path data-draw="skin" fill="var(--surface)" stroke="var(--line-strong)" strokeWidth="2" paintOrder="stroke" />
-            <g data-draw="logo">
-              <path d={STEM} fill="var(--black)" />
-              <circle data-draw="eye" cx="131.5" cy="61" r="18.5" fill="var(--orange)" />
-            </g>
-            <path data-draw="dots" fill="var(--orange)" />
-          </svg>
-
-          <SectionPill className="pr-pill">Our principle</SectionPill>
-          <h2 className="contents">
-            <ScrubLine text="AI assists." className="lp-statement pr-one" />{" "}
-            <ScrubLine text="People decide" className="lp-statement pr-two">
-              <span aria-hidden="true" data-stop data-decided={decided} className="pr-stop" />
-            </ScrubLine>
-          </h2>
-          <div className="pr-text">
-            <p className="text-balance text-[18px] leading-[1.5]">IntelliHire is built to remove the repetitive work from hiring, never the judgement.</p>
-            <p className="mt-3 text-[13px] text-[var(--grey-500)]">Sample data</p>
+        <h2 className="sr-only">AI assists. People decide</h2>
+        <div ref={halves} data-play={inView} className="pr-halves lp-stage">
+          <div className="pr-half pr-ai">
+            <div className="flex flex-col items-start justify-between gap-8">
+              <SectionPill>Our principle</SectionPill>
+              <div className="pr-work">
+                <Mark />
+                <div className="min-w-0">
+                  <p role="status" className="pr-says">{choice?.after ?? "The AI says invite. It waits for you."}</p>
+                  <ul className="mt-5">
+                    {WORK.map(([done, result], n) => (
+                      <li key={done} className="pr-done"><span className="ws-in" style={at(200 + n * 420)}>{done}</span><b className="ws-in" style={at(400 + n * 420)}>{result}</b></li>
+                    ))}
+                  </ul>
+                  <p className="mt-3 text-[13px] leading-none">Sample data</p>
+                </div>
+              </div>
+            </div>
+            <p aria-hidden="true" className="pr-words">AI assists.</p>
+            <p className="max-w-[26rem] text-[17px] leading-[1.5]">IntelliHire is built to remove the repetitive work from hiring, never the judgement.</p>
           </div>
 
-          <div data-disc aria-hidden="true" className="pr-disc" />
-          <ul className="contents">
-            {PRINCIPLES.map(({ Show, title, desc }, n) => (
-              // `data-play` belongs to the stage from here on: it starts the picture when the card's turn has come.
-              <li key={title} data-tile data-play="false" className={`pr-tile pr-tile-${n + 1} lp-stage`} onPointerEnter={(e) => e.pointerType === "mouse" && stage.current.again(n)}>
-                <div className="pr-show"><Show choice={choice} onChoose={choose} /></div>
-                <h3 className="text-[22px] font-medium leading-[1.2] tracking-[-0.02em] text-ink">{title}</h3>
-                <p className="mt-1.5 text-[16px] leading-[1.45]">{desc}</p>
-                {n === 3 && <span aria-hidden="true" data-decided={Boolean(choice)} className="pr-wait ws-wait" />}
-              </li>
-            ))}
-          </ul>
-          <svg fill="none" aria-hidden="true" className="pr-over"><path data-draw="flight" fill="var(--orange)" /></svg>
+          <div className="pr-half pr-people">
+            <Photo name="team" alt="Two people of a hiring team in conversation at a table" sizes="(min-width: 64rem) 47rem, 100vw" className="pr-photo" />
+            <p aria-hidden="true" className="pr-words">People decide<span ref={stop} data-stop data-decided={decided} className="pr-stop" /></p>
+            <div className="pr-foot">
+              <div>
+                <h3 className="text-[17px] font-medium leading-[1.5] text-white">Human in control</h3>
+                <p className="text-[17px] leading-[1.5]">AI recommends. Recruiters review, override and decide.</p>
+              </div>
+              <div role="group" aria-label="Your decision" className="pr-choices">
+                {CHOICES.map((one) => (
+                  <button key={one.label} type="button" aria-pressed={choice === one} onClick={(e) => choose(one, e.currentTarget)} className="pr-choice">{one.label}</button>
+                ))}
+              </div>
+            </div>
+            <span ref={drop} aria-hidden="true" className="pr-drop" />
+          </div>
         </div>
+        <ul className="pr-others">{OTHERS.map((one) => <Other key={one.title} {...one} />)}</ul>
       </div>
     </section>
   );

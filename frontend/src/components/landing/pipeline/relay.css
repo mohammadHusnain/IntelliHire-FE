@@ -1,0 +1,93 @@
+/* "From job post to offer, in six steps." A line handed from lane to lane. Fetched together with the section. */
+.relay { --stop: 36px; --gap: 2.5rem; --beat: 720ms; display: grid; gap: var(--gap); margin-top: 2.5rem; }
+.relay-photo { overflow: hidden; border-radius: 16px; background: var(--panel); }
+.relay-photo img { width: 100%; height: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: 40% 18%; }
+
+/* One step: its stop on the line, and beside the line what happens there. `--t` is when the drop arrives. */
+.relay-step { --t: calc(var(--n) * var(--beat)); position: relative; display: grid; align-content: start; gap: 1rem; padding-left: calc(var(--stop) + 1rem); color: var(--grey-700); }
+.relay-stop { position: absolute; top: 0; left: 0; z-index: 1; display: grid; width: var(--stop); height: var(--stop); place-items: center; border-radius: 50%; background: var(--black); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1; color: #fff; }
+.relay-step[data-who="AI"] .relay-stop { background: var(--orange); color: var(--text-primary); }
+.relay-who { display: flex; height: var(--stop); align-items: center; font-size: 15px; font-weight: 500; color: var(--text-primary); }
+
+/* The way to the next stop. The drop pulls the line behind it and slips under the stop it reaches. */
+.relay-leg { position: absolute; top: var(--stop); left: calc(var(--stop) / 2 - 7px); width: 14px; height: calc(100% + var(--gap) - var(--stop) + 14px); overflow: hidden; }
+.relay-leg::before, .relay-leg i::before { content: ""; position: absolute; inset: 0 6px; background: var(--line-strong); }
+.relay-leg[data-way="up"] { display: none; }
+.relay-leg i { position: absolute; inset: 0; }
+.relay-leg i::before { background: var(--orange); }
+.relay-leg i::after { content: ""; position: absolute; bottom: 0; left: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--orange); }
+
+.relay-show { display: grid; min-height: 9.5rem; align-content: center; font-size: 14px; line-height: 1.4; color: var(--text-primary); }
+.relay-chip { border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); padding: 0.6em 0.9em; line-height: 1; white-space: nowrap; }
+.relay-chip-strong { border-color: var(--black); background: var(--black); color: #fff; }
+.relay-box { display: block; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); padding: 0.75rem 0.9rem; }
+.relay-box b { font-weight: 500; }
+.relay-row { display: grid; grid-template-columns: 1rem minmax(0, 1fr) auto; gap: 0.35rem 0.5rem; padding-block: 0.4rem; }
+.relay-line { grid-column: 1 / -1; height: 3px; border-radius: 9px; background: var(--line); }
+.relay-line i { display: block; height: 100%; border-radius: 9px; background: var(--black); transform-origin: 0 50%; }
+.relay-voice { display: grid; width: 88%; grid-template-columns: 5.25rem minmax(0, 1fr); align-items: center; gap: 0.5rem; border: 1px solid var(--line-strong); border-radius: 12px 12px 12px 3px; background: var(--surface); padding: 0.75rem 0.9rem; }
+.relay-voice-own { justify-self: end; border-color: var(--black); border-radius: 12px 12px 3px 12px; background: var(--black); color: #fff; }
+.relay-papers { position: relative; flex: none; width: 4.75rem; height: 6.25rem; }
+.relay-paper { position: absolute; inset: 0; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); padding: 10px 9px; rotate: calc((var(--turn, 0)) * 7deg); }
+.relay-paper:nth-child(1) { --turn: -1.2; }
+.relay-paper:nth-child(2) { --turn: 0.9; }
+.relay-paper i { display: block; width: 82%; height: 4px; margin-top: 7px; border-radius: 9px; background: var(--line-strong); }
+.relay-paper i:first-child { width: 18px; height: 18px; margin: 0 0 11px; }
+.relay-paper i:last-child { width: 55%; }
+
+.relay-ink { display: flex; min-height: 17rem; flex-direction: column; border-radius: 16px; background: var(--black); padding: 1.5rem; }
+.relay-ink :focus-visible { outline-color: #fff; }
+.relay-start { background: #fff; color: var(--text-primary); }
+.relay-start:hover { background: var(--orange-light); }
+.relay-again { display: inline-flex; min-height: 44px; align-items: center; gap: 0.5rem; border: 1px solid var(--line-strong); border-radius: 999px; padding-inline: 1.1rem; font-size: 15px; font-weight: 500; color: var(--text-primary); transition: background-color 160ms var(--ease-premium); }
+@media (hover: hover) { .relay-again:hover { background: var(--panel); } }
+
+/* The run. Everything is where it belongs once it is over, so a reader who never sees it misses nothing. */
+.relay .relay-step [class*="ws-"] { animation-delay: calc(var(--t) + var(--at, 0ms)); }
+.relay[data-play="true"] .relay-stop { animation: relay-reach 420ms var(--ease-premium) var(--t) backwards; }
+.relay[data-play="true"] .relay-leg i { animation: relay-run var(--beat) cubic-bezier(0.45, 0.05, 0.35, 1) var(--t) backwards; }
+.relay[data-play="false"] .relay-leg i { transform: translate(var(--fx, 0), var(--fy, -100%)); }
+.relay[data-play="false"] .relay-stop { transform: scale(0.5); opacity: 0.35; }
+@keyframes relay-run { from { transform: translate(var(--fx, 0), var(--fy, -100%)); } }
+@keyframes relay-reach { from { transform: scale(0.5); opacity: 0.35; } 45% { transform: scale(1.14); opacity: 1; } }
+
+@media (min-width: 48rem) {
+  .relay-photo img { aspect-ratio: 2 / 1; }
+  .relay-ink { min-height: 13rem; padding: 2rem; }
+  .relay-step { grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 20rem); column-gap: 3rem; }
+  .relay-text { grid-area: 2 / 1; }
+  .relay-show { grid-area: 1 / 2 / 3; }
+}
+
+@media (min-width: 75rem) {
+  .relay {
+    --gap: 3.5rem;
+    grid-template-areas: "one two photo six" "ink three four five";
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 1.75rem;
+    margin-top: 4rem;
+  }
+  .relay-photo { grid-area: photo; position: relative; }
+  .relay-photo img { position: absolute; inset: 0; aspect-ratio: auto; object-position: 38% 50%; }
+  .relay-ink { grid-area: ink; padding: 1.5rem; }
+  .relay-1 { grid-area: one; } .relay-2 { grid-area: two; } .relay-3 { grid-area: three; }
+  .relay-4 { grid-area: four; } .relay-5 { grid-area: five; } .relay-6 { grid-area: six; }
+  .relay-step { grid-template: none; column-gap: normal; gap: 1.25rem; padding-left: calc(var(--stop) + 0.75rem); }
+  .relay-text, .relay-show { grid-area: auto; }
+  .relay-show { min-height: 10.5rem; }
+
+  /* Along a lane the leg lies down. */
+  .relay-leg[data-way="along"] { --fx: -100%; --fy: 0; top: calc(var(--stop) / 2 - 7px); left: var(--stop); width: calc(100% + 1.75rem - var(--stop) + 14px); height: 14px; }
+  .relay-leg[data-way="along"]::before, .relay-leg[data-way="along"] i::before { inset: 6px 0; }
+  .relay-leg[data-way="along"] i::after { bottom: 0; right: 0; left: auto; }
+  .relay-step:has([data-way="along"]) .relay-who { position: relative; z-index: 1; justify-self: start; background: var(--paper); margin-left: -0.75rem; padding-inline: 0.75rem; }
+  /* From the AI back up to you: drawn by the step above, run before that step is reached. */
+  .relay-leg[data-way="list"] { display: none; }
+  .relay-leg[data-way="up"] { --t: calc((var(--n) - 1) * var(--beat)); --fy: 100%; top: calc(var(--stop) - 14px); display: block; }
+  .relay-leg[data-way="up"] i::after { top: 0; bottom: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .relay .relay-stop, .relay .relay-leg i { animation: none !important; transform: none !important; opacity: 1 !important; }
+  .relay-again { display: none; }
+}

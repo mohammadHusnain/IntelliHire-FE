@@ -1,35 +1,50 @@
-/* "AI assists. People decide." – the logo between what it is given and what it gives back. Fetched together with the section. */
-.pr-stage { position: relative; display: grid; gap: 1.25rem; }
-.pr-under, .pr-over { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.pr-over { z-index: 2; }
-.pr-pill { justify-self: start; }
-.pr-one, .pr-two, .pr-text, .pr-tile { position: relative; z-index: 1; }
-/* Below the desktop everything stands in one column, and the sentence ends after the card that ends it. */
-.pr-disc { order: 1; }
-.pr-tile { order: 2; }
-.pr-two { order: 3; margin-top: 1.5rem; white-space: nowrap; }
-.pr-text { order: 4; max-width: 24rem; }
-.pr-disc { width: 10.5rem; aspect-ratio: 1; margin: 5.75rem auto 6.25rem; }
+/* "AI assists. People decide." The sentence runs across two tiles on one baseline. Fetched together with the section. */
+.pr-halves { display: grid; gap: 1rem; }
+.pr-half { position: relative; display: grid; grid-template: 1fr auto auto / minmax(0, 1fr); row-gap: 1.25rem; min-width: 0; overflow: hidden; border-radius: 16px; padding: 1.5rem; }
+.pr-ai { background: var(--orange-light); color: var(--text-primary); }
+.pr-people { min-height: 36rem; isolation: isolate; background: var(--black); color: rgb(255 255 255 / 0.86); }
+.pr-people :focus-visible { outline-color: #fff; }
+.pr-people > .pr-words { grid-row: 2; color: #fff; }
+.pr-photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 84% 55%; }
+/* A dark foot under the words. The faces above it stay as they were taken. */
+.pr-people::before { content: ""; position: absolute; inset: 40% 0 0; z-index: -1; background: linear-gradient(to top, rgb(var(--ink-rgb) / 0.9) 0, rgb(var(--ink-rgb) / 0.78) 44%, rgb(var(--ink-rgb) / 0.42) 66%, rgb(var(--ink-rgb) / 0.12) 86%, transparent); }
 
+.pr-words { white-space: nowrap; font-size: clamp(2.5rem, 13.2vw, 7rem); font-weight: 500; line-height: 0.95; letter-spacing: -0.045em; color: var(--text-primary); }
 /* The full stop: a ring until somebody decides. */
-.pr-stop { position: relative; display: inline-block; width: max(0.16em, 12px); height: max(0.16em, 12px); margin-left: 0.05em; border-radius: 50%; box-shadow: inset 0 0 0 max(2.5px, 0.022em) var(--orange); }
-.pr-stop::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--orange); transform: scale(0); transition: transform 420ms var(--ease-premium); }
-.pr-stop[data-decided="true"]::after { transform: scale(1); }
+.pr-stop { position: relative; display: inline-block; width: 0.17em; height: 0.17em; margin-left: 0.06em; border-radius: 50%; box-shadow: inset 0 0 0 max(2.5px, 0.026em) var(--orange); }
+.pr-stop::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--orange); transform: scale(0); transition: transform 320ms var(--ease-premium); }
+.pr-stop[data-decided="true"]::after { transform: none; }
+.pr-drop { position: absolute; top: 0; left: 0; width: 16px; height: 16px; border-radius: 50%; background: var(--orange); opacity: 0; pointer-events: none; }
 
-/* The decision completes the sentence, wherever the reader has scrolled to. */
-.pr-stage[data-decided="true"] .pr-two > span:not(.pr-stop) { opacity: 1 !important; transition: opacity 400ms var(--ease-premium); }
+/* The logo stands at full height, says one thing and shows the work behind it. */
+.pr-work { display: grid; width: 100%; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: clamp(1.25rem, 5vw, 2.5rem); }
+.pr-mark { width: auto; height: clamp(13rem, 21vw, 17.5rem); }
+.pr-says { position: relative; border-radius: 12px; background: var(--black); padding: 0.9rem 1.1rem; font-size: 17px; line-height: 1.4; color: #fff; }
+.pr-says::before { content: ""; position: absolute; top: 1.1rem; right: 100%; border: 8px solid transparent; border-right-color: var(--black); }
+.pr-done { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; border-bottom: 1px solid rgb(var(--ink-rgb) / 0.16); padding-block: 0.6rem; font-size: 16px; line-height: 1.4; }
+.pr-done b { font-weight: 500; font-variant-numeric: tabular-nums; }
 
-.pr-tile { display: flex; flex-direction: column; justify-content: center; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--surface); padding: 1.375rem 1.5rem; }
-.pr-show { display: grid; align-items: center; min-height: 5.75rem; margin-bottom: 1.125rem; }
+.pr-foot { display: grid; grid-row: 3; gap: 1.25rem; }
+.pr-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.pr-choice { min-height: 3rem; border-radius: 999px; background: #fff; padding-inline: 1.5rem; font-size: 16px; font-weight: 500; white-space: nowrap; color: var(--text-primary); transition: background-color 160ms var(--ease-premium), scale 160ms var(--ease-premium); }
+.pr-choice:active { scale: 0.97; }
+.pr-choice[aria-pressed="true"] { background: var(--orange); }
+@media (hover: hover) { .pr-choice:not([aria-pressed="true"]):hover { background: var(--orange-light); } }
+
+/* The other three principles: open columns under one line, no boxes. */
+.pr-others { display: grid; gap: 2.5rem; margin-top: 3rem; }
+.pr-other { border-top: 1px solid var(--line-strong); padding-top: 1.75rem; }
+.pr-show { display: grid; align-items: center; min-height: 6.5rem; margin-bottom: 1.5rem; }
+.pr-title { font-size: 22px; font-weight: 500; line-height: 1.2; letter-spacing: -0.02em; color: var(--text-primary); }
 
 /* Own time: a day of 24 hours. */
 .pr-day { container-type: inline-size; position: relative; height: 5.5rem; border-bottom: 1px solid var(--line-strong); font-size: 13px; line-height: 1; }
 .pr-day::after { content: ""; position: absolute; inset: auto 0 0; height: 8px; background: repeating-linear-gradient(90deg, var(--line-strong) 0 1px, transparent 1px calc((100% - 1px) / 24)); }
-.pr-day-office { position: absolute; bottom: 0; left: 37.5%; width: 33.33%; height: 2.5rem; padding: 0.6rem 0 0; border-radius: 8px 8px 0 0; background: var(--panel); text-align: center; color: var(--grey-500); }
+.pr-day-office { position: absolute; bottom: 0; left: 37.5%; width: 33.33%; height: 2.5rem; padding: 0.6rem 0 0; border-radius: 8px 8px 0 0; background: var(--line); text-align: center; color: var(--grey-500); }
 .pr-day-now { position: absolute; bottom: -5.5px; left: calc(90.3% - 5px); width: 11px; height: 11px; border-radius: 50%; background: var(--orange); z-index: 1; }
 .pr-day-now::before { content: ""; position: absolute; bottom: 100%; left: 5px; width: 1px; height: 2.9rem; background: var(--orange); }
 .pr-day-now b { position: absolute; right: -1.25rem; bottom: calc(100% + 2.9rem); white-space: nowrap; border-radius: 999px; background: var(--black); padding: 7px 12px; font-weight: 500; color: #fff; }
-.pr-tile .pr-day-now { animation-duration: 1200ms; }
+.lp-stage .pr-day-now { animation-duration: 1200ms; }
 
 /* Same questions: a column is one question, a row is one candidate. */
 .pr-asks { display: flex; align-items: stretch; justify-content: space-between; font-size: 14px; line-height: 1; color: var(--text-primary); }
@@ -42,52 +57,36 @@
 .pr-ask:last-child i { background: var(--orange); }
 
 .pr-reason { display: grid; grid-template-columns: 8.25rem minmax(0, 1fr); align-items: center; gap: 0.75rem; }
-.pr-reason-line { height: 5px; border-radius: 9px; background: var(--panel); }
+.pr-reason-line { height: 5px; border-radius: 9px; background: var(--line-strong); }
 .pr-reason-line i { display: block; height: 100%; border-radius: 9px; background: var(--black); transform-origin: 0 50%; }
 @media (max-width: 23.5rem) { .pr-reason { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
 
-.pr-choice { min-height: 2.75rem; border: 1px solid var(--black); border-radius: 999px; background: var(--surface); font-size: 16px; font-weight: 500; color: var(--text-primary); transition: background-color 160ms var(--ease-premium), color 160ms var(--ease-premium), scale 160ms var(--ease-premium); }
-.pr-choice:active { scale: 0.97; }
-.pr-choice[aria-pressed="true"] { background: var(--black); color: #fff; }
-@media (hover: hover) { .pr-choice:not([aria-pressed="true"]):hover { background: var(--orange-light); } }
-
-/* The drop that has arrived at the last card and waits there. */
-.pr-wait { position: absolute; top: -8px; left: calc(50% - 8px); width: 15px; height: 15px; border-radius: 50%; background: var(--orange); transition: opacity 160ms var(--ease-premium); }
-.pr-wait[data-decided="true"] { opacity: 0; }
-
-.lp-stage .ws-ask { animation: ws-ask 360ms var(--ease-premium) var(--at, 0ms) both; }
-.lp-stage .ws-ring { animation: ws-ring 300ms var(--ease-premium) var(--at, 0ms) both; }
-.lp-stage .ws-wait { animation: ws-ask 260ms var(--ease-premium) both, ws-beat 1500ms ease-in-out 500ms 8; }
+.lp-stage .ws-ask { animation: ws-ask 360ms var(--ease-premium) var(--at, 0ms) backwards; }
+.lp-stage .ws-ring { animation: ws-ring 300ms var(--ease-premium) var(--at, 0ms) backwards; }
+.lp-stage[data-play="false"] .ws-ask { transform: scale(0); }
+.lp-stage[data-play="false"] .ws-ring { opacity: 0.25; }
 @keyframes ws-ask { from { transform: scale(0); } }
 @keyframes ws-ring { from { opacity: 0.25; } }
-@keyframes ws-beat { 50% { transform: scale(1.45); } }
 
-@media (min-width: 48rem) {
-  .pr-stage { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pr-pill, .pr-one, .pr-disc, .pr-two { grid-column: 1 / -1; }
-  .pr-disc { width: 13rem; margin-block: 7.5rem 8rem; }
-  .pr-two { justify-self: end; }
-  .pr-text { grid-column: 1 / -1; }
+@media (min-width: 40rem) {
+  .pr-half { padding: 2rem; }
+  .pr-foot { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 2rem; }
 }
-
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .pr-others { gap: 2rem; }
+  .pr-other { display: grid; grid-template: auto 1fr / minmax(0, 5fr) minmax(0, 6fr); column-gap: 3rem; }
+  .pr-show { grid-row: span 2; margin-bottom: 0; }
+}
 @media (min-width: 64rem) {
-  .pr-stage {
-    grid-template: "pill pill ." auto "one one ." auto "a disc c" 1fr "b disc d" 1fr "text two two" auto / minmax(0, 1fr) clamp(16rem, 27vw, 24rem) minmax(0, 1fr);
-    gap: 1.5rem clamp(1.5rem, 3.3vw, 3rem);
-  }
-  .pr-pill, .pr-one, .pr-disc, .pr-two, .pr-text { grid-column: auto; }
-  .pr-pill { grid-area: pill; }
-  .pr-one { grid-area: one; margin-bottom: 0.5rem; }
-  .pr-disc { grid-area: disc; place-self: center; width: clamp(10rem, 17vw, 15.5rem); margin: 0; }
-  .pr-tile-1 { grid-area: a; }
-  .pr-tile-2 { grid-area: b; }
-  .pr-tile-3 { grid-area: c; }
-  .pr-tile-4 { grid-area: d; }
-  .pr-text { grid-area: text; align-self: end; }
-  .pr-two { grid-area: two; margin-top: 0.75rem; }
-  .pr-wait { top: calc(50% - 8px); left: -8px; }
+  .pr-halves { grid-template: minmax(25rem, 1fr) auto auto / minmax(0, 5fr) minmax(0, 7fr); gap: 0 1rem; }
+  /* Both tiles share their rows, so the two halves of the sentence stand on one line. */
+  .pr-half { grid-row: span 3; grid-template-rows: subgrid; }
+  .pr-people { min-height: 0; }
+  .pr-photo { object-position: 60% 55%; }
+  .pr-others { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.75rem, 3vw, 3rem); margin-top: 4rem; }
+  .pr-words { font-size: clamp(4rem, 6.5vw, 6.15rem); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pr-stop::after, .pr-choice, .pr-wait { transition: none; }
+  .pr-stop::after, .pr-choice { transition: none; }
 }

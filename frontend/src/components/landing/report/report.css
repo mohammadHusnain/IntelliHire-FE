@@ -1,0 +1,52 @@
+/* "Know exactly where you stand." The report as a place on a scale. Fetched together with the section. */
+.rp-tile { --on-dark: rgb(255 255 255 / 0.72); --tick: rgb(255 255 255 / 0.28); display: grid; gap: 1.75rem; margin-top: 2.5rem; overflow: hidden; border-radius: 16px; background: var(--black); padding: 1.25rem; color: var(--on-dark); }
+.rp-tile :focus-visible { outline-color: #fff; }
+.rp-photo { order: -1; width: 100%; aspect-ratio: 16 / 10; border-radius: 8px; object-fit: cover; object-position: 70% 40%; }
+.rp-score { display: flex; min-width: 0; flex-direction: column; gap: 1.5rem; }
+.rp-reading { display: grid; gap: 1rem; }
+.rp-number { font-size: clamp(8rem, 38vw, 13rem); font-weight: 500; line-height: 0.76; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; color: #fff; }
+.rp-scores { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.rp-pick { min-height: 44px; border: 1px solid var(--tick); border-radius: 999px; padding-inline: 0.9rem; font-size: 15px; font-weight: 500; color: #fff; transition: background-color 160ms var(--ease-premium), color 160ms var(--ease-premium); }
+.rp-pick[aria-pressed="true"] { border-color: #fff; background: #fff; color: var(--text-primary); }
+@media (hover: hover) { .rp-pick:not([aria-pressed="true"]):hover { background: rgb(255 255 255 / 0.14); } }
+
+/* A hundred ticks, one marker. Its box is as wide as the ruler, so moving it by 77% puts it on 77. */
+.rp-ticks { position: relative; height: 5.5rem; }
+.rp-ticks svg { position: absolute; inset: auto 0 0; width: 100%; height: 2.25rem; overflow: visible; color: var(--tick); }
+.rp-tick-fine { display: none; }
+.rp-other { display: none; position: absolute; bottom: 2.75rem; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; border: 1.5px solid var(--on-dark); }
+.rp-marker { position: absolute; inset: 0; transform: translateX(var(--to)); transition: transform 700ms var(--ease-premium); pointer-events: none; }
+.rp-marker i { position: absolute; inset: 0 auto 0 -1.5px; width: 3px; border-radius: 9px; background: var(--orange); }
+.rp-marker i::before { content: ""; position: absolute; top: 0; left: 50%; width: 21px; height: 21px; border-radius: 50%; background: var(--orange); transform: translateX(-50%); }
+.rp-tile[data-play="false"] .rp-marker { transform: none; }
+.rp-levels { display: flex; border-top: 1px solid var(--tick); font-size: 14px; line-height: 1.2; }
+.rp-levels li { position: relative; display: grid; flex-basis: 0; min-width: 0; gap: 4px; padding-top: 0.75rem; }
+.rp-levels li::before { content: ""; position: absolute; top: -2px; left: 0; width: 100%; height: 3px; background: #fff; transform: scaleX(0); transform-origin: 0 50%; transition: transform 500ms var(--ease-premium); }
+.rp-levels li[data-on="true"]::before { transform: none; }
+.rp-levels b { display: none; font-weight: 500; }
+.rp-levels li[data-on="true"] { color: #fff; }
+
+/* The findings, line by line, like the document they are taken from. */
+.rp-finding { display: grid; gap: 1.5rem; border-bottom: 1px solid var(--line-strong); padding-block: 2.25rem; font-size: 16px; line-height: 1.5; }
+.rp-finding:last-child { border-bottom: 0; padding-bottom: 0; }
+.rp-parts { display: grid; gap: 1.25rem; }
+
+@media (min-width: 40rem) {
+  .rp-tile { padding: 2rem; }
+  .rp-photo { aspect-ratio: 2 / 1; object-position: 70% 30%; }
+  .rp-reading { grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 2rem; }
+  .rp-tick-fine { display: inline; }
+  .rp-other { display: block; }
+  .rp-levels b { display: block; }
+  .rp-parts { grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 2rem; }
+}
+@media (min-width: 64rem) {
+  .rp-tile { grid-template-columns: minmax(0, 1fr) minmax(0, 37%); gap: 2.5rem; margin-top: 4rem; }
+  .rp-photo { order: 0; height: 100%; aspect-ratio: auto; min-height: 0; }
+  .rp-score { justify-content: space-between; gap: 2.75rem; }
+  .rp-ruler { grid-column: 1 / -1; }
+  .rp-finding { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 3.5rem; padding-block: 2.75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-marker, .rp-levels li::before, .rp-pick { transition: none; }
+}

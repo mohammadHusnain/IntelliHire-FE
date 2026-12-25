@@ -9,5 +9,3 @@ export function lockScroll() {
     root.style.scrollbarGutter = scrollbarGutter;
   };
 }
-
-export const isScrollLocked = () => document.documentElement.style.overflow === "hidden";

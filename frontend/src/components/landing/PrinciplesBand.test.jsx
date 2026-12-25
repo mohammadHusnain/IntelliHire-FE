@@ -10,7 +10,7 @@ describe("PrinciplesBand", () => {
   it("says the principle in one heading and the four parts of it", () => {
     show();
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("AI assists. People decide");
-    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Candidate respect", "Consistent evaluation", "Explainable scores", "Human in control"]);
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Human in control", "Candidate respect", "Consistent evaluation", "Explainable scores"]);
   });
 
   it("leaves the full stop open until somebody decides, and lets them overrule the AI", async () => {

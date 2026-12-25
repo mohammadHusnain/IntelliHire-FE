@@ -1,81 +1,60 @@
 import { useState } from "react";
-import PauseButton from "./PauseButton";
+import { RotateCcw } from "lucide-react";
+import logo from "@/assets/logo/logo-light.png";
+import useInView from "@/hooks/useInView";
+import Photo from "./Photo";
 import PillButton from "./PillButton";
-import PinnedSteps, { StepBar } from "./PinnedSteps";
 import SplitHeading from "./motion/SplitHeading";
-import Diagram from "./pipeline/Diagram";
 import { STEPS } from "./pipeline/steps";
 import SectionPill from "./SectionPill";
-import useInView from "@/hooks/useInView";
+import "./pipeline/relay.css";
 
-const LINES = ["From job post to offer,", "in six steps"];
-const TITLES = STEPS.map((s) => s.title);
+// How the line leaves each step on the map: along the lane, or over to the other one. The way back up is drawn by the step it reaches.
+// In a list every leg simply goes down to the next step.
+const WAY = ["along", "down", "along", "along", "list", "up"];
 
-const Who = ({ who, className = "" }) => (
-  <span className={`pipe-who ${className}`} data-who={who}>
-    <span className="sr-only">Done by </span>{who}
-  </span>
-);
-const Start = ({ className }) => <PillButton to="/register?role=company" arrow className={className}>Set up your first role</PillButton>;
-
-/** The title's words come up out of their line once `on`. */
-const Rising = ({ children }) => children.split(" ").map((word, n) => (
-  <span key={n} className="lp-up"><span style={{ "--i": n }}>{`${word} `}</span></span>
-));
-
-function Step({ index }) {
-  const [ref, inView] = useInView({ threshold: 0.35 });
-  const [box, near] = useInView({ threshold: 0.2, once: false });
-  const { who, title, desc } = STEPS[index];
-  return (
-    <li ref={ref} className="grid items-center gap-6 border-t border-[var(--line-strong)] pt-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-10">
-      <div>
-        <p className="flex items-center gap-3 text-[15px] tabular-nums text-ink">{String(index + 1).padStart(2, "0")}<Who who={who} /></p>
-        <h3 className="mt-4 text-[28px] font-medium leading-[1.1] tracking-[-0.03em] text-ink">{title}</h3>
-        <p className="mt-2 text-[17px] leading-[1.5]">{desc}</p>
-      </div>
-      <div ref={box} className="lp-stage" data-play={inView}><Diagram steps={[STEPS[index]]} shown={inView} playing={near} /></div>
-    </li>
-  );
-}
-
-const Plain = () => (
-  <div className="lp-container">
-    <SectionPill className="mb-6">How it works</SectionPill>
-    <SplitHeading className="lp-h2" lines={LINES} dot />
-    <ol className="mt-12 grid gap-12">{STEPS.map((s, n) => <Step key={s.title} index={n} />)}</ol>
-    <Start className="mt-12" />
-  </div>
-);
-
-function Held({ step, goTo }) {
-  const [box, near] = useInView({ threshold: 0.2, once: false });
-  const [paused, setPaused] = useState(false);
-  return (
-    <div ref={box} className="lp-container grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)_auto] items-center gap-10 xl:gap-14">
-      <div className="flex h-[min(38rem,calc(100svh-7rem))] flex-col items-start">
-        <SectionPill className="mb-6">How it works</SectionPill>
-        <SplitHeading className="lp-h2 lp-h2-side" lines={["From job post", "to offer, in", "six steps"]} dot />
-        <ol className="mt-auto grid w-full">
-          {STEPS.map(({ who, title, desc }, n) => (
-            <li key={title} data-on={n === step} className="lp-swap">
-              <Who who={who} />
-              <h3 className="mt-4 text-[32px] font-medium leading-[1.1] tracking-[-0.03em] text-ink"><Rising>{title}</Rising></h3>
-              <p className="mt-3 max-w-[27rem] text-[18px] leading-[1.5]">{desc}</p>
-            </li>
-          ))}
-        </ol>
-        <Start className="mt-8" />
-      </div>
-      <Diagram steps={STEPS} step={step} shown={near} playing={near && !paused} />
-      <div className="flex flex-col items-end gap-6">
-        <StepBar steps={TITLES} step={step} onStep={goTo} label="Steps" vertical />
-        <PauseButton paused={paused} onToggle={() => setPaused((v) => !v)} what="the drops" />
-      </div>
-    </div>
-  );
-}
-
+/** The hiring process as a relay between two lanes, you above and the AI below. A drop runs the line once when it is seen. */
 export default function PipelineSection() {
-  return <PinnedSteps id="how-it-works" count={STEPS.length} screens={0.6} Held={Held} Plain={Plain} />;
+  const [map, inView] = useInView({ threshold: 0.2 });
+  const [run, setRun] = useState(0);
+
+  return (
+    <section id="how-it-works" className="py-20 sm:py-28">
+      <div className="lp-container">
+        <SectionPill className="mb-6">How it works</SectionPill>
+        <div className="flex flex-col items-start gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <SplitHeading className="lp-h2" lines={["From job post to offer,", "in six steps"]} dot />
+          <button type="button" onClick={() => setRun((n) => n + 1)} className="relay-again">
+            <RotateCcw size={16} strokeWidth={1.75} aria-hidden />Run it again
+          </button>
+        </div>
+
+        <div ref={map} data-play={inView} className="relay lp-stage">
+          <figure className="relay-photo">
+            <Photo name="candidate" alt="A candidate with headphones, working on a laptop by a window" sizes="(min-width: 75rem) 20rem, 100vw" />
+          </figure>
+          <ol key={run} className="contents">
+            {STEPS.map(({ who, title, desc, Show }, n) => (
+              <li key={title} data-who={who} className={`relay-step relay-${n + 1}`} style={{ "--n": n }}>
+                <span aria-hidden="true" data-way={WAY[n]} className="relay-leg"><i /></span>
+                <span aria-hidden="true" className="relay-stop">{n + 1}</span>
+                <p className="relay-who"><span className="sr-only">Done by </span>{who}</p>
+                <div className="relay-show" aria-hidden="true"><Show /></div>
+                <div className="relay-text">
+                  <h3 className="text-[24px] font-medium leading-[1.15] tracking-[-0.02em] text-ink">{title}</h3>
+                  <p className="mt-2 text-[16px] leading-[1.5]">{desc}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <div className="relay-ink">
+            <img src={logo} alt="IntelliHire" width={900} height={268} loading="lazy" className="h-9 w-auto self-start" />
+            <p className="mt-auto text-balance text-[24px] font-medium leading-[1.2] tracking-[-0.02em] text-white">The AI runs three of the six. The last word is yours.</p>
+            <PillButton to="/register?role=company" arrow className="relay-start mt-6 self-start">Set up your first role</PillButton>
+          </div>
+        </div>
+        <p className="mt-6 text-[13px] leading-none text-[var(--grey-500)]">Sample data</p>
+      </div>
+    </section>
+  );
 }

@@ -1,25 +1,23 @@
-import { expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import PipelineSection from "./PipelineSection";
-import { StepBar } from "./PinnedSteps";
 
-it("tells all six steps, and who does each, where a section cannot be held still", () => {
-  render(<MemoryRouter><PipelineSection /></MemoryRouter>);
+const mount = () => render(<MemoryRouter><PipelineSection /></MemoryRouter>);
+
+it("tells all six steps in order, and who does each", () => {
+  mount();
   const steps = screen.getAllByRole("heading", { level: 3 });
-  expect(steps).toHaveLength(6);
+  expect(steps.map((h) => h.textContent)).toEqual(["Create the role", "Share the application link", "AI analyses every CV", "AI screening interview", "AI technical interview", "Your team decides"]);
   expect(steps.map((h) => h.closest("li").textContent.match(/Done by (You|AI)/)[1])).toEqual(["You", "You", "AI", "AI", "AI", "You"]);
 });
 
-it("reaches every step from the keyboard", async () => {
-  const go = vi.fn();
-  render(<StepBar steps={["Create", "Share", "Decide"]} step={1} onStep={go} label="Steps" />);
-  expect(screen.getByRole("button", { name: "Step 2: Share" })).toHaveAttribute("aria-current", "step");
-  const user = userEvent.setup();
-  await user.tab();
-  await user.tab();
-  await user.tab();
-  await user.keyboard("{Enter}");
-  expect(go).toHaveBeenCalledWith(2);
+it("starts the run from the beginning when asked, and keeps the photograph", async () => {
+  mount();
+  const [list, photo] = [screen.getByRole("list"), screen.getByRole("img", { name: /headphones/ })];
+  await userEvent.setup().click(screen.getByRole("button", { name: "Run it again" }));
+  expect(screen.getByRole("list")).not.toBe(list);
+  expect(screen.getByRole("img", { name: /headphones/ })).toBe(photo);
+  expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(6);
 });

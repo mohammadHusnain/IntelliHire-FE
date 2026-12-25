@@ -15,6 +15,19 @@ describe("SectionSlot", () => {
     expect(document.querySelector("[data-section-loading]")).toBeNull();
   });
 
+  it("lets the browser skip a section out of sight once it is measured, but not one that paints outside its box", async () => {
+    const load = (id) => () => Promise.resolve({ default: () => <section id={id}>{id}</section> });
+    const [plain, dome] = [load("plain"), load("dome")];
+    render(
+      <>
+        <SectionSlot heights={HEIGHTS} load={plain} />
+        <SectionSlot heights={HEIGHTS} load={dome} spills />
+      </>,
+    );
+    await vi.waitFor(() => expect(screen.getByText("plain").parentElement).toHaveAttribute("data-measured", "true"));
+    expect((await screen.findByText("dome")).parentElement).toHaveAttribute("data-measured", "false");
+  });
+
   it.each([
     ["cannot load", () => Promise.reject(new Error("offline"))],
     ["breaks", () => Promise.resolve({ default: () => { throw new Error("broken"); } })],

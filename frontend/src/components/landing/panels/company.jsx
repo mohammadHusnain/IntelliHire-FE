@@ -37,8 +37,8 @@ export const LiveInterview = () => (
       <p className="text-[14px] text-[var(--grey-500)]">Interviewer</p>
       <p className="mt-1 text-[20px] font-medium leading-[1.3] tracking-[-0.01em] text-ink sm:text-[24px]">A page loads slowly for some users. How would you find out why?</p>
       <div className="mt-6 flex items-center gap-4 border-t border-[var(--line)] pt-6 text-ink">
-        <Wave />
-        <span className="text-[14px] text-[var(--grey-500)]">Candidate speaking</span>
+        <Wave className="min-w-0 overflow-hidden [&>*]:shrink-0" />
+        <span className="shrink-0 text-[14px] text-[var(--grey-500)]">Candidate speaking</span>
       </div>
       <p className="mt-5 text-[16px] leading-[1.5] text-ink">
         <Spoken delay={500}>I would start with who is affected. If it is one region or one device, that already tells me where to look. Then I record a trace and check what blocks the first paint.</Spoken>
