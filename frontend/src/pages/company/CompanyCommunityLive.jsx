@@ -3,7 +3,7 @@
 // user; everything that changes anything is admin and HR manager, matching the server.
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Archive, ArrowLeft, Check, Mail, Plus, RefreshCw, Search, Send, Trash2, Users, X } from "lucide-react";
+import { Archive, ArrowLeft, Check, Mail, MessageSquare, Plus, RefreshCw, Search, Send, Trash2, Users, X } from "lucide-react";
 import { ActionDialog, Drawer, SearchField, Tabs } from "@/components/admin/primitives";
 import { Avatar } from "@/components/app/HeaderMenus";
 import { Badge, Card, CardHeader, EmptyState, PageHeader, Segmented, StatTile } from "@/components/app/primitives";
@@ -315,6 +315,7 @@ function CommunityWorkspace({ community: row, manage, onBack, onChanged: onListC
         actions={
           <>
             <button type="button" onClick={onBack} className="btn-secondary"><ArrowLeft size={16} /> All communities</button>
+            {community.status !== "removed" && <Link to={`/company/community/${community.id}/hub`} className="btn-primary"><MessageSquare size={15} /> Open community hub</Link>}
             {manage && community.status === "active" && <button type="button" onClick={() => setEditing(true)} className="btn-secondary">Edit</button>}
             {manage && community.status === "active" && <button type="button" onClick={() => setDialog("archive")} className="btn-secondary"><Archive size={15} /> Archive</button>}
             {manage && <button type="button" onClick={() => setDialog("remove")} aria-label="Remove community" className="icon-btn flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--line)] text-red-600 hover:bg-red-50"><Trash2 size={16} /></button>}

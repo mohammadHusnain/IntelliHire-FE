@@ -30,6 +30,16 @@ export const ROUTES = {
     REPORT: "/candidate/report/:id",
     APPLICATIONS: "/candidate/applications",
     APPLICATION: "/candidate/applications/:id",
+    ASSESSMENTS: "/candidate/assessments",
+    ASSESSMENT_NEW: "/candidate/assessments/new",
+    ASSESSMENT: "/candidate/assessments/:id",
+    ASSESSMENT_TAKE: "/candidate/assessment-attempts/:id/take",
+    ASSESSMENT_REPORT: "/candidate/assessment-attempts/:id/report",
+    CODING: "/candidate/coding",
+    CODING_NEW: "/candidate/coding/new",
+    CODING_CHALLENGE: "/candidate/coding/:id",
+    CODING_SOLVE: "/candidate/coding-attempts/:id/solve",
+    CODING_REPORT: "/candidate/coding-attempts/:id/report",
   },
 
   // Company
@@ -51,6 +61,8 @@ export const ROUTES = {
     CANDIDATE_PROFILE: "/company/candidates/:id",
     ANALYTICS: "/company/analytics",
     COMMUNITY: "/company/community",
+    COMMUNITY_HUB: "/company/community/:communityId/hub",
+    BILLING: "/company/billing",
     SETTINGS: "/company/settings",
   },
 

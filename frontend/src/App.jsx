@@ -34,8 +34,20 @@ const InterviewSetup = lazy(() => (DEMO ? import("@/pages/candidate/InterviewSet
 const InterviewRoom = lazy(() => import("@/pages/candidate/InterviewRoom"));
 const PracticeRoom = lazy(() => (DEMO ? import("@/pages/candidate/InterviewRoom") : import("@/pages/candidate/MockInterviewLive").then((m) => ({ default: m.Room }))));
 const InterviewReport = lazy(() => (DEMO ? import("@/pages/candidate/InterviewReport") : import("@/pages/candidate/MockInterviewLive").then((m) => ({ default: m.Report }))));
+const CommunityHubPage = lazy(() => import("@/pages/community/CommunityHubPage"));
+const CommunityMessagesPage = lazy(() => import("@/pages/candidate/CommunityMessagesPage"));
 const CandidateCommunities = lazy(() => (DEMO ? import("@/pages/candidate/CandidateCommunities") : import("@/pages/candidate/CandidateCommunitiesLive")));
 const CandidateSettings = lazy(() => import("@/pages/candidate/CandidateSettings"));
+const AssessmentsPage = lazy(() => import("@/pages/candidate/AssessmentsPage"));
+const AssessmentCreatePage = lazy(() => import("@/pages/candidate/AssessmentCreatePage"));
+const AssessmentDetailPage = lazy(() => import("@/pages/candidate/AssessmentDetailPage"));
+const AssessmentTakePage = lazy(() => import("@/pages/candidate/AssessmentTakePage"));
+const AssessmentReportPage = lazy(() => import("@/pages/candidate/AssessmentReportPage"));
+const CodingPage = lazy(() => import("@/pages/candidate/CodingPage"));
+const CodingCreatePage = lazy(() => import("@/pages/candidate/CodingCreatePage"));
+const CodingDetailPage = lazy(() => import("@/pages/candidate/CodingDetailPage"));
+const CodingSolvePage = lazy(() => import("@/pages/candidate/CodingSolvePage"));
+const CodingReportPage = lazy(() => import("@/pages/candidate/CodingReportPage"));
 const CandidateApplications = lazy(() => import("@/pages/candidate/CandidateApplications"));
 
 // Company
@@ -55,6 +67,7 @@ const CompanyCandidateProfile = lazy(() => (DEMO ? import("@/pages/company/Compa
 const CompanyAnalytics = lazy(() => (DEMO ? import("@/pages/company/CompanyAnalytics") : import("@/pages/company/CompanyAnalyticsLive")));
 const CompanyCommunity = lazy(() => (DEMO ? import("@/pages/company/CompanyCommunity") : import("@/pages/company/CompanyCommunityLive")));
 const CompanySettings = lazy(() => import("@/pages/company/CompanySettings"));
+const CompanyBilling = lazy(() => import("@/pages/company/CompanyBillingLive"));
 
 // Admin
 const AdminDashboard = lazy(() => (DEMO ? import("@/pages/admin/AdminDashboard") : import("@/pages/admin/AdminDashboardLive")));
@@ -101,15 +114,27 @@ function App() {
             <Route element={<RoleProtectedRoute allowedRoles={[ROLES.CANDIDATE]} />}>
               <Route element={<CandidateGate />}>
                 <Route path="/candidate/interview/room" element={<PracticeRoom />} />
+                <Route path="/candidate/assessment-attempts/:id/take" element={<AssessmentTakePage />} />
+                <Route path="/candidate/coding-attempts/:id/solve" element={<CodingSolvePage />} />
                 <Route element={<CandidateLayout />}>
                   <Route path="/candidate/dashboard" element={<CandidateDashboard />} />
                   <Route path="/candidate/profile" element={<CandidateProfile />} />
                   <Route path="/candidate/reports" element={<CandidateReports />} />
                   <Route path="/candidate/interview/setup" element={<InterviewSetup />} />
                   <Route path="/candidate/report/:id" element={<InterviewReport />} />
+                  <Route path="/candidate/assessments" element={<AssessmentsPage />} />
+                  <Route path="/candidate/assessments/new" element={<AssessmentCreatePage />} />
+                  <Route path="/candidate/assessments/:id" element={<AssessmentDetailPage />} />
+                  <Route path="/candidate/assessment-attempts/:id/report" element={<AssessmentReportPage />} />
+                  <Route path="/candidate/coding" element={<CodingPage />} />
+                  <Route path="/candidate/coding/new" element={<CodingCreatePage />} />
+                  <Route path="/candidate/coding/:id" element={<CodingDetailPage />} />
+                  <Route path="/candidate/coding-attempts/:id/report" element={<CodingReportPage />} />
                   <Route path="/candidate/applications" element={<CandidateApplications />} />
                   <Route path="/candidate/applications/:id" element={<CandidateApplications />} />
                   <Route path="/candidate/communities" element={<CandidateCommunities />} />
+                  <Route path="/candidate/communities/:communityId" element={<CommunityHubPage />} />
+                  <Route path="/candidate/community-messages" element={<CommunityMessagesPage />} />
                   <Route path="/candidate/settings" element={<CandidateSettings />} />
                   <Route path="/candidate" element={<Navigate to="/candidate/dashboard" replace />} />
                 </Route>
@@ -137,6 +162,8 @@ function App() {
                   <Route path="/company/candidates/:id" element={<CompanyCandidateProfile />} />
                   <Route path="/company/analytics" element={<CompanyAnalytics />} />
                   <Route path="/company/community" element={<CompanyCommunity />} />
+                  <Route path="/company/community/:communityId/hub" element={<CommunityHubPage />} />
+                  <Route path="/company/billing" element={<CompanyBilling />} />
                   <Route path="/company/settings" element={<CompanySettings />} />
                   <Route path="/company" element={<Navigate to="/company/dashboard" replace />} />
                 </Route>

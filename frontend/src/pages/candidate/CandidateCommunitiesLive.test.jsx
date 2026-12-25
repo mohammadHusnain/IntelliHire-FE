@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { server } from "@/test/server";
-import { apiCandidateInvitation, apiCommunityPost, apiDiscoveryRow, apiJoinRequest, detail, json, paged, route } from "@/test/fixtures";
+import { apiCandidateInvitation, apiDiscoveryRow, apiJoinRequest, detail, json, paged, route } from "@/test/fixtures";
 import { setTokens } from "@/api/tokenStorage";
 import { useAuthStore } from "@/store/authStore";
 import { useToastStore } from "@/store/toastStore";
@@ -50,7 +50,9 @@ describe("CandidateCommunitiesLive: discovery", () => {
     expect(screen.getByText("Member")).toBeInTheDocument();
     expect(screen.getByText("Your request is with the company.")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /ask to join/i })).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: /open feed/i })).toHaveLength(1);
+    const open = screen.getAllByRole("link", { name: /open community/i });
+    expect(open).toHaveLength(1);
+    expect(open[0]).toHaveAttribute("href", "/candidate/communities/c");
   });
 
   it("treats an ineligible join as the requirements, not an error", async () => {
@@ -118,59 +120,5 @@ describe("CandidateCommunitiesLive: invitations", () => {
     const banner = await screen.findByRole("region", { name: "Invitations waiting" });
     await userEvent.setup().click(within(banner).getByRole("button", { name: /decline/i }));
     await waitFor(() => expect(declined).toBe(true));
-  });
-});
-
-describe("CandidateCommunitiesLive: the feed", () => {
-  const member = [apiDiscoveryRow({ state: "member" })];
-
-  it("shows the posts of a community I belong to, and lets me report one", async () => {
-    let reported;
-    mount({ rows: member, handlers: [
-      route.get("/candidate/communities/com-1/", () => json(apiDiscoveryRow({ state: "member" }))),
-      route.get("/candidate/communities/com-1/feed/", () => paged([apiCommunityPost()])),
-      route.post("/reports/", async ({ request }) => (reported = await request.json(), json({}, 201))),
-    ] });
-    const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /open feed/i }));
-    expect(await screen.findByText("Graduate backend engineer")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /report this post/i }));
-    await user.type(screen.getByLabelText(/What is wrong with this/), "spam");
-    await user.click(screen.getByRole("button", { name: /send report/i }));
-    await waitFor(() => expect(reported).toEqual({ target_type: "community_post", target_id: "post-1", reason: "spam" }));
-    expect(await screen.findByText(/a platform admin will look at this/i)).toBeInTheDocument();
-  });
-
-  it("tells a non-member the community is not open to them instead of showing an error", async () => {
-    mount({ rows: member, handlers: [
-      route.get("/candidate/communities/com-1/", () => detail(404, "Not found.", "not_found")),
-      route.get("/candidate/communities/com-1/feed/", () => detail(404, "Not found.", "not_found")),
-    ] });
-    const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /open feed/i }));
-    expect(await screen.findByText("This community is not open to you")).toBeInTheDocument();
-  });
-
-  it("says when nothing has been posted", async () => {
-    mount({ rows: member, handlers: [
-      route.get("/candidate/communities/com-1/", () => json(apiDiscoveryRow({ state: "member" }))),
-      route.get("/candidate/communities/com-1/feed/", () => paged([])),
-    ] });
-    await userEvent.setup().click(await screen.findByRole("button", { name: /open feed/i }));
-    expect(await screen.findByText("Nothing posted yet")).toBeInTheDocument();
-  });
-
-  it("explains a repeated response with the server's 409", async () => {
-    mount({ rows: member, handlers: [
-      route.get("/candidate/communities/com-1/", () => json(apiDiscoveryRow({ state: "member" }))),
-      route.get("/candidate/communities/com-1/feed/", () => paged([apiCommunityPost()])),
-      route.post("/candidate/community-posts/post-1/respond/", () => detail(409, "Already responded.", "conflict")),
-    ] });
-    const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /open feed/i }));
-    await user.click(await screen.findByRole("button", { name: /i am interested/i }));
-    const drawer = await screen.findByRole("dialog", { name: "Show interest" });
-    await user.click(within(drawer).getByRole("button", { name: /^Send$/ }));
-    expect(await within(drawer).findByText("You have already told them you are interested.")).toBeInTheDocument();
   });
 });

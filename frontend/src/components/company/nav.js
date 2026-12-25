@@ -1,4 +1,4 @@
-import { BarChart3, Briefcase, ClipboardCheck, Globe2, LayoutDashboard, Mic, Settings, Users, UsersRound } from "lucide-react";
+import { BarChart3, Briefcase, ClipboardCheck, CreditCard, Globe2, LayoutDashboard, Mic, Settings, Users, UsersRound } from "lucide-react";
 import { ROUTES } from "@/config/routes";
 
 export const COMPANY_NAV = [
@@ -18,6 +18,7 @@ export const COMPANY_NAV = [
       { to: ROUTES.COMPANY.ANALYTICS, label: "Analytics", icon: BarChart3 },
       { to: ROUTES.COMPANY.COMMUNITY, label: "Communities", icon: Globe2 },
       { to: ROUTES.COMPANY.TEAM, label: "Team", icon: UsersRound },
+      { to: ROUTES.COMPANY.BILLING, label: "Billing", icon: CreditCard },
       { to: ROUTES.COMPANY.SETTINGS, label: "Settings", icon: Settings },
     ],
   },
@@ -36,6 +37,7 @@ export const COMPANY_PAGE_META = [
   { match: ROUTES.COMPANY.ANALYTICS, title: "Analytics" },
   { match: ROUTES.COMPANY.COMMUNITY, title: "Communities" },
   { match: ROUTES.COMPANY.TEAM, title: "Team" },
+  { match: ROUTES.COMPANY.BILLING, title: "Billing" },
   { match: ROUTES.COMPANY.SETTINGS, title: "Settings" },
   { match: ROUTES.COMPANY.ONBOARDING, title: "Set up" },
 ];
