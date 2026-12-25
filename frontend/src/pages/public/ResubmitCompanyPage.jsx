@@ -1,8 +1,6 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ChevronDown, Loader2 } from "lucide-react";
-import AuthNotice from "@/components/auth/AuthNotice";
-import FieldError from "@/components/auth/FieldError";
+import { ArrowRight, Building2, ChevronDown, Loader2, Lock, Mail, Phone, User } from "lucide-react";
 import AuthLayout from "@/components/layout/AuthLayout";
 import AuthField from "@/components/shared/AuthField";
 import { invitationsApi } from "@/api/invitationsApi";
@@ -13,6 +11,7 @@ import { useAuthStore } from "@/store/authStore";
 
 const EMAIL_RX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const FIELD = { official_email: "email", password: "password", company_name: "companyName", industry: "industry", admin_full_name: "fullName", admin_phone: "phone" };
+const labelCls = "mb-1.5 block text-[13px] font-medium text-stone-700";
 
 /** /resubmit-company  A rejected company corrects its details and goes back into review. */
 export default function ResubmitCompanyPage() {
@@ -74,37 +73,37 @@ export default function ResubmitCompanyPage() {
 
   return (
     <AuthLayout
-      headline="Fix the details and try again"
+      headline={<>Fix the details and <em className="!text-white/90">try again.</em></>}
       points={["Only for companies that were not approved", "Use the email and password you registered with", "We review it again and email you the decision"]}
     >
-      <h1 className="display">Submit your company again</h1>
-      <p className="auth-lead">Check the reason in the rejection email, correct the details below and send it back for review.</p>
+      <h1 className="display text-[34px] sm:text-[40px]">Submit your company again</h1>
+      <p className="mt-2 text-[15px] text-stone-500">Check the reason in the rejection email, correct the details below and send it back for review.</p>
 
-      {formError && <AuthNotice tone="error" className="mt-6">{formError}</AuthNotice>}
+      {formError && <div role="alert" className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-[14px] text-red-700">{formError}</div>}
 
       <form ref={formRef} onSubmit={submit} noValidate className="mt-8 space-y-5">
-        <AuthField label="Official email" type="email" autoComplete="email" value={form.email} onChange={(e) => set("email", e.target.value)} error={errors.email} hint="The email you registered with" />
-        <AuthField label="Password" type="password" autoComplete="current-password" value={form.password} onChange={(e) => set("password", e.target.value)} error={errors.password} />
-        <AuthField label="Company name" autoComplete="organization" value={form.companyName} onChange={(e) => set("companyName", e.target.value)} error={errors.companyName} />
+        <AuthField label="Official email" icon={Mail} type="email" autoComplete="email" value={form.email} onChange={(e) => set("email", e.target.value)} error={errors.email} hint="The email you registered with" />
+        <AuthField label="Password" icon={Lock} type="password" autoComplete="current-password" value={form.password} onChange={(e) => set("password", e.target.value)} error={errors.password} />
+        <AuthField label="Company name" icon={Building2} autoComplete="organization" value={form.companyName} onChange={(e) => set("companyName", e.target.value)} error={errors.companyName} />
         <div>
-          <label htmlFor="resubmit-industry" className="mb-2 block">Industry</label>
+          <label htmlFor="resubmit-industry" className={labelCls}>Industry</label>
           <div className="relative">
-            <select id="resubmit-industry" value={form.industry} onChange={(e) => set("industry", e.target.value)} aria-invalid={errors.industry ? "true" : undefined} className="field cursor-pointer appearance-none pr-12">
+            <select id="resubmit-industry" value={form.industry} onChange={(e) => set("industry", e.target.value)} aria-invalid={errors.industry ? "true" : undefined} className="field cursor-pointer appearance-none pr-10">
               <option value="">Select an industry</option>
               {INDUSTRIES.map((i) => <option key={i} value={i}>{i}</option>)}
             </select>
-            <ChevronDown size={20} strokeWidth={1.75} aria-hidden className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-ink" />
+            <ChevronDown size={17} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-stone-400" />
           </div>
-          <FieldError>{errors.industry}</FieldError>
+          {errors.industry && <p role="alert" className="mt-1.5 text-[12.5px] text-red-600">{errors.industry}</p>}
         </div>
-        <AuthField label="Your full name" autoComplete="name" value={form.fullName} onChange={(e) => set("fullName", e.target.value)} error={errors.fullName} />
-        <AuthField label="Your phone number" type="tel" autoComplete="tel" placeholder="+92 300 1234567" value={form.phone} onChange={(e) => set("phone", e.target.value)} error={errors.phone} />
-        <button type="submit" disabled={busy || wait > 0} className="btn-primary w-full">
-          {busy ? <><Loader2 size={18} aria-hidden className="animate-spin" /> Sending…</> : wait > 0 ? `Try again in ${wait}s` : "Submit for review"}
+        <AuthField label="Your full name" icon={User} autoComplete="name" value={form.fullName} onChange={(e) => set("fullName", e.target.value)} error={errors.fullName} />
+        <AuthField label="Your phone number" icon={Phone} type="tel" autoComplete="tel" placeholder="+92 300 1234567" value={form.phone} onChange={(e) => set("phone", e.target.value)} error={errors.phone} />
+        <button type="submit" disabled={busy || wait > 0} className="btn-primary btn-lg w-full">
+          {busy ? <><Loader2 size={18} className="animate-spin" /> Sending…</> : wait > 0 ? `Try again in ${wait}s` : <>Submit for review <ArrowRight size={18} className="btn-arrow" /></>}
         </button>
       </form>
 
-      <p className="mt-8"><Link to={ROUTES.LOGIN} className="link-brand">Back to log in</Link></p>
+      <p className="mt-8 text-center text-[14px] text-stone-500"><Link to={ROUTES.LOGIN} className="link-brand">Back to log in</Link></p>
     </AuthLayout>
   );
 }

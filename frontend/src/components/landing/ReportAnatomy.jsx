@@ -1,180 +1,238 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import { ArrowUpRight, Check } from "lucide-react";
-import PillButton from "./PillButton";
-import PinnedSteps, { StepBar } from "./PinnedSteps";
-import ProductPanel from "./ProductPanel";
-import SectionPill from "./SectionPill";
-import SplitHeading from "./motion/SplitHeading";
-import { Dial, Meter, WindowBar } from "./panels/parts";
-import { at } from "./panels/at";
-import { SAMPLE_REPORT as REPORT } from "./sampleReport";
-import { DIMENSION_LABEL } from "@/lib/interview/evaluate";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { m, useMotionValueEvent, useScroll } from "motion/react";
+import { Check, Minus } from "lucide-react";
+import WordReveal from "./WordReveal";
+import Reveal from "@/components/shared/Reveal";
+import useReducedMotion from "@/hooks/useReducedMotion";
+import { DIMENSION_LABEL, summarise } from "@/lib/interview/evaluate";
+import { tween } from "@/lib/motion";
 
-const Mark = ({ children }) => <span className="lp-mark">{children}</span>;
+const row = (c, s, f, t, star, quantified) => ({
+  skipped: false,
+  score: Math.round((c + s + f + t) / 4),
+  dimensions: { communication: c, structure: s, confidence: f, technical: t },
+  metrics: {
+    words: 120,
+    wpm: 142,
+    fillers: 0,
+    hedges: 0,
+    skillsMentioned: ["React", "TypeScript"],
+    quantified,
+    star: { s: star, a: star, r: star },
+  },
+});
 
-const Overall = () => (
-  <>
-    <WindowBar title="Practice report">6 answers</WindowBar>
-    <div className="flex items-center gap-6 px-5 py-6">
-      <Dial value={REPORT.overall} size={112} />
-      <p className="text-[14px] leading-[1.5]">
-        <span className="block text-[26px] font-medium leading-tight tracking-[-0.02em] text-ink">{REPORT.verdict.label}</span>
-        <Mark>{REPORT.verdict.text}</Mark>
-      </p>
-    </div>
-  </>
-);
-
-const Skills = () => (
-  <dl className="space-y-4 px-5 py-6 text-[14px]">
-    {Object.entries(REPORT.breakdown).map(([key, value], n) => (
-      <div key={key} className="grid grid-cols-[8.5rem_minmax(0,1fr)_2rem] items-center gap-4">
-        <dt className="text-ink">{DIMENSION_LABEL[key]}</dt>
-        <dd><Meter value={value} delay={150 + n * 120} /></dd>
-        <dd className="text-right font-medium tabular-nums text-ink">{value}</dd>
-      </div>
-    ))}
-  </dl>
-);
-
-const Structure = () => (
-  <div className="grid grid-cols-2 divide-x divide-[var(--line)]">
-    {[["Answers with situation, action and result", REPORT.stats.starFull], ["Answers backed by numbers", REPORT.stats.quantifiedCount]].map(([label, count], side) => (
-      <div key={label} className="px-5 py-6">
-        <p className="text-[36px] font-medium leading-none tracking-[-0.03em] text-ink">
-          {count}<span className="text-[17px] tracking-normal text-[var(--grey-500)]"> of {REPORT.stats.answered}</span>
-        </p>
-        <p className="mt-3 flex gap-1">
-          {Array.from({ length: REPORT.stats.answered }, (_, n) => (
-            <span key={n} className={`ws-in h-1.5 flex-1 rounded-full ${n < count ? "bg-ink" : "bg-[var(--line)]"}`} style={at(150 + side * 300 + n * 70)} />
-          ))}
-        </p>
-        <p className="mt-3 text-[14px] leading-[1.4]">{label}</p>
-      </div>
-    ))}
-  </div>
-);
-
-const NOTES = [
-  ...REPORT.strengths.slice(0, 2).map((text) => ({ text, Icon: Check })),
-  ...REPORT.focus.slice(0, 1).map((text) => ({ text, Icon: ArrowUpRight, focus: true })),
-];
-const Notes = () => (
-  <ul className="space-y-3 px-5 py-6 text-[14px] leading-[1.5] text-ink">
-    {NOTES.map(({ text, Icon, focus }) => (
-      <li key={text} className="flex gap-3">
-        <span className={`mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-ink ${focus ? "bg-[var(--orange)]" : "bg-[var(--panel)]"}`}>
-          <Icon size={13} strokeWidth={2} />
-        </span>
-        <span>{focus ? <Mark>{text}</Mark> : text}</span>
-      </li>
-    ))}
-  </ul>
-);
-
-const Plan = () => (
-  <div className="px-5 py-6 text-[14px]">
-    <p className="text-[var(--grey-500)]">Before the next attempt</p>
-    <ol className="mt-3 divide-y divide-[var(--line)] border-t border-[var(--line)] leading-[1.45] text-ink">
-      {REPORT.recommendations.slice(0, 3).map((text, n) => (
-        <li key={text} className="grid grid-cols-[1.5rem_minmax(0,1fr)] py-3">
-          <span className="tabular-nums text-[var(--grey-500)]">{n + 1}</span>
-          {text}
-        </li>
-      ))}
-    </ol>
-  </div>
-);
+const REPORT = summarise([
+  row(84, 78, 80, 72, true, true),
+  row(80, 76, 82, 70, true, false),
+  row(86, 70, 78, 74, true, true),
+  row(78, 72, 76, 68, false, false),
+  row(82, 80, 82, 72, true, true),
+  row(80, 66, 76, 70, false, false),
+]);
 
 const STEPS = [
-  { title: "A score you can explain", desc: "One overall score and a plain-language verdict, built from every answer in the session.", Part: Overall },
-  { title: "Four skill dimensions", desc: "Communication, answer structure, confidence and technical relevance are scored separately, so you know what to work on.", Part: Skills },
-  { title: "Structure, checked", desc: "Each answer is checked for situation, action and result, and for numbers that back the claim up.", Part: Structure },
-  { title: "Strengths and focus areas", desc: "Specific observations about what worked and what to sharpen, tied to your own answers.", Part: Notes },
-  { title: "A plan for the next attempt", desc: "Concrete actions to take before you retake the interview and compare your breakdown.", Part: Plan },
+  { title: "A score you can explain", desc: "One overall score and a plain-language verdict, built from every answer in the session." },
+  { title: "Four skill dimensions", desc: "Communication, answer structure, confidence and technical relevance are scored separately, so you know exactly what to work on." },
+  { title: "STAR structure, checked", desc: "Each answer is checked for situation, action and result, and for numbers that back the claim up." },
+  { title: "Strengths and focus areas", desc: "Specific observations about what worked and what to sharpen, tied to your own answers." },
+  { title: "A plan for the next attempt", desc: "Concrete actions to take before you retake the interview and compare your breakdown." },
 ];
-const TITLES = STEPS.map((s) => s.title);
-const PAPER_LABEL = `A practice report: overall ${REPORT.overall}, ${REPORT.verdict.label}. ${Object.entries(REPORT.breakdown).map(([k, v]) => `${DIMENSION_LABEL[k]} ${v}`).join(", ")}.`;
 
-/** One long report, and a camera that moves in on the part being explained. The report itself never changes. */
-function Camera({ step }) {
-  const box = useRef(null);
-  const paper = useRef(null);
-  const [shot, setShot] = useState();
+function useMedia(query) {
+  return useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia(query);
+      m.addEventListener("change", cb);
+      return () => m.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(query).matches,
+    () => false,
+  );
+}
 
-  useLayoutEffect(() => {
-    const frame = () => {
-      const { clientWidth: w, clientHeight: h } = box.current;
-      const width = paper.current.offsetWidth;
-      const part = paper.current.children[step];
-      const scale = Math.min(1.6, (w * 0.88) / width, (h * 0.72) / part.offsetHeight);
-      setShot(`translate(${w / 2 - (scale * width) / 2}px, ${h / 2 - scale * (part.offsetTop + part.offsetHeight / 2)}px) scale(${scale})`);
-    };
-    frame();
-    const watch = new ResizeObserver(frame);
-    watch.observe(box.current);
-    return () => watch.disconnect();
-  }, [step]);
-
+function Region({ id, step, className = "", children }) {
+  const state = step < 0 ? "idle" : step === id ? "on" : "off";
   return (
-    <div ref={box} role="img" aria-label={`${PAPER_LABEL} Sample data.`} className="relative h-[min(44rem,calc(100svh-7rem))] overflow-hidden rounded-[12px] bg-[var(--panel)]">
-      <div ref={paper} aria-hidden="true" className="lp-window lp-camera" style={{ transform: shot }}>
-        {STEPS.map(({ title, Part }, n) => (
-          <div key={title} data-play={n <= step} data-on={n === step} className="lp-stage lp-report-part">
-            <Part />
-          </div>
-        ))}
-      </div>
-      <p className="lp-panel-note" aria-hidden="true">Sample data</p>
+    <div
+      data-state={state}
+      className={`rounded-2xl p-4 transition-all duration-500 ease-[var(--ease-premium)] data-[state=off]:opacity-40 data-[state=on]:bg-white data-[state=on]:shadow-[0_0_0_2px_rgb(var(--brand-rgb)/0.5),0_20px_40px_-24px_rgba(13,13,13,0.25)] ${className}`}
+    >
+      {children}
     </div>
   );
 }
 
-const Heading = ({ className = "" }) => (
-  <>
-    <SectionPill className="mb-6">Report</SectionPill>
-    <SplitHeading className={`lp-h2 ${className}`} lines={["Know exactly", "where you stand"]} dot />
-  </>
-);
-const Try = ({ className }) => <PillButton to="/register?role=individual" arrow className={className}>See this in your own interview</PillButton>;
+function Ring({ value, reduced }) {
+  return (
+    <span className="relative inline-flex h-24 w-24 shrink-0 items-center justify-center">
+      <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90 text-brand">
+        <circle cx="50" cy="50" r="42" fill="none" strokeWidth="9" className="stroke-stone-200/80" />
+        <m.circle
+          cx="50"
+          cy="50"
+          r="42"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="9"
+          strokeLinecap="round"
+          initial={reduced ? false : { pathLength: 0 }}
+          whileInView={{ pathLength: value / 100 }}
+          viewport={{ once: true, amount: 0.8 }}
+          transition={tween(1.2, 0.15)}
+        />
+      </svg>
+      <span className="font-display text-[30px] font-medium leading-none text-ink">{value}</span>
+    </span>
+  );
+}
 
-const Plain = () => (
-  <div className="lp-container">
-    <Heading />
-    <ol className="mt-10 grid gap-10 sm:gap-14">
-      {STEPS.map(({ title, desc, Part }) => (
-        <li key={title} className="grid items-center gap-5 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-10">
-          <div>
-            <h3 className="text-[24px] font-medium leading-[1.15] tracking-[-0.02em] text-ink sm:text-[28px]">{title}</h3>
-            <p className="mt-2 text-[17px] leading-[1.5]">{desc}</p>
+function Mock({ step, reduced, scale }) {
+  const r = REPORT;
+  return (
+    <div
+      className="surface mx-auto w-full max-w-[480px] p-4 sm:p-5"
+      style={scale < 1 ? { transform: `scale(${scale})` } : undefined}
+    >
+      <div className="flex items-center justify-between px-1 pb-3">
+        <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-stone-400">Sample report</span>
+        <span className="rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-medium text-stone-500">Role-specific · Mid</span>
+      </div>
+
+      <div className="space-y-1.5">
+        <Region id={0} step={step} className="flex items-center gap-5">
+          <Ring value={r.overall} reduced={reduced} />
+          <div className="min-w-0">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-stone-400">Overall</p>
+            <p className="font-display text-[26px] font-medium leading-tight text-ink">{r.verdict.label}</p>
+            <p className="mt-1 text-[13px] leading-snug text-stone-500">{r.verdict.text}</p>
           </div>
-          <ProductPanel label={title}><Part /></ProductPanel>
-        </li>
-      ))}
-    </ol>
-    <Try className="mt-10" />
-  </div>
-);
+        </Region>
 
-const Held = ({ step, goTo }) => (
-  <div className="lp-container grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] items-stretch gap-14">
-    <div className="flex flex-col items-start">
-      <Heading className="lp-h2-side" />
-      <ol className="mt-auto grid w-full pt-8">
-        {STEPS.map(({ title, desc }, n) => (
-          <li key={title} data-on={n === step} className="lp-swap max-w-[30rem]">
-            <h3 className="text-[28px] font-medium leading-[1.15] tracking-[-0.02em] text-ink">{title}</h3>
-            <p className="mt-2 text-[18px] leading-[1.5]">{desc}</p>
-          </li>
-        ))}
-      </ol>
-      <StepBar steps={TITLES} step={step} onStep={goTo} label="Parts of the report" className="mt-8" />
-      <Try className="mt-8" />
+        <Region id={1} step={step} className="space-y-3">
+          {Object.entries(r.breakdown).map(([k, v], i) => (
+            <div key={k}>
+              <div className="flex justify-between text-[12.5px]">
+                <span className="text-stone-500">{DIMENSION_LABEL[k]}</span>
+                <span className="font-semibold tabular-nums text-ink">{v}</span>
+              </div>
+              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-stone-200/70">
+                <m.div
+                  className="h-full origin-left rounded-full bg-gradient-to-r from-brand to-brand-muted"
+                  style={{ width: `${v}%` }}
+                  initial={reduced ? false : { scaleX: 0 }}
+                  whileInView={{ scaleX: 1 }}
+                  viewport={{ once: true, amount: 0.8 }}
+                  transition={tween(0.9, 0.2 + i * 0.08)}
+                />
+              </div>
+            </div>
+          ))}
+        </Region>
+
+        <Region id={2} step={step} className="grid grid-cols-2 gap-3">
+          {[
+            ["Complete STAR answers", r.stats.starFull],
+            ["Answers with numbers", r.stats.quantifiedCount],
+          ].map(([label, n]) => (
+            <div key={label} className="rounded-xl border border-[var(--line)] bg-white/70 p-3">
+              <p className="font-display text-[26px] font-medium leading-none text-ink">
+                {n}
+                <span className="text-[15px] text-stone-400"> / {r.stats.answered}</span>
+              </p>
+              <p className="mt-1.5 text-[12px] leading-snug text-stone-500">{label}</p>
+            </div>
+          ))}
+        </Region>
+
+        <Region id={3} step={step} className="space-y-2">
+          {r.strengths.slice(0, 2).map((t) => (
+            <p key={t} className="flex gap-2 text-[12.5px] leading-snug text-stone-600">
+              <Check size={14} className="mt-0.5 shrink-0 text-emerald-600" /> {t}
+            </p>
+          ))}
+          {r.focus.slice(0, 1).map((t) => (
+            <p key={t} className="flex gap-2 text-[12.5px] leading-snug text-stone-600">
+              <Minus size={14} className="mt-0.5 shrink-0 text-amber-600" /> {t}
+            </p>
+          ))}
+        </Region>
+
+        <Region id={4} step={step}>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-stone-400">Action plan</p>
+          <ol className="mt-2 space-y-1.5">
+            {r.recommendations.map((t, i) => (
+              <li key={t} className="flex gap-2.5 text-[12.5px] leading-snug text-stone-600">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink text-[11px] font-semibold text-white">{i + 1}</span>
+                {t}
+              </li>
+            ))}
+          </ol>
+        </Region>
+      </div>
     </div>
-    <Camera step={step} />
-  </div>
-);
+  );
+}
 
 export default function ReportAnatomy() {
-  return <PinnedSteps id="report" count={STEPS.length} screens={0.4} Held={Held} Plain={Plain} />;
+  const ref = useRef(null);
+  const reduced = useReducedMotion();
+  const isLg = useMedia("(min-width: 1024px)");
+  const short = useMedia("(max-height: 940px)");
+  const veryShort = useMedia("(max-height: 780px)");
+  const [raw, setRaw] = useState(0);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  useMotionValueEvent(scrollYProgress, "change", (v) => setRaw(Math.max(0, Math.min(STEPS.length - 1, Math.floor(v * STEPS.length)))));
+  const step = isLg ? raw : -1;
+
+  return (
+    <section id="report" ref={ref} className="relative scroll-mt-24 py-24 lg:h-[360vh] lg:py-0">
+      <div className="lg:sticky lg:top-0 lg:flex lg:h-screen lg:items-center">
+        <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-16 lg:px-8">
+          <div>
+            <Reveal>
+              <span className="eyebrow">Inside the report</span>
+            </Reveal>
+            <WordReveal
+              className="display mt-4 text-[34px] sm:text-[44px] lg:text-[52px]"
+              segments={[{ t: "Know exactly" }, { t: "where you stand.", em: true }]}
+            />
+
+            <ol className="mt-8 space-y-1">
+              {STEPS.map((s, i) => {
+                const on = step < 0 || step === i;
+                return (
+                  <li
+                    key={s.title}
+                    className={`flex gap-4 rounded-2xl p-3 transition-opacity duration-500 ${on ? "opacity-100" : "opacity-40"}`}
+                  >
+                    <span
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold transition-colors duration-500 ${
+                        step === i ? "bg-brand text-white" : "bg-stone-100 text-stone-500"
+                      }`}
+                    >
+                      {i + 1}
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="pt-1 font-sans text-[16px] font-semibold text-ink">{s.title}</h3>
+                      <div className="accordion-panel" data-open={step < 0 || step === i}>
+                        <div>
+                          <p className="pt-1 text-[14.5px] leading-relaxed text-stone-500">{s.desc}</p>
+                        </div>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+            <p className="mt-6 px-3 text-[13px] leading-relaxed text-stone-500">
+              Candidates get a report like this after every practice session. Companies get one structured report per applicant.
+            </p>
+          </div>
+
+          <Mock step={step} reduced={reduced} scale={isLg ? (veryShort ? 0.74 : short ? 0.86 : 1) : 1} />
+        </div>
+      </div>
+    </section>
+  );
 }

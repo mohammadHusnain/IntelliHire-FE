@@ -1,7 +1,6 @@
 import { useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Loader2 } from "lucide-react";
-import FieldError from "@/components/auth/FieldError";
+import { CheckCircle2, Loader2, Mail, ShieldAlert } from "lucide-react";
 import AuthLayout from "@/components/layout/AuthLayout";
 import AuthField from "@/components/shared/AuthField";
 import ResendVerification from "@/components/shared/ResendVerification";
@@ -76,27 +75,30 @@ export default function VerifyEmailPage() {
 
   return (
     <AuthLayout
-      headline="One quick step to get started"
+      headline={<>One quick step to <em className="!text-white/90">get started.</em></>}
       points={["Check your inbox for the code", "Enter it below to confirm your email", "Companies are reviewed before they go live"]}
     >
       <div aria-live="polite">
         {phase === "success" ? (
-          <div>
-            <h1 className="display">Email verified</h1>
-            <p className="auth-lead">
+          <div className="py-4">
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600"><CheckCircle2 size={26} /></span>
+            <h1 className="display mt-5 text-[32px]">Email verified</h1>
+            <p className="mt-2 text-[15px] leading-relaxed text-stone-600">
               {SUCCESS_TEXT[status] || "Your email is verified. Taking you to log in…"}
             </p>
           </div>
         ) : (
-          <div>
-            <h1 className="display">Enter your code</h1>
-            <p className="auth-lead">
+          <div className="py-4">
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand/10 text-brand"><Mail size={26} /></span>
+            <h1 className="display mt-5 text-[32px]">Enter your code</h1>
+            <p className="mt-2 text-[15px] leading-relaxed text-stone-600">
               We emailed a 6-digit code to confirm your address. Enter it below.
             </p>
 
-            <form onSubmit={onSubmit} className="mt-8">
+            <form onSubmit={onSubmit} className="mt-6">
               <AuthField
                 label="Email"
+                icon={Mail}
                 type="email"
                 autoComplete="email"
                 placeholder="you@company.com"
@@ -104,7 +106,7 @@ export default function VerifyEmailPage() {
                 onChange={(e) => setEmail(e.target.value.trim())}
               />
               <AuthField
-                className="mt-5"
+                className="mt-3"
                 label="Verification code"
                 type="text"
                 inputMode="numeric"
@@ -116,15 +118,19 @@ export default function VerifyEmailPage() {
                 disabled={phase === "verifying" || locked}
                 autoFocus
               />
-              <FieldError>{phase === "error" && message}</FieldError>
-              <button type="submit" disabled={phase === "verifying" || code.length !== 6 || !email} className="btn-primary mt-7 w-full">
-                {phase === "verifying" ? <><Loader2 size={18} aria-hidden className="animate-spin" /> Verifying…</> : "Verify"}
+              {phase === "error" && (
+                <p role="alert" className="mt-2 flex items-start gap-2 text-[13.5px] text-red-600">
+                  <ShieldAlert size={16} className="mt-0.5 shrink-0" />{message}
+                </p>
+              )}
+              <button type="submit" disabled={phase === "verifying" || code.length !== 6 || !email} className="btn-primary btn-lg mt-5 w-full">
+                {phase === "verifying" ? <Loader2 className="mx-auto animate-spin" size={20} /> : "Verify"}
               </button>
             </form>
 
-            <p className="mt-8">Didn&apos;t get it, or did the code expire?</p>
+            <p className="mt-6 text-[14px] text-stone-600">Didn&apos;t get it, or did the code expire?</p>
             <ResendVerification email={email.trim()} className="mt-2" />
-            <Link to="/login" className="link-brand mt-8 inline-block">Back to log in</Link>
+            <Link to="/login" className="link-brand mt-6 inline-block text-[14px]">Back to log in</Link>
           </div>
         )}
       </div>

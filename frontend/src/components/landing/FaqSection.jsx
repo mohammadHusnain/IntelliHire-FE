@@ -1,8 +1,8 @@
-import { useState } from "react";
-import SplitHeading from "./motion/SplitHeading";
-import AnimatedUnderline from "./motion/AnimatedUnderline";
-import OpenRow from "./OpenRow";
-import SectionPill from "./SectionPill";
+import { useId, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight, Plus } from "lucide-react";
+import Reveal from "@/components/shared/Reveal";
+import SectionHeading from "./SectionHeading";
 
 const FAQS = [
   { q: "What is IntelliHire?", a: "An AI interview and recruitment platform with two sides. Candidates practise role-specific mock interviews and get detailed feedback. Companies run an AI-assisted hiring pipeline, from CV analysis through screening and technical interviews to a structured evaluation report." },
@@ -13,22 +13,60 @@ const FAQS = [
   { q: "How quickly can a company get started?", a: "Create a company account in a couple of minutes. Each new company is reviewed before it can post roles; once approved, you can publish your first role straight away." },
 ];
 
+function Item({ item, open, onToggle }) {
+  const id = useId();
+  return (
+    <div className={`surface overflow-hidden transition-colors ${open ? "border-brand/30" : ""}`}>
+      <h3>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={onToggle}
+          className="flex w-full items-center justify-between gap-6 px-6 py-5 text-left"
+        >
+          <span className="text-[16px] font-semibold text-ink">{item.q}</span>
+          <span
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-all duration-300 ease-[var(--ease-premium)] ${
+              open ? "rotate-45 border-brand bg-brand text-white" : "border-[var(--line)] text-stone-500"
+            }`}
+          >
+            <Plus size={16} />
+          </span>
+        </button>
+      </h3>
+      <div id={id} role="region" className="accordion-panel" data-open={open}>
+        <div>
+          <p className="px-6 pb-6 text-[15px] leading-relaxed text-stone-500">{item.a}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function FaqSection() {
   const [open, setOpen] = useState(0);
   return (
-    <section id="faq" className="py-20 sm:py-28">
-      <div className="lp-container grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
-        <div className="lg:sticky lg:top-28 lg:self-start">
-          <SectionPill className="mb-6">FAQ</SectionPill>
-          <SplitHeading className="lp-h2 lp-h2-side" lines={["Questions,", "answered"]} dot />
-          <p className="mt-6 max-w-[26rem] text-balance text-[18px] leading-[1.5]">Everything you need to know before your first interview or your first role.</p>
-          <AnimatedUnderline to="/register" className="mt-6 inline-block py-0.5 text-[17px]">Start free</AnimatedUnderline>
+    <section id="faq" className="scroll-mt-24 border-t border-[var(--line)] bg-[#FBFAF9] py-24 sm:py-28">
+      <div className="mx-auto grid max-w-6xl gap-12 px-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:gap-16 lg:px-8">
+        <div className="lg:sticky lg:top-32 lg:self-start">
+          <SectionHeading
+            align="left"
+            eyebrow="FAQ"
+            title={<>Questions, <em>answered</em></>}
+            subtitle="Everything you need to know before your first interview or your first role."
+          />
+          <Reveal delay={240}>
+            <Link to="/register" className="btn-secondary mt-8">
+              Create a free account <ArrowRight size={16} className="btn-arrow" />
+            </Link>
+          </Reveal>
         </div>
-        <div>
-          {FAQS.map(({ q, a }, n) => (
-            <OpenRow key={q} open={open === n} onToggle={() => setOpen(open === n ? -1 : n)} title={q} className="py-6 text-[22px] font-medium leading-[1.2] tracking-[-0.02em] text-ink sm:text-[30px] sm:tracking-[-0.025em]">
-              <p className="max-w-[40rem] pb-8 pr-14 text-[18px] leading-[1.55]">{a}</p>
-            </OpenRow>
+        <div className="space-y-3">
+          {FAQS.map((f, i) => (
+            <Reveal key={f.q} delay={i * 50}>
+              <Item item={f} open={open === i} onToggle={() => setOpen(open === i ? -1 : i)} />
+            </Reveal>
           ))}
         </div>
       </div>

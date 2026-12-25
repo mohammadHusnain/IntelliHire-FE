@@ -1,80 +1,105 @@
-import { useCallback, useRef, useState } from "react";
-import CvTray from "./CvTray";
-import { ROLE_COUNT } from "./landingRoles";
-import SplitHeading from "./motion/SplitHeading";
-import OpenRow from "./OpenRow";
-import RolePopup from "./RolePopup";
-import SectionPill from "./SectionPill";
+import { useState } from "react";
+import { AnimatePresence, m } from "motion/react";
+import WordReveal from "./WordReveal";
+import RoleArt from "./RoleArt";
+import { ROLE_COUNT, emojisFor } from "./landingRoles";
+import Reveal from "@/components/shared/Reveal";
 import { ROLE_CATEGORIES } from "@/data/rolesData";
+import { fadeUp, stagger, tween } from "@/lib/motion";
 
-const COUNTS = ROLE_CATEGORIES.map((c) => c.roles.length);
+function Tile({ cat, open, onHover, onToggle }) {
+  return (
+    <m.li variants={fadeUp} className="min-w-0">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={onToggle}
+        onMouseEnter={() => onHover(true)}
+        onMouseLeave={() => onHover(false)}
+        onFocus={() => onHover(true)}
+        onBlur={() => onHover(false)}
+        className="surface surface-hover group relative flex h-full min-h-[236px] w-full flex-col overflow-hidden p-5 text-left sm:min-h-[220px] sm:p-6"
+      >
+        <RoleArt category={cat.category} size={48} className="transition-transform duration-500 ease-[var(--ease-premium)] group-hover:scale-110" />
+        <span className="mt-auto pt-10">
+          <span className="block font-display text-[40px] font-medium leading-none tracking-[-0.03em] text-ink sm:text-[48px]">
+            {cat.roles.length}
+          </span>
+          <span className="mt-2 block text-[15px] font-semibold text-ink">{cat.category}</span>
+          <span className="mt-0.5 block text-[12.5px] text-stone-500">{open ? "Close" : "See the roles"}</span>
+        </span>
+
+        <AnimatePresence>
+          {open && (
+            <m.span
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={tween(0.25)}
+              className="absolute inset-0 flex flex-col bg-ink p-5 text-white sm:p-6"
+            >
+              <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-brand-muted">{cat.category}</span>
+              <span className="mt-3 flex flex-col gap-1.5">
+                {cat.roles.map((role, i) => (
+                  <m.span
+                    key={role}
+                    initial={{ opacity: 0, x: -8 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={tween(0.3, i * 0.03)}
+                    className="text-[13px] leading-tight text-white/85"
+                  >
+                    <span aria-hidden>{emojisFor(role)[0]}</span> {role}
+                  </m.span>
+                ))}
+              </span>
+            </m.span>
+          )}
+        </AnimatePresence>
+      </button>
+    </m.li>
+  );
+}
 
 export default function DisciplinesWall() {
-  const [open, setOpen] = useState(0);
-  const [over, setOver] = useState(null); // the field or card pointed at, in the list or in the tray
-  const [popup, setPopup] = useState(null);
-  const trigger = useRef(null);
-  const shown = over ?? { field: open };
-  const { category, roles } = ROLE_CATEGORIES[shown.field];
-
-  const openRole = (field, card) => {
-    trigger.current = document.activeElement;
-    setPopup({ name: ROLE_CATEGORIES[field].roles[card], category: ROLE_CATEGORIES[field].category });
-  };
-  const close = useCallback(() => setPopup(null), []);
-  const restoreFocus = useCallback(() => trigger.current?.focus({ preventScroll: true }), []);
+  const [hover, setHover] = useState(null);
+  const [pinned, setPinned] = useState(null);
 
   return (
-    <section id="disciplines" className="py-20 sm:py-28">
-      <div className="lp-container grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-[auto_1fr] lg:gap-y-16">
-        <div>
-          <SectionPill className="mb-6">Coverage</SectionPill>
-          <SplitHeading className="lp-h2" lines={[`${COUNTS.length} disciplines,`, `${ROLE_COUNT} roles`]} dot />
-        </div>
-        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <div className="lg:sticky lg:top-28">
-            <CvTray counts={COUNTS} shown={shown} onOver={setOver} onPick={({ field, card }) => (card === undefined ? setOpen(field) : openRole(field, card))} className="mx-auto max-w-[34rem] lg:max-w-none" />
-            <p aria-hidden className="mt-2 flex items-baseline justify-between gap-6 text-[15px]">
-              <span className="truncate text-[20px] font-medium tracking-[-0.015em] text-ink">{roles[shown.card] ?? category}</span>
-              <span className="shrink-0">{shown.card === undefined ? `${roles.length} roles` : category}</span>
+    <section id="disciplines" className="scroll-mt-24 py-24 sm:py-28">
+      <div className="mx-auto max-w-6xl px-6 lg:px-8">
+        <div className="mx-auto max-w-3xl text-center">
+          <Reveal>
+            <span className="eyebrow">Coverage</span>
+          </Reveal>
+          <WordReveal
+            className="display mt-4 text-[34px] sm:text-[44px] lg:text-[56px]"
+            segments={[{ t: `${ROLE_CATEGORIES.length} disciplines.` }, { t: `${ROLE_COUNT} roles.`, em: true }]}
+          />
+          <Reveal delay={150}>
+            <p className="mx-auto mt-5 max-w-xl text-[16px] leading-relaxed text-stone-500 sm:text-[18px]">
+              From engineering to design to product, every role gets questions written for the work it actually does.
             </p>
-          </div>
+          </Reveal>
         </div>
-        <div>
-          {ROLE_CATEGORIES.map((field, f) => (
-            <OpenRow
-              key={field.category}
-              open={open === f}
-              onToggle={() => setOpen(f)}
-              onMouseEnter={() => setOver({ field: f })}
-              onMouseLeave={() => setOver(null)}
-              lead={<span className="w-10 text-[15px] tabular-nums text-[var(--grey-500)]">{field.roles.length}</span>}
-              title={field.category}
-              className="py-4 text-[24px] font-medium leading-[1.2] tracking-[-0.02em] text-ink sm:text-[28px]"
-            >
-              <ul className="pb-6 pl-14">
-                {field.roles.map((role, card) => (
-                  <li key={role}>
-                    <button
-                      type="button"
-                      aria-haspopup="dialog"
-                      onClick={() => openRole(f, card)}
-                      onMouseEnter={() => setOver({ field: f, card })}
-                      onMouseLeave={() => setOver({ field: f })}
-                      onFocus={() => setOver({ field: f, card })}
-                      onBlur={() => setOver(null)}
-                      className="py-1.5 text-left text-[18px] leading-[1.4] text-[var(--grey-700)] decoration-[var(--orange)] decoration-2 underline-offset-4 hover:text-ink hover:underline"
-                    >
-                      {role}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </OpenRow>
+
+        <m.ul
+          variants={stagger(0.07)}
+          initial="hidden"
+          whileInView="show"
+          viewport={{ once: true, amount: 0.15 }}
+          className="mt-14 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3"
+        >
+          {ROLE_CATEGORIES.map((cat) => (
+            <Tile
+              key={cat.category}
+              cat={cat}
+              open={hover === cat.category || pinned === cat.category}
+              onHover={(on) => setHover(on ? cat.category : null)}
+              onToggle={() => setPinned((p) => (p === cat.category ? null : cat.category))}
+            />
           ))}
-        </div>
+        </m.ul>
       </div>
-      <RolePopup role={popup} onClose={close} onExited={restoreFocus} fromCard={false} />
     </section>
   );
 }
