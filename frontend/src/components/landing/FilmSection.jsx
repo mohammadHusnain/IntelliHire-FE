@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { m, useScroll, useTransform } from "motion/react";
 import ProductFilm from "./ProductFilm";
 import SectionPill from "./SectionPill";
@@ -29,14 +29,15 @@ function Shrinking() {
   const [end, setEnd] = useState({ x: 0, y: 0, scale: 0.3 });
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     // Offsets, not rectangles: the film may already be part of the way there.
     const measure = () => {
+      if (!film.current || !slot.current) return; // the page was left: the observer reports that too
       const middle = (el) => [el.offsetLeft + el.offsetWidth / 2, el.offsetTop + el.offsetHeight / 2];
       const [from, to] = [middle(film.current), middle(slot.current)];
       setEnd({ x: slot.current.offsetParent.offsetLeft + to[0] - from[0], y: to[1] - from[1], scale: slot.current.offsetWidth / film.current.offsetWidth });
     };
-    measure();
+    // The observer also reports once at the start, after the browser has laid the page out by itself.
     const watch = new ResizeObserver(measure);
     watch.observe(film.current);
     watch.observe(slot.current);

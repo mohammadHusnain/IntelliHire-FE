@@ -1,6 +1,7 @@
-import { Component, Suspense } from "react";
+import { Component, startTransition, useEffect, useRef, useState } from "react";
+import { takeTurn } from "@/lib/turns";
 
-/** One section failing to download must not take the page down with it. */
+/** One section failing must not take the page down with it. */
 class Guard extends Component {
   state = { failed: false };
   static getDerivedStateFromError() {
@@ -11,14 +12,42 @@ class Guard extends Component {
   }
 }
 
-/** Loads one section on its own, holding its place meanwhile. `heights` are its real heights on phone, tablet and desktop. */
-export default function SectionSlot({ id, heights: [phone, tablet, desktop], children }) {
-  const place = (
-    <div id={id} aria-hidden data-section-loading className="lp-slot" style={{ "--phone": phone, "--tablet": tablet, "--desktop": desktop }} />
-  );
-  return (
-    <Guard>
-      <Suspense fallback={place}>{children}</Suspense>
-    </Guard>
-  );
+/**
+ * Holds a section's place until its turn comes, or until it is about to be seen. `load` fetches the section.
+ * `heights` are its real heights on phone, tablet and desktop.
+ */
+export default function SectionSlot({ id, heights: [phone, tablet, desktop], load }) {
+  const [Section, setSection] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const place = useRef(null);
+  const placed = useRef(null);
+
+  useEffect(() => {
+    const turn = takeTurn(() =>
+      load().then(
+        (mod) => new Promise((done) => {
+          placed.current = done;
+          startTransition(() => setSection(() => mod.default));
+        }),
+        () => setFailed(true),
+      ),
+    );
+    const near = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver((seen) => seen.some((s) => s.isIntersecting) && turn.hurry(), { rootMargin: "100% 0px" });
+    if (near) near.observe(place.current);
+    else turn.hurry();
+    return () => {
+      near?.disconnect();
+      turn.cancel();
+      placed.current?.();
+    };
+  }, [load]);
+
+  // The next section waits until this one stands.
+  useEffect(() => {
+    if (Section) placed.current?.();
+  }, [Section]);
+
+  if (failed) return null;
+  if (Section) return <Guard><Section /></Guard>;
+  return <div ref={place} id={id} aria-hidden data-section-loading className="lp-slot" style={{ "--phone": phone, "--tablet": tablet, "--desktop": desktop }} />;
 }

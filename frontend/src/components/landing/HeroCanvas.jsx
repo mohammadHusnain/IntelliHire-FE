@@ -1,8 +1,15 @@
-import { useEffect, useMemo, useRef } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { BufferGeometry, CanvasTexture, Color, DoubleSide, Euler, ExtrudeGeometry, Float32BufferAttribute, Object3D, Path, Plane, PlaneGeometry, Quaternion, Raycaster, Shape, ShapeGeometry, SRGBColorSpace, Vector2, Vector3 } from "three";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createRoot, extend, useFrame, useThree } from "@react-three/fiber";
+import {
+  AmbientLight, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, Euler, ExtrudeGeometry, Float32BufferAttribute, Group, InstancedMesh, LineBasicMaterial, LineSegments,
+  Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, Path, Plane, PlaneGeometry, Quaternion, Raycaster, ShadowMaterial, Shape, ShapeGeometry, SRGBColorSpace, Vector2, Vector3,
+} from "three";
+import { drawn } from "@/lib/turns";
 import PaperBurst from "./PaperBurst";
 import { EYE, FRONT, LINES_END, PITCH_U, PRINT, RAISED, RAISED_PRINT, SHEETS, SHEET_H, SHEET_W, STAGE_H, STAGE_W, TILT, nameLines, raisedSheet } from "./heroDesk";
+
+// Only what this scene is made of: the ready-made <Canvas> brings all of three.js along.
+extend({ AmbientLight, DirectionalLight, Group, InstancedMesh, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, ShadowMaterial });
 
 const THICKNESS = 3;
 const REACH = 150; // how far from the pointer sheets still answer
@@ -309,21 +316,57 @@ function Desk({ picked, role, onReady }) {
   );
 }
 
+const SCENE = {
+  flat: true,
+  shadows: "percentage",
+  dpr: [1, 1.5],
+  gl: { alpha: true, antialias: true, powerPreference: "low-power" },
+  camera: { fov: FOV, near: 50, far: 4000, position: [0, 0, EYE] },
+};
+
+/** Lets the graphics card prepare the programs on its own, while the page goes on, and only then starts drawing. */
+async function warmUp({ gl, scene, camera, setFrameloop, invalidate }) {
+  gl.debug.checkShaderErrors = false; // asking for the result would make the page wait for the graphics card
+  await drawn();
+  await gl.compileAsync(scene, camera);
+  setFrameloop("demand");
+  invalidate();
+}
+
 /** The hero's 3D picture. Draws only while something moves. `onLost` is called if the browser takes the 3D context away. */
 export default function HeroCanvas({ picked, role, onReady, onLost }) {
+  const canvas = useRef(null);
+  const [root, setRoot] = useState(null);
+  const [error, setError] = useState(null);
+  if (error) throw error; // the still picture stays
+
+  useEffect(() => {
+    const el = canvas.current;
+    const made = createRoot(el);
+    let frameloop = "never"; // until its programs are ready
+    const created = (state) => warmUp(state).then(() => { frameloop = "demand"; }, setError);
+    const lost = () => onLost?.();
+    el.addEventListener("webglcontextlost", lost, { once: true });
+    const watch = new ResizeObserver(([{ contentRect: { width, height } }]) => {
+      if (!width || !height) return;
+      const size = { width, height, top: 0, left: 0 };
+      made.configure({ ...SCENE, frameloop, size, onCreated: created }).then(drawn).then(() => setRoot(made), setError);
+    });
+    watch.observe(el.parentElement);
+    return () => {
+      watch.disconnect();
+      el.removeEventListener("webglcontextlost", lost);
+      made.unmount();
+    };
+  }, [onLost]);
+
+  useEffect(() => {
+    root?.render(<Desk picked={picked} role={role} onReady={onReady} />);
+  }, [root, picked, role, onReady]);
+
   return (
-    <Canvas
-      flat
-      shadows="percentage"
-      frameloop="demand"
-      dpr={[1, 1.5]}
-      gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}
-      camera={{ fov: FOV, near: 50, far: 4000, position: [0, 0, EYE] }}
-      onCreated={({ gl }) => gl.domElement.addEventListener("webglcontextlost", () => onLost?.(), { once: true })}
-      style={{ pointerEvents: "none" }}
-      aria-hidden="true"
-    >
-      <Desk picked={picked} role={role} onReady={onReady} />
-    </Canvas>
+    <div className="h-full w-full" style={{ pointerEvents: "none" }} aria-hidden="true">
+      <canvas ref={canvas} className="block" />
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { ChevronRight, Menu, Search, X } from "lucide-react";
 import BrandLogo from "@/components/shared/BrandLogo";
@@ -53,6 +53,20 @@ function Sidebar({ pathname, onNavigate, homeTo, brandTag, nav, renderTop, rende
         ))}
       </nav>
       {renderBottom && renderBottom(onNavigate)}
+    </div>
+  );
+}
+
+/** Stands in for a screen while its code arrives. Usually it is there already and this is never seen. */
+function ScreenWait() {
+  return (
+    <div role="status" className="screen-wait space-y-5">
+      <span className="sr-only">Loading</span>
+      <div className="h-8 w-56 rounded-lg bg-stone-200/70" />
+      <div className="grid gap-4 sm:grid-cols-3">
+        {[0, 1, 2].map((n) => <div key={n} className="h-28 rounded-2xl bg-stone-200/50" />)}
+      </div>
+      <div className="h-72 rounded-2xl bg-stone-200/40" />
     </div>
   );
 }
@@ -193,7 +207,10 @@ export default function AppShell({
         </header>
 
         <main key={pathname} className="mx-auto max-w-[1280px] px-4 pb-16 pt-6 animate-fade-in sm:px-6 sm:pt-8 lg:px-8">
-          <Outlet />
+          {/* The click is answered at once: the frame stays and only this part waits for a screen that is still on its way. */}
+          <Suspense fallback={<ScreenWait />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
 

@@ -1,4 +1,4 @@
-import { lazy, useEffect } from "react";
+import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { LazyMotion } from "motion/react";
 import PublicNavbar from "@/components/layout/PublicNavbar";
@@ -9,22 +9,26 @@ import SectionSlot from "@/components/landing/SectionSlot";
 import CursorDot from "@/components/landing/CursorDot";
 import { scrollToSection } from "@/hooks/useSectionNav";
 import { startSmoothScroll } from "@/lib/smoothScroll";
+import { whenIdle } from "@/lib/idle";
+import { hurryTurns } from "@/lib/turns";
 import "@/components/landing/landing.css";
 
 const loadFeatures = () => import("@/lib/motionFeatures").then((mod) => mod.default);
+// A section starts with its motion ready: features arriving later would make everything on the page draw again.
+const section = (load) => () => Promise.all([load(), loadFeatures()]).then(([mod]) => mod);
 
 // `heights`: the section's real height on a phone (375), tablet (820) and desktop (1440), held while it loads.
 const SECTIONS = [
-  { key: "film", id: "film", heights: ["923px", "1040px", "260svh"], Section: lazy(() => import("@/components/landing/FilmSection")) },
-  { key: "roles", id: "roles", heights: ["952px", "1051px", "1125px"], Section: lazy(() => import("@/components/landing/RoleCarousel")) },
-  { key: "platform", id: "platform", heights: ["2914px", "2905px", "2406px"], Section: lazy(() => import("@/components/landing/PlatformTabs")) },
-  { key: "report", id: "report", heights: ["2544px", "2104px", "300svh"], Section: lazy(() => import("@/components/landing/ReportAnatomy")) },
-  { key: "facts", heights: ["190px", "241px", "193px"], Section: lazy(() => import("@/components/landing/FactStrip")) },
-  { key: "how-it-works", id: "how-it-works", heights: ["4310px", "3743px", "460svh"], Section: lazy(() => import("@/components/landing/PipelineSection")) },
-  { key: "principles", heights: ["1228px", "1154px", "1116px"], Section: lazy(() => import("@/components/landing/PrinciplesBand")) },
-  { key: "disciplines", id: "disciplines", heights: ["1437px", "1830px", "1258px"], Section: lazy(() => import("@/components/landing/DisciplinesWall")) },
-  { key: "faq", id: "faq", heights: ["1392px", "1272px", "953px"], Section: lazy(() => import("@/components/landing/FaqSection")) },
-  { key: "final", heights: ["954px", "968px", "784px"], Section: lazy(() => import("@/components/landing/FinalCta")) },
+  { key: "film", id: "film", heights: ["923px", "1040px", "260svh"], load: section(() => import("@/components/landing/FilmSection")) },
+  { key: "roles", id: "roles", heights: ["952px", "1051px", "1125px"], load: section(() => import("@/components/landing/RoleCarousel")) },
+  { key: "platform", id: "platform", heights: ["2914px", "2905px", "2406px"], load: section(() => import("@/components/landing/PlatformTabs")) },
+  { key: "report", id: "report", heights: ["2544px", "2104px", "300svh"], load: section(() => import("@/components/landing/ReportAnatomy")) },
+  { key: "facts", heights: ["190px", "241px", "193px"], load: section(() => import("@/components/landing/FactStrip")) },
+  { key: "how-it-works", id: "how-it-works", heights: ["4310px", "3743px", "460svh"], load: section(() => import("@/components/landing/PipelineSection")) },
+  { key: "principles", heights: ["1856px", "1545px", "1071px"], load: section(() => import("@/components/landing/PrinciplesBand")) },
+  { key: "disciplines", id: "disciplines", heights: ["1437px", "1830px", "1258px"], load: section(() => import("@/components/landing/DisciplinesWall")) },
+  { key: "faq", id: "faq", heights: ["1392px", "1272px", "953px"], load: section(() => import("@/components/landing/FaqSection")) },
+  { key: "final", heights: ["954px", "968px", "784px"], load: section(() => import("@/components/landing/FinalCta")) },
 ];
 
 export default function LandingPage() {
@@ -32,13 +36,17 @@ export default function LandingPage() {
 
   useEffect(() => startSmoothScroll(), []);
 
+  // The files come in the background once the hero is there. Building the sections waits for its turn (SectionSlot).
+  useEffect(() => whenIdle(() => SECTIONS.forEach(({ load }) => load().catch(() => {}))), []);
+
   // Arriving on /#faq: wait until the sections above it have their real heights, then go straight there.
   useEffect(() => {
     if (!hash) return;
+    hurryTurns();
     const id = decodeURIComponent(hash.slice(1));
     let tries = 0;
     const timer = setInterval(() => {
-      if (document.querySelector("[data-section-loading]") && ++tries < 40) return;
+      if (document.querySelector("[data-section-loading]") && ++tries < 80) return;
       clearInterval(timer);
       scrollToSection(id, "instant");
     }, 80);
@@ -52,11 +60,7 @@ export default function LandingPage() {
         <main>
           <RoleSearchHero />
           <RoleStrip />
-          {SECTIONS.map(({ key, id, heights, Section }) => (
-            <SectionSlot key={key} id={id} heights={heights}>
-              <Section />
-            </SectionSlot>
-          ))}
+          {SECTIONS.map(({ key, ...slot }) => <SectionSlot key={key} {...slot} />)}
         </main>
         <CursorDot />
       </LazyMotion>

@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useState } from "react";
 import HeroSheets from "./HeroSheets";
 import useReducedMotion from "@/hooks/useReducedMotion";
+import { takeTurn } from "@/lib/turns";
 
 const HeroCanvas = lazy(() => import("./HeroCanvas"));
 
@@ -32,7 +33,7 @@ class KeepStill extends Component {
 }
 
 /**
- * The still picture at once, replaced in place by the 3D one when the page is idle and the device suits it.
+ * The still picture at once, replaced in place by the 3D one when the rest of the page stands and the device suits it.
  * It lies between the headline and the words below it; on a phone it stands under them.
  */
 export default function HeroVisual({ picked, role }) {
@@ -49,12 +50,10 @@ export default function HeroVisual({ picked, role }) {
     };
     const screen = window.matchMedia?.(ROOMY);
     screen?.addEventListener("change", start);
-    const idle = window.requestIdleCallback;
-    const id = idle ? idle(start, { timeout: 2500 }) : setTimeout(start, 600);
+    const turn = takeTurn(start, { late: true });
     return () => {
       screen?.removeEventListener("change", start);
-      if (idle) window.cancelIdleCallback(id);
-      else clearTimeout(id);
+      turn.cancel();
     };
   }, [reduced]);
 

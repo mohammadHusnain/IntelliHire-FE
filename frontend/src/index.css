@@ -502,6 +502,7 @@
 
   /* Animation helper classes (use with @keyframes already defined below) */
   .animate-fade-in       { animation: fadeIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .screen-wait           { animation: fadeIn 240ms 140ms both; }
   .animate-fade-in-up    { animation: wordFadeUp 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
   .animate-modal-in      { animation: modalIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
   .animate-panel-in      { animation: panelIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }

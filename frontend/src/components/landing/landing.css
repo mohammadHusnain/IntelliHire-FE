@@ -225,6 +225,8 @@
 /* A role card is a sheet of paper. One of them is live: ink runs over its picture and its question is asked. */
 .lp-role { border: 1px solid var(--line-strong); background: var(--surface); transition: border-color 300ms var(--ease-premium); }
 .lp-role[data-live="true"] { border-color: var(--text-primary); }
+/* Most cards of the row wait outside the screen: their pictures cost nothing until they come near. */
+.lp-role-art { aspect-ratio: 320 / 220; content-visibility: auto; }
 .lp-ink { position: absolute; top: var(--iy, 104%); left: var(--ix, 92%); width: 236%; aspect-ratio: 1; border-radius: 47% 53% 56% 44% / 52% 45% 55% 48%; background: var(--orange-light); translate: -50% -50%; scale: 0; transition: scale 560ms var(--ease-premium), rotate 900ms var(--ease-premium); }
 /* Two bulges on the rim, so the ink arrives as a liquid and not as a circle. */
 .lp-ink::before, .lp-ink::after { content: ""; position: absolute; width: 34%; aspect-ratio: 1; border-radius: 50%; background: inherit; }
