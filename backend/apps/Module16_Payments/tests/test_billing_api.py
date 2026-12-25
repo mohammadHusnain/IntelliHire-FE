@@ -10,7 +10,7 @@ from apps.common.choices import MemberRole
 from .. import stripe_api
 from ..models import Payment, Plan, SubscriptionStatus
 from ..services import catalog, plans
-from .conftest import BILLING, subscribe
+from .conftest import BILLING, stripe_subscription, subscribe
 
 pytestmark = pytest.mark.django_db
 
@@ -87,7 +87,7 @@ class TestCheckout:
         (customer,) = fake_stripe.params("/v1/customers")
         assert customer == {"name": company.name, "email": company.official_email, "metadata": {"company_id": str(company.pk)}}
         assert fake_stripe.calls[0][3] == f"intellihire-customer-{company.pk}"  # idempotent: a double click never makes two customers
-        (session,) = fake_stripe.params("/v1/checkout/sessions")
+        (session,) = [params for method, path, params, _ in fake_stripe.calls if (method, path) == ("POST", "/v1/checkout/sessions")]
         pro = Plan.objects.get(code="pro")
         assert session["mode"] == "subscription" and session["line_items"] == [{"price": pro.stripe_price_id, "quantity": 1}]
         assert session["client_reference_id"] == str(company.pk) and session["customer"] == plans.subscription_for(company).stripe_customer_id
@@ -122,6 +122,19 @@ class TestCheckout:
         subscribe(company, plan="pro")
         response = admin_client.post(f"{BILLING}checkout/", {"plan": "business"}, format="json")
         assert response.status_code == 409 and response.json()["code"] == "already_subscribed" and fake_stripe.calls == []
+
+    def test_a_second_checkout_closes_the_first_page_so_only_one_can_be_paid(self, admin_client, stripe_keys, fake_stripe):
+        first, second = (admin_client.post(f"{BILLING}checkout/", {"plan": plan}, format="json").json()["session_id"] for plan in ("pro", "business"))
+        assert (fake_stripe.sessions[first]["status"], fake_stripe.sessions[second]["status"]) == ("expired", "open")
+
+    @pytest.mark.parametrize("status,expected", [("active", 409), ("past_due", 409), ("incomplete", 200), ("canceled", 200)])
+    def test_a_payment_whose_webhook_has_not_arrived_blocks_a_second_one(self, admin_client, company, stripe_keys, fake_stripe, status, expected):
+        assert admin_client.post(f"{BILLING}checkout/", {"plan": "pro"}, format="json").status_code == 200
+        customer = plans.subscription_for(company).stripe_customer_id
+        fake_stripe.subscriptions["sub_new"] = stripe_subscription("sub_new", customer=customer, company=company, status=status)
+        response = admin_client.post(f"{BILLING}checkout/", {"plan": "pro"}, format="json")
+        assert response.status_code == expected
+        assert fake_stripe.paths("POST").count("/v1/checkout/sessions") == (1 if expected == 409 else 2)
 
     def test_without_stripe_nothing_can_be_bought(self, admin_client, fake_stripe):
         response = admin_client.post(f"{BILLING}checkout/", {"plan": "pro"}, format="json")

@@ -43,6 +43,7 @@ class FakeStripe:
         self.subscriptions = {}
         self.prices = {}
         self.portal_configurations = []
+        self.sessions = {}  # Checkout session id -> its object
         self.failing = {}  # path prefix -> StripeError raised for it
         self._n = itertools.count(1)
 
@@ -73,8 +74,19 @@ class FakeStripe:
             self.prices[params["lookup_key"]] = price
             return price
         if (method, path) == ("POST", "/v1/checkout/sessions"):
-            n = self.n()
-            return {"id": f"cs_test_{n}", "object": "checkout.session", "url": f"https://checkout.stripe.com/c/pay/cs_test_{n}"}
+            session_id = f"cs_test_{self.n()}"
+            self.sessions[session_id] = {
+                "id": session_id, "object": "checkout.session", "customer": params["customer"], "status": "open", "url": f"https://checkout.stripe.com/c/pay/{session_id}",
+            }  # fmt: skip
+            return self.sessions[session_id]
+        if (method, path) == ("GET", "/v1/checkout/sessions"):
+            return {"object": "list", "data": [s for s in self.sessions.values() if s["customer"] == params["customer"] and s["status"] == params["status"]]}
+        if method == "POST" and path.startswith("/v1/checkout/sessions/") and path.endswith("/expire"):
+            session = self.sessions[path.split("/")[4]]
+            session["status"] = "expired"
+            return session
+        if (method, path) == ("GET", "/v1/subscriptions"):
+            return {"object": "list", "data": [s for s in self.subscriptions.values() if s["customer"] == params["customer"] and s["status"] != "canceled"]}
         if (method, path) == ("POST", "/v1/billing_portal/sessions"):
             return {"id": f"bps_{self.n()}", "object": "billing_portal.session", "url": "https://billing.stripe.com/p/session/test_1"}
         if (method, path) == ("GET", "/v1/billing_portal/configurations"):

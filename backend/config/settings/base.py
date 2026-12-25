@@ -410,9 +410,9 @@ STRIPE_API_URL = "https://api.stripe.com"
 STRIPE_TIMEOUT_SECONDS = 15
 STRIPE_WEBHOOK_TOLERANCE_SECONDS = 300  # a signed event older (or newer) than this is refused, so a captured one cannot be replayed
 STRIPE_PORTAL_CACHE_SECONDS = 6 * 3600  # how long the id of the billing portal configuration is remembered
-# Off only in the test settings, so that the other modules' tests can open as many jobs as they need; the plan limit
-# tests switch it back on.
-BILLING_ENFORCE_LIMITS = env.bool("BILLING_ENFORCE_LIMITS", default=True)
+# On by default only once payments are set up: otherwise a company at the Free limit would have no way to upgrade.
+# Off in the test settings, so that the other modules' tests can open as many jobs as they need.
+BILLING_ENFORCE_LIMITS = env.bool("BILLING_ENFORCE_LIMITS", default=bool(STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET))
 
 # --- Tracking (Module10_Tracking) ---------------------------------------------------------------------------------
 TRACKING_REMINDER_HOURS = 48  # an unstarted interview gets one reminder this long before it expires

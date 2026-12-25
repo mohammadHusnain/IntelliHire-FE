@@ -47,3 +47,12 @@ if _PROVIDER_KEY and not globals().get(_PROVIDER_KEY):
 # The live interview talks to Gemini directly, whatever the scoring provider is, so it needs its own key.
 if not GEMINI_API_KEY:  # noqa: F405
     raise RuntimeError("GEMINI_API_KEY must be set in production: the live screening and technical interviews need it.")
+
+# Never run candidate code on the application server, whatever the .env says (base.py derives this from DEBUG there).
+CODE_EXEC_ALLOW_LOCAL = False
+
+# Several server processes need a shared channel layer or community chat messages get lost; the broker's Redis will do.
+if not CHANNEL_REDIS_URL and CELERY_BROKER_URL.startswith(("redis://", "rediss://")):  # noqa: F405
+    CHANNEL_LAYERS = {
+        "default": {"BACKEND": "channels_redis.core.RedisChannelLayer", "CONFIG": {"hosts": [CELERY_BROKER_URL], "capacity": 500, "expiry": 15}}  # noqa: F405
+    }

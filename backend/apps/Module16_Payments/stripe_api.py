@@ -107,6 +107,16 @@ class StripeClient:
     def create_checkout_session(self, params):
         return self.request("POST", "/v1/checkout/sessions", params)
 
+    def list_open_checkout_sessions(self, customer):
+        return self.request("GET", "/v1/checkout/sessions", {"customer": customer, "status": "open", "limit": 100}).get("data") or []
+
+    def expire_checkout_session(self, session_id):
+        return self.request("POST", f"/v1/checkout/sessions/{session_id}/expire")
+
+    def list_subscriptions(self, customer):
+        """The customer's subscriptions that have not ended (Stripe leaves canceled ones out)."""
+        return self.request("GET", "/v1/subscriptions", {"customer": customer, "limit": 100}).get("data") or []
+
     def create_portal_session(self, params):
         return self.request("POST", "/v1/billing_portal/sessions", params)
 

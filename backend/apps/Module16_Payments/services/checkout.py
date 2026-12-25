@@ -32,6 +32,30 @@ def _billing_url(query):
     return f"{settings.FRONTEND_URL}/company/billing?{query}"
 
 
+def _ensure_not_subscribed(subscription):
+    if subscription.stripe_subscription_id:
+        raise ApiError(f"The company already has the {subscription.plan.name} plan. Change or cancel it in the billing portal.", "already_subscribed", 409)
+
+
+def _close_other_ways_to_pay(api, customer):
+    """At most one payable page per company, so a second tab cannot start a second subscription.
+
+    Subscriptions are read before and after: a payment made just now may not have reached us by webhook yet, and one can
+    complete while the open pages are being expired.
+    """
+
+    def ensure_none_paid():
+        if any(s.get("status") not in ("incomplete", "incomplete_expired", "canceled") for s in api.list_subscriptions(customer)):
+            raise ApiError("A payment for this company has already been made and is being confirmed. Refresh this page in a moment.", "already_subscribed", 409)
+
+    ensure_none_paid()
+    open_sessions = api.list_open_checkout_sessions(customer)
+    for session in open_sessions:
+        api.expire_checkout_session(session["id"])
+    if open_sessions:
+        ensure_none_paid()
+
+
 def start_checkout(*, company, plan_code):
     """A Stripe Checkout session for `plan_code` -> {"url", "session_id"}. The browser is sent to `url`."""
     require_payments()
@@ -43,10 +67,7 @@ def start_checkout(*, company, plan_code):
     api = stripe_api.client()
     with transaction.atomic():
         subscription = plans.subscription_for(company, lock=True)
-        if subscription.stripe_subscription_id:
-            raise ApiError(
-                f"The company already has the {subscription.plan.name} plan. Change or cancel it in the billing portal.", "already_subscribed", 409
-            )  # fmt: skip
+        _ensure_not_subscribed(subscription)
         if not subscription.stripe_customer_id:
             customer = _stripe(
                 lambda: api.create_customer(name=company.name, email=company.official_email, company_id=str(company.pk)),
@@ -56,19 +77,23 @@ def start_checkout(*, company, plan_code):
             subscription.save(update_fields=["stripe_customer_id", "updated_at"])
     price = _stripe(lambda: catalog.ensure_price(plan, api), "The payment page could not be opened:")
     reference = {"company_id": str(company.pk), "plan": plan.code}
-    session = _stripe(
-        lambda: api.create_checkout_session({
-            "mode": "subscription",
-            "customer": subscription.stripe_customer_id,
-            "client_reference_id": str(company.pk),
-            "line_items": [{"price": price, "quantity": 1}],
-            "success_url": _billing_url("checkout=success&session_id={CHECKOUT_SESSION_ID}"),
-            "cancel_url": _billing_url("checkout=cancelled"),
-            "metadata": reference,
-            "subscription_data": {"metadata": reference},
-        }),
-        "The payment page could not be opened:",
-    )  # fmt: skip
+    with transaction.atomic():  # the row lock makes two clicks at the same moment take turns
+        subscription = plans.subscription_for(company, lock=True)
+        _ensure_not_subscribed(subscription)
+        _stripe(lambda: _close_other_ways_to_pay(api, subscription.stripe_customer_id), "The payment page could not be opened:")
+        session = _stripe(
+            lambda: api.create_checkout_session({
+                "mode": "subscription",
+                "customer": subscription.stripe_customer_id,
+                "client_reference_id": str(company.pk),
+                "line_items": [{"price": price, "quantity": 1}],
+                "success_url": _billing_url("checkout=success&session_id={CHECKOUT_SESSION_ID}"),
+                "cancel_url": _billing_url("checkout=cancelled"),
+                "metadata": reference,
+                "subscription_data": {"metadata": reference},
+            }),
+            "The payment page could not be opened:",
+        )  # fmt: skip
     return {"url": session["url"], "session_id": session["id"]}
 
 
