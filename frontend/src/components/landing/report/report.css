@@ -1,10 +1,20 @@
 /* "Know exactly where you stand." The report as a place on a scale. Fetched together with the section. */
-.rp-tile { --on-dark: rgb(255 255 255 / 0.72); --tick: rgb(255 255 255 / 0.28); display: grid; gap: 1.75rem; margin-top: 2.5rem; overflow: hidden; border-radius: 16px; background: var(--black); padding: 1.25rem; color: var(--on-dark); }
+.rp-tile { --on-dark: rgb(255 255 255 / 0.72); --tick: rgb(255 255 255 / 0.28); display: grid; gap: 1.75rem; margin-top: 2.5rem; overflow: clip; border-radius: 16px; background: var(--black); padding: 1.25rem; color: var(--on-dark); --run: 1900ms cubic-bezier(0.3, 0.1, 0.2, 1); --roll: 1000ms var(--ease-premium) 500ms; }
+.rp-tile[data-picked="true"] { --run: 700ms cubic-bezier(0.3, 0.1, 0.2, 1); --roll: 500ms var(--ease-premium); }
+@media (prefers-reduced-motion: no-preference) { .rp-tile[data-play="false"] { --to: 0 !important; --row: 0 !important; } }
 .rp-tile :focus-visible { outline-color: #fff; }
-.rp-photo { order: -1; width: 100%; aspect-ratio: 16 / 10; border-radius: 8px; object-fit: cover; object-position: 70% 40%; }
+.rp-photo { order: -1; aspect-ratio: 16 / 10; border-radius: 8px; }
+.rp-photo img { object-position: 70% 40%; }
 .rp-score { display: flex; min-width: 0; flex-direction: column; gap: 1.5rem; }
 .rp-reading { display: grid; gap: 1rem; }
-.rp-number { font-size: clamp(8rem, 38vw, 13rem); font-weight: 500; line-height: 0.76; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; color: #fff; }
+.rp-number { font-size: clamp(8rem, 38vw, 13rem); font-weight: 500; line-height: 0.76; letter-spacing: -0.05em; color: #fff; }
+/* Alone in its row, it can keep the digits of the typeface, which stand on the left edge. */
+.rp-number .lp-count { font-family: inherit; }
+.lp-stage .rp-number .lp-count::after { animation: none; transition: --count var(--run); }
+/* The names of the levels, one above the other: they roll by until the one that is reached. */
+.rp-level { position: relative; height: 1.15em; overflow: clip; font-size: 32px; font-weight: 500; line-height: 1.15; letter-spacing: -0.02em; color: #fff; }
+.rp-level > span:last-child { display: grid; transform: translateY(calc(var(--row) * -25%)); transition: transform var(--roll); }
+.rp-level b { font-weight: inherit; white-space: nowrap; }
 .rp-scores { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .rp-pick { min-height: 44px; border: 1px solid var(--tick); border-radius: 999px; padding-inline: 0.9rem; font-size: 15px; font-weight: 500; color: #fff; transition: background-color 160ms var(--ease-premium), color 160ms var(--ease-premium); }
 .rp-pick[aria-pressed="true"] { border-color: #fff; background: #fff; color: var(--text-primary); }
@@ -12,28 +22,33 @@
 
 /* A hundred ticks, one marker. Its box is as wide as the ruler, so moving it by 77% puts it on 77. */
 .rp-ticks { position: relative; height: 5.5rem; }
-.rp-ticks svg { position: absolute; inset: auto 0 0; width: 100%; height: 2.25rem; overflow: visible; color: var(--tick); }
+.rp-ticks svg { position: absolute; inset: auto 0 0; width: 100%; height: 2.25rem; overflow: visible; }
+.rp-ticks > svg { color: var(--tick); }
+/* The lit ticks lie still behind a window that opens to the right: the window moves one way, what is in it the other. */
+.rp-lit, .rp-lit > span { position: absolute; inset: 0; transition: transform var(--run); }
+.rp-lit { overflow: clip; transform: translateX(calc(var(--to) * 1% - 100%)); }
+.rp-lit > span { transform: translateX(calc(100% - var(--to) * 1%)); }
 .rp-tick-fine { display: none; }
 .rp-other { display: none; position: absolute; bottom: 2.75rem; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; border: 1.5px solid var(--on-dark); }
-.rp-marker { position: absolute; inset: 0; transform: translateX(var(--to)); transition: transform 700ms var(--ease-premium); pointer-events: none; }
+.rp-marker { position: absolute; inset: 0; transform: translateX(calc(var(--to) * 1%)); transition: transform var(--run); pointer-events: none; }
 .rp-marker i { position: absolute; inset: 0 auto 0 -1.5px; width: 3px; border-radius: 9px; background: var(--orange); }
 .rp-marker i::before { content: ""; position: absolute; top: 0; left: 50%; width: 21px; height: 21px; border-radius: 50%; background: var(--orange); transform: translateX(-50%); }
-.rp-tile[data-play="false"] .rp-marker { transform: none; }
+.rp-line { position: relative; z-index: 1; display: block; height: 3px; margin-bottom: -2px; background: #fff; transform: scaleX(calc(var(--to) / 100)); transform-origin: 0 50%; transition: transform var(--run); }
 .rp-levels { display: flex; border-top: 1px solid var(--tick); font-size: 14px; line-height: 1.2; }
-.rp-levels li { position: relative; display: grid; flex-basis: 0; min-width: 0; gap: 4px; padding-top: 0.75rem; }
-.rp-levels li::before { content: ""; position: absolute; top: -2px; left: 0; width: 100%; height: 3px; background: #fff; transform: scaleX(0); transform-origin: 0 50%; transition: transform 500ms var(--ease-premium); }
-.rp-levels li[data-on="true"]::before { transform: none; }
+.rp-levels li { display: grid; flex-basis: 0; min-width: 0; gap: 4px; padding-top: 0.75rem; transition: color 300ms var(--ease-premium); }
 .rp-levels b { display: none; font-weight: 500; }
-.rp-levels li[data-on="true"] { color: #fff; }
+.rp-tile[data-play="true"] .rp-levels li[data-on="true"] { color: #fff; }
 
 /* The findings, line by line, like the document they are taken from. */
-.rp-finding { display: grid; gap: 1.5rem; border-bottom: 1px solid var(--line-strong); padding-block: 2.25rem; font-size: 16px; line-height: 1.5; }
+.rp-finding { position: relative; display: grid; gap: 1.5rem; border-bottom: 1px solid var(--line); padding-block: 2.25rem; font-size: 16px; line-height: 1.5; }
 .rp-finding:last-child { border-bottom: 0; padding-bottom: 0; }
+.rp-finding:not(:last-child)::after { content: ""; position: absolute; inset: auto 0 -1px; height: 1px; background: var(--grey-500); transform-origin: 0 50%; }
 .rp-parts { display: grid; gap: 1.25rem; }
 
 @media (min-width: 40rem) {
   .rp-tile { padding: 2rem; }
-  .rp-photo { aspect-ratio: 2 / 1; object-position: 70% 30%; }
+  .rp-photo { aspect-ratio: 2 / 1; }
+  .rp-photo img { object-position: 70% 30%; }
   .rp-reading { grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 2rem; }
   .rp-tick-fine { display: inline; }
   .rp-other { display: block; }
@@ -47,6 +62,19 @@
   .rp-ruler { grid-column: 1 / -1; }
   .rp-finding { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 3.5rem; padding-block: 2.75rem; }
 }
+/* Scrolling moves these by itself, without a script. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .rp-finding::after { animation: ws-grow linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 48rem) {
+  @supports (animation-timeline: view()) {
+    .rp-tile { animation: rp-arrive linear both; animation-timeline: view(); animation-range: entry 0% entry 80%; }
+  }
+}
+@keyframes rp-arrive { from { transform: translateY(5rem) scale(0.88); } }
 @media (prefers-reduced-motion: reduce) {
-  .rp-marker, .rp-levels li::before, .rp-pick { transition: none; }
+  .rp-tile :is(.rp-pick, .rp-levels li, .rp-level > span, .rp-lit, .rp-lit > span, .rp-marker, .rp-line) { transition: none; }
+  .lp-stage .rp-number .lp-count::after { transition: none; }
 }

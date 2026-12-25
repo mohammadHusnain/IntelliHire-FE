@@ -10,21 +10,25 @@ const setOf = (name) =>
     .map(([match, url]) => ({ url, width: Number(match[2]) }))
     .sort((a, b) => a.width - b.width);
 
-/** A photograph from assets/photos in the size the screen needs, fetched when the reader comes near. `sizes` says how wide it is shown. */
+/**
+ * A photograph from assets/photos in the size the screen needs, fetched when the reader comes near. `sizes` says how wide it is shown.
+ * It stands in a frame (`className`) and drifts a little inside it as the page scrolls.
+ */
 export default function Photo({ name, alt, sizes, className = "" }) {
   const set = setOf(name);
   const [width, height] = SIZE[name];
   return (
-    <img
-      src={set[1].url}
-      srcSet={set.map((one) => `${one.url} ${one.width}w`).join(", ")}
-      sizes={sizes}
-      width={width}
-      height={height}
-      alt={alt}
-      loading="lazy"
-      decoding="async"
-      className={className}
-    />
+    <span className={`lp-frame ${className}`}>
+      <img
+        src={set[1].url}
+        srcSet={set.map((one) => `${one.url} ${one.width}w`).join(", ")}
+        sizes={sizes}
+        width={width}
+        height={height}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+      />
+    </span>
   );
 }

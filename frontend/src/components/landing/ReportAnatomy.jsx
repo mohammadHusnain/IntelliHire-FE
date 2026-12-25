@@ -5,6 +5,7 @@ import { DIMENSION_LABEL, verdictFor } from "@/lib/interview/evaluate";
 import Photo from "./Photo";
 import PillButton from "./PillButton";
 import SectionPill from "./SectionPill";
+import Count, { Counted } from "./motion/Count";
 import SplitHeading from "./motion/SplitHeading";
 import { at } from "./panels/at";
 import { SAMPLE_REPORT as REPORT } from "./sampleReport";
@@ -31,40 +32,55 @@ const TICKS = [
   { points: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], from: 0 },
 ];
 
-/** A score from 0 to 100 as a place on a ruler. The buttons move the marker from one score to the next. */
+const Ticks = () => (
+  <svg viewBox="0 0 100 16" preserveAspectRatio="none" fill="none" stroke="currentColor" shapeRendering="crispEdges">
+    {TICKS.map(({ className, points, from }) => <path key={points[0]} className={className} vectorEffect="non-scaling-stroke" d={points.map((x) => `M${x} ${from}V16`).join("")} />)}
+  </svg>
+);
+
+/**
+ * A score from 0 to 100 as a place on a ruler. Number, marker, lit ticks and line all go to `--to` in the same time:
+ * from zero when the tile is seen, from the score before when another is picked. Only the digits are redrawn; the rest is moved.
+ */
 function Scale() {
-  const [tile, inView] = useInView({ threshold: 0.35 });
+  const [tile, inView] = useInView({ threshold: 0.25 });
   const [current, setCurrent] = useState(SCORES[0]);
+  const [picked, setPicked] = useState(false);
   const level = verdictFor(current.value).label;
+  const row = LEVELS.findIndex(({ label }) => label === level);
+  const pick = (score) => { setCurrent(score); setPicked(true); };
 
   return (
-    <div ref={tile} data-play={inView} className="rp-tile lp-stage">
+    <div ref={tile} data-play={inView} data-picked={picked} className="rp-tile lp-stage" style={{ "--to": current.value, "--row": row }}>
       <div className="rp-score">
         <p className="flex justify-between gap-4 text-[15px]">Practice report, {REPORT.stats.answered} answers<span>Sample data</span></p>
         <div aria-live="polite" className="rp-reading">
-          <p key={current.name} className="rp-number ws-in"><span className="sr-only">{current.name}: </span>{current.value}</p>
+          <p className="rp-number"><span className="sr-only">{current.name}: </span><Count to={current.value} /></p>
           <div>
-            <p className="text-[32px] font-medium leading-[1.1] tracking-[-0.02em] text-white">{level}</p>
-            <p className="mt-2 max-w-[24rem] text-[17px] leading-[1.5]">{current.text}</p>
+            <p className="rp-level">
+              <span className="sr-only">{level}</span>
+              <span aria-hidden="true">{LEVELS.map(({ label }) => <b key={label}>{label}</b>)}</span>
+            </p>
+            <p key={current.name} className="ws-in mt-2 min-h-[3em] max-w-[24rem] text-[17px] leading-[1.5]" style={at(picked ? 0 : 900)}>{current.text}</p>
           </div>
         </div>
         <div role="group" aria-label="Scores in this report" className="rp-scores">
           {SCORES.map((score) => (
-            <button key={score.name} type="button" aria-pressed={score === current} onClick={() => setCurrent(score)} className="rp-pick">{score.name}</button>
+            <button key={score.name} type="button" aria-pressed={score === current} onClick={() => pick(score)} className="rp-pick">{score.name}</button>
           ))}
         </div>
       </div>
 
-      <Photo name="video-interview" alt="A candidate at a laptop, in a video interview" sizes="(min-width: 64rem) 34rem, 100vw" className="rp-photo" />
+      <Photo name="video-interview" alt="A candidate at a laptop, in a video interview" sizes="(min-width: 64rem) 36rem, 100vw" className="rp-photo" />
 
       <div className="rp-ruler" aria-hidden="true">
         <div className="rp-ticks">
-          <svg viewBox="0 0 100 16" preserveAspectRatio="none" fill="none" stroke="currentColor" shapeRendering="crispEdges">
-            {TICKS.map(({ className, points, from }) => <path key={points[0]} className={className} vectorEffect="non-scaling-stroke" d={points.map((x) => `M${x} ${from}V16`).join("")} />)}
-          </svg>
-          {SCORES.map(({ name, value }) => <span key={name} className="rp-other" style={{ left: `${value}%` }} />)}
-          <span className="rp-marker" style={{ "--to": `${current.value}%` }}><i /></span>
+          <Ticks />
+          <span className="rp-lit"><span><Ticks /></span></span>
+          {SCORES.map((score, n) => <span key={score.name} data-on={score === current} className="rp-other ws-in" style={{ left: `${score.value}%`, ...at(1500 + n * 90) }} />)}
+          <span className="rp-marker"><i /></span>
         </div>
+        <span className="rp-line" />
         <ol className="rp-levels">
           {LEVELS.map(({ from, to, label }) => (
             <li key={label} data-on={label === level} style={{ flexGrow: to - from }}><span className="tabular-nums">{from}</span><b>{label}</b></li>
@@ -86,7 +102,7 @@ const Structure = () => COUNTS.map(({ label, count }, side) => (
         <span key={n} className={`ws-in h-9 flex-1 rounded-[4px] ${n < count ? "bg-ink" : "bg-[var(--line)]"}`} style={at(side * 240 + n * 60)} />
       ))}
     </p>
-    <p className="mt-3"><b className="font-medium text-ink">{count} of {REPORT.stats.answered}</b> {label}</p>
+    <p className="mt-3"><b className="font-medium text-ink"><Count to={count} at={side * 240} /> of {REPORT.stats.answered}</b> {label}</p>
   </div>
 ));
 
@@ -97,7 +113,7 @@ const NOTES = [
 const Notes = () => NOTES.map(({ text, Icon, focus }, n) => (
   <p key={text} className="ws-in flex gap-3" style={at(n * 110)}>
     <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-ink ${focus ? "bg-[var(--orange)]" : "bg-[var(--line)]"}`}><Icon size={14} strokeWidth={2} /></span>
-    {text}
+    <span><Counted at={n * 110}>{text}</Counted></span>
   </p>
 ));
 

@@ -1,5 +1,6 @@
 import { Mic } from "lucide-react";
 import { DIMENSION_LABEL } from "@/lib/interview/evaluate";
+import Count from "../motion/Count";
 import { SAMPLE_REPORT } from "../sampleReport";
 import { at } from "./at";
 import { Dial, Meter, Spoken, Wave, WindowBar } from "./parts";
@@ -40,7 +41,7 @@ export const Feedback = () => (
           <div key={key}>
             <div className="flex justify-between">
               <dt className="text-ink">{DIMENSION_LABEL[key]}</dt>
-              <dd className="font-medium tabular-nums text-ink">{value}</dd>
+              <dd className="font-medium text-ink"><Count to={value} at={200 + n * 140} /></dd>
             </div>
             <dd className="mt-2"><Meter value={value} delay={200 + n * 140} /></dd>
           </div>

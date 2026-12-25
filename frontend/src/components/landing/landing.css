@@ -89,6 +89,16 @@
   color: var(--text-primary);
 }
 
+/* A photograph in its frame. While the page scrolls it drifts a little inside it; the browser does that by itself. */
+.lp-frame { display: block; overflow: clip; }
+.lp-frame > img { width: 100%; height: 100%; object-fit: cover; }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .lp-frame > img { animation: lp-pan linear both; animation-timeline: view(); }
+  }
+}
+@keyframes lp-pan { from { transform: scale(1.14) translateY(-5.5%); } to { transform: scale(1.14) translateY(5.5%); } }
+
 /* Beside a picture, where it has less than half the page. */
 .lp-h2-side { font-size: clamp(2.75rem, 4.9vw, 4.5rem); }
 @media (min-width: 64rem) { .lp-h2-last { font-size: clamp(3.5rem, 5.7vw, 5.5rem); } } /* one line beside the picture, with its dot */
@@ -334,13 +344,13 @@
 /* The drawer of CVs, in the Hairline style: one line weight, one bright place. */
 .lp-tray { position: relative; aspect-ratio: 5 / 4; touch-action: pan-y; }
 .lp-tray svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.lp-tray path { fill: var(--paper); stroke: #A9A8A2; stroke-width: 1; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; transition: stroke 260ms var(--ease-premium); }
+.lp-tray path { fill: var(--ground, var(--paper)); stroke: var(--pen, #A9A8A2); stroke-width: 1; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; transition: stroke 260ms var(--ease-premium); }
 .lp-tray .nf { fill: none; }
 .lp-tray .fo { stroke: none; }
-.lp-tray .sil { stroke: #6B6B66; }
+.lp-tray .sil { stroke: var(--pen-strong, #6B6B66); }
 .lp-tray .hi { stroke: var(--orange); stroke-width: 1.5; }
-.lp-tray .lo { stroke: var(--line-strong); }
-.lp-tray .dot { fill: var(--text-primary); }
+.lp-tray .lo { stroke: var(--pen-dim, var(--line-strong)); }
+.lp-tray .dot { fill: var(--pen-dot, var(--text-primary)); }
 
 /* The last call: the page at night. Its buttons turn white. */
 .lp-night { --text-primary: #fff; background: var(--black); color: rgb(255 255 255 / 0.72); }

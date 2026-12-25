@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import { statusLabel } from "@/lib/applicationMap";
+import Count from "../motion/Count";
 import { at } from "./at";
 import { Meter, Spoken, Wave, WindowBar } from "./parts";
 import { APPLICANTS, OVERALL, ROUNDS } from "./sampleHire";
@@ -19,7 +20,7 @@ export const Applicants = () => (
             <span className="truncate font-medium text-ink">{name}</span>
             <span className="flex items-center gap-3">
               <Meter value={match} delay={150 + applied * 260} className="hidden flex-1 sm:block" />
-              <span className="ws-in w-8 text-right font-medium tabular-nums text-ink" style={at(300 + applied * 260)}>{match}%</span>
+              <span className="ws-in w-8 text-right font-medium tabular-nums text-ink" style={at(150 + applied * 260)}><Count to={match} at={150 + applied * 260} />%</span>
             </span>
             <span className={`ws-in hidden text-right sm:block ${rank < 3 ? "text-ink" : "text-[var(--grey-500)]"}`} style={at(2300)}>{statusLabel(status)}</span>
           </li>
@@ -54,7 +55,7 @@ export const Evaluation = () => (
       <div className="flex items-end justify-between gap-6">
         <p>
           <span className="block text-[14px] text-[var(--grey-500)]">Overall score</span>
-          <span className="ws-in mt-1 block text-[64px] font-medium leading-none tracking-[-0.04em] text-ink" style={at(900)}>{OVERALL}</span>
+          <span className="ws-in mt-1 block text-[64px] font-medium leading-none tracking-[-0.04em] text-ink" style={at(500)}><Count to={OVERALL} at={500} /></span>
         </p>
         <p className="ws-in pb-1 text-right" style={at(1200)}>
           <span className="block text-[14px] text-[var(--grey-500)]">AI recommends</span>
@@ -66,7 +67,7 @@ export const Evaluation = () => (
           <div key={name} className="grid grid-cols-[5.5rem_minmax(0,1fr)_2rem] items-center gap-4 sm:grid-cols-[5.5rem_minmax(0,1fr)_2rem_5.5rem]">
             <dt className="text-ink">{name}</dt>
             <dd><Meter value={score} delay={100 + n * 220} /></dd>
-            <dd className="text-right font-medium tabular-nums text-ink">{score}</dd>
+            <dd className="text-right font-medium text-ink"><Count to={score} at={100 + n * 220} /></dd>
             <dd className="hidden text-right text-[var(--grey-500)] sm:block">counts {weight}%</dd>
           </div>
         ))}

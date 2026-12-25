@@ -1,8 +1,14 @@
-import { expect, it } from "vitest";
+import { beforeAll, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import PipelineSection from "./PipelineSection";
+
+// The stairs ask when they are on screen, and whether the reader minds movement.
+beforeAll(() => {
+  vi.stubGlobal("IntersectionObserver", class { observe() {} unobserve() {} disconnect() {} });
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+});
 
 const mount = () => render(<MemoryRouter><PipelineSection /></MemoryRouter>);
 

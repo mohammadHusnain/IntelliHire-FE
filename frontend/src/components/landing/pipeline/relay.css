@@ -1,7 +1,8 @@
 /* "From job post to offer, in six steps." A line handed from lane to lane. Fetched together with the section. */
-.relay { --stop: 36px; --gap: 2.5rem; --beat: 720ms; display: grid; gap: var(--gap); margin-top: 2.5rem; }
-.relay-photo { overflow: hidden; border-radius: 16px; background: var(--panel); }
-.relay-photo img { width: 100%; height: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: 40% 18%; }
+.relay { --stop: 36px; --gap: 2.5rem; display: grid; gap: var(--gap); margin-top: 2.5rem; }
+.relay-photo { overflow: clip; border-radius: 16px; background: var(--panel); }
+.relay-photo .lp-frame { aspect-ratio: 16 / 10; }
+.relay-photo img { object-position: 40% 18%; }
 
 /* One step: its stop on the line, and beside the line what happens there. `--t` is when the drop arrives. */
 .relay-step { --t: calc(var(--n) * var(--beat)); position: relative; display: grid; align-content: start; gap: 1rem; padding-left: calc(var(--stop) + 1rem); color: var(--grey-700); }
@@ -37,13 +38,22 @@
 
 .relay-ink { display: flex; min-height: 17rem; flex-direction: column; border-radius: 16px; background: var(--black); padding: 1.5rem; }
 .relay-ink :focus-visible { outline-color: #fff; }
+/* The stairs, in the logo's dark: its lines are light, its ball is the logo's dot. The empty corner above them is the logo's. */
+.stairs { contain: layout paint; --ground: var(--black); --pen: rgb(255 255 255 / 0.5); --pen-strong: rgb(255 255 255 / 0.72); --pen-dim: rgb(255 255 255 / 0.34); --pen-dot: rgb(255 255 255 / 0.5); }
+.stairs .ball { fill: var(--orange); }
+.relay-stairs { width: 100%; max-width: 26rem; align-self: center; margin-block: -1.5rem 0.75rem; }
+.relay-said { min-height: 3.6em; font-size: 24px; font-weight: 500; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; color: #fff; }
 .relay-start { background: #fff; color: var(--text-primary); }
 .relay-start:hover { background: var(--orange-light); }
 .relay-again { display: inline-flex; min-height: 44px; align-items: center; gap: 0.5rem; border: 1px solid var(--line-strong); border-radius: 999px; padding-inline: 1.1rem; font-size: 15px; font-weight: 500; color: var(--text-primary); transition: background-color 160ms var(--ease-premium); }
 @media (hover: hover) { .relay-again:hover { background: var(--panel); } }
 
+/* Pointing at a block of the stairs shows its step. */
+.relay-step { transition: opacity 260ms var(--ease-premium); }
+.relay[data-pointed="true"] .relay-step[data-on="false"] { opacity: 0.32; }
+
 /* The run. Everything is where it belongs once it is over, so a reader who never sees it misses nothing. */
-.relay .relay-step [class*="ws-"] { animation-delay: calc(var(--t) + var(--at, 0ms)); }
+.relay .relay-step [class*="ws-"], .relay .relay-step .lp-count::after { animation-delay: calc(var(--t) + var(--at, 0ms)); }
 .relay[data-play="true"] .relay-stop { animation: relay-reach 420ms var(--ease-premium) var(--t) backwards; }
 .relay[data-play="true"] .relay-leg i { animation: relay-run var(--beat) cubic-bezier(0.45, 0.05, 0.35, 1) var(--t) backwards; }
 .relay[data-play="false"] .relay-leg i { transform: translate(var(--fx, 0), var(--fy, -100%)); }
@@ -52,7 +62,7 @@
 @keyframes relay-reach { from { transform: scale(0.5); opacity: 0.35; } 45% { transform: scale(1.14); opacity: 1; } }
 
 @media (min-width: 48rem) {
-  .relay-photo img { aspect-ratio: 2 / 1; }
+  .relay-photo .lp-frame { aspect-ratio: 2 / 1; }
   .relay-ink { min-height: 13rem; padding: 2rem; }
   .relay-step { grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 20rem); column-gap: 3rem; }
   .relay-text { grid-area: 2 / 1; }
@@ -68,7 +78,8 @@
     margin-top: 4rem;
   }
   .relay-photo { grid-area: photo; position: relative; }
-  .relay-photo img { position: absolute; inset: 0; aspect-ratio: auto; object-position: 38% 50%; }
+  .relay-photo .lp-frame { position: absolute; inset: 0; aspect-ratio: auto; }
+  .relay-photo img { object-position: 38% 50%; }
   .relay-ink { grid-area: ink; padding: 1.5rem; }
   .relay-1 { grid-area: one; } .relay-2 { grid-area: two; } .relay-3 { grid-area: three; }
   .relay-4 { grid-area: four; } .relay-5 { grid-area: five; } .relay-6 { grid-area: six; }

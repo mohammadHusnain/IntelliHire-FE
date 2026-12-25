@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import { Wave } from "../panels/parts";
+import Count from "../motion/Count";
 import { at } from "../panels/at";
 import { APPLICANTS, OVERALL, ROUNDS } from "../panels/sampleHire";
 
@@ -34,7 +35,7 @@ export const Ranking = () => (
       <span key={name} className="relay-row ws-in" style={at(n * 130)}>
         <span className="text-[var(--grey-500)]">{n + 1}</span>
         <span className="truncate">{name}</span>
-        <span className="font-medium tabular-nums">{match}%</span>
+        <span className="font-medium"><Count to={match} at={150 + n * 130} />%</span>
         <span className="relay-line"><i className="ws-grow" style={{ width: `${match}%`, ...at(150 + n * 130) }} /></span>
       </span>
     ))}
@@ -60,14 +61,14 @@ export const Decision = () => (
     <span className="grid grid-cols-3 gap-2">
       {ROUNDS.map(({ name, score, weight }, n) => (
         <span key={name} className="ws-in" style={at(n * 110)}>
-          <span className="block text-[28px] font-medium leading-none tracking-[-0.02em] tabular-nums">{score}</span>
+          <span className="block text-[28px] font-medium leading-none tracking-[-0.02em]"><Count to={score} at={n * 110} /></span>
           <span className="mt-1.5 block text-[13px]">{name}</span>
           <span className="block text-[13px] text-[var(--grey-500)]">{weight}%</span>
         </span>
       ))}
     </span>
     <span className="mt-3 flex items-center justify-between border-t border-[var(--line)] pt-3">
-      <span>Overall <b className="tabular-nums">{OVERALL}</b></span>
+      <span>Overall <b><Count to={OVERALL} at={300} /></b></span>
       <span className="ws-in inline-flex items-center gap-1.5 font-medium" style={at(420)}><Check size={15} strokeWidth={2.25} />Selected</span>
     </span>
   </span>

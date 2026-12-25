@@ -7,20 +7,20 @@ import { SAMPLE_REPORT } from "./sampleReport";
 
 const mount = () => render(<MemoryRouter><ReportAnatomy /></MemoryRouter>).container;
 
-it("opens on the overall score, and moves the marker to the score that is picked", async () => {
+it("opens on the overall score, and runs the ruler to the score that is picked", async () => {
   const page = mount();
   const reading = page.querySelector("[aria-live]");
-  const marker = page.querySelector(".rp-marker");
+  const tile = page.querySelector(".rp-tile");
   expect(reading).toHaveTextContent("Overall: 77");
   expect(reading).toHaveTextContent("Strong");
-  expect(marker.style.getPropertyValue("--to")).toBe("77%");
+  expect(tile.style.getPropertyValue("--to")).toBe("77");
 
   const technical = screen.getByRole("button", { name: "Technical relevance" });
   await userEvent.setup().click(technical);
   expect(technical).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: "Overall" })).toHaveAttribute("aria-pressed", "false");
   expect(reading).toHaveTextContent("Technical relevance: 71");
-  expect(marker.style.getPropertyValue("--to")).toBe("71%");
+  expect(tile.style.getPropertyValue("--to")).toBe("71");
 });
 
 it("shows the product's own four levels, and the findings of the report", () => {

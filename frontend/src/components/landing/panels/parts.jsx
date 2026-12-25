@@ -1,5 +1,4 @@
-import useCounter from "@/hooks/useCounter";
-import useInView from "@/hooks/useInView";
+import Count from "../motion/Count";
 import { at } from "./at";
 
 export function WindowBar({ title, children }) {
@@ -36,18 +35,16 @@ export const Spoken = ({ children, delay = 0, pace = 70 }) =>
 
 const RING = 2 * Math.PI * 52;
 
-/** A score out of 100 that turns and counts up once it is seen. */
+/** A score out of 100 that turns and counts up once the stage around it is seen. */
 export function Dial({ value, label, size = 148 }) {
-  const [ref, inView] = useInView({ threshold: 0.6 });
-  const count = useCounter(value, 1100, inView);
   return (
-    <span ref={ref} className="relative block shrink-0" style={{ width: size, height: size }}>
+    <span className="relative block shrink-0" style={{ width: size, height: size }}>
       <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" fill="none" strokeWidth="7">
         <circle cx="60" cy="60" r="52" stroke="var(--line)" />
         <circle className="ws-dial" cx="60" cy="60" r="52" stroke="var(--orange)" strokeLinecap="round" strokeDasharray={RING} strokeDashoffset={RING * (1 - value / 100)} style={{ "--full": RING }} />
       </svg>
       <span className="absolute inset-0 flex flex-col items-center justify-center text-ink">
-        <span className="font-medium leading-none tracking-[-0.03em] tabular-nums" style={{ fontSize: size * 0.3 }}>{count}</span>
+        <span className="font-medium leading-none tracking-[-0.03em]" style={{ fontSize: size * 0.3 }}><Count to={value} at={150} /></span>
         {label && <span className="mt-1 text-[14px]">{label}</span>}
       </span>
     </span>

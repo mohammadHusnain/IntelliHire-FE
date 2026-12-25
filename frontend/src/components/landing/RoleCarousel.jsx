@@ -92,7 +92,7 @@ export default function RoleCarousel() {
           <ul aria-label="Roles" className="flex w-max select-none items-stretch gap-4">
             {CARDS.map((role, n) => (
               <li key={role.name} style={{ "--n": n }} className="w-[290px] snap-start sm:w-[380px]">
-                <RoleCard role={role} live={n === live} onOpen={open} onPoint={() => setLive(n)} />
+                <RoleCard role={role} n={n} live={n === live} opened={selected === role} onOpen={open} onPoint={setLive} />
               </li>
             ))}
           </ul>

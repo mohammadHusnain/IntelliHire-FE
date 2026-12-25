@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { LazyMotion, domMax } from "motion/react";
 import PrinciplesBand from "./PrinciplesBand";
@@ -27,5 +27,13 @@ describe("PrinciplesBand", () => {
     expect(screen.getByRole("button", { name: "Invite" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Not yet" })).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("status")).toHaveTextContent("You agreed");
+  });
+
+  it("lets the interview be moved to any time of the day", () => {
+    show();
+    const time = screen.getByRole("slider", { name: "Pick a time for the interview" });
+    expect(time).toHaveAttribute("aria-valuetext", "Sunday, 21:40");
+    fireEvent.change(time, { target: { value: "430" } });
+    expect(time).toHaveAttribute("aria-valuetext", "Sunday, 07:10");
   });
 });
