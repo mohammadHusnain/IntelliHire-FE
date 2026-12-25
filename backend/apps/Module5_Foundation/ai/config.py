@@ -28,9 +28,15 @@ class AIConfig:
     technical_questions: int
     mock_questions: int
     max_tokens: dict = field(default_factory=dict)
+    last_resort: tuple = ()  # (provider, model), tried after every other fallback
 
     def max_tokens_for(self, feature):
         return int(self.max_tokens.get(feature, self.default_max_tokens))
+
+
+def _last_resort():
+    provider, _, model = settings.AI_LAST_RESORT.partition(":")
+    return (provider.strip(), model.strip()) if provider.strip() and model.strip() else ()
 
 
 def _build():
@@ -57,6 +63,7 @@ def _build():
         technical_questions=row.technical_questions,
         mock_questions=row.mock_questions,
         max_tokens=dict(row.max_tokens or {}),
+        last_resort=_last_resort(),
     )
 
 

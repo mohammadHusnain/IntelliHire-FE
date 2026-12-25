@@ -274,11 +274,16 @@ EMAIL_ROW_RETENTION_DAYS = 90
 EMAIL_MAX_BODY_CHARS = 200_000
 
 # --- AI services (see Module5_Foundation.ai) --------------------------------------------------------------------
-AI_PROVIDER = env("AI_PROVIDER", default="fake")  # openai | gemini | fake
+AI_PROVIDER = env("AI_PROVIDER", default="fake")  # openai | gemini | groq | fake
 AI_FALLBACK_PROVIDER = env("AI_FALLBACK_PROVIDER", default="")
 # A second model on the same provider, tried when the chat or eval model is unavailable (overloaded, out of quota).
 AI_FALLBACK_MODEL = env("AI_FALLBACK_MODEL", default="")
+# "provider:model", tried after everything above has failed, for example groq:openai/gpt-oss-120b. Text answers only.
+AI_LAST_RESORT = env("AI_LAST_RESORT", default="")
 OPENAI_API_KEY = env("OPENAI_API_KEY", default="")
+GROQ_API_KEY = env("GROQ_API_KEY", default="")
+GROQ_MAX_OUTPUT_TOKENS = env.int("GROQ_MAX_OUTPUT_TOKENS", default=3000)
+GROQ_REASONING_EFFORT = env("GROQ_REASONING_EFFORT", default="low")  # empty for models that do not reason
 # With AI_PROVIDER=gemini these three hold Gemini model names (see AI_ALLOWED_MODELS below).
 AI_CHAT_MODEL = env("AI_CHAT_MODEL", default="gpt-4o-mini")
 AI_EVAL_MODEL = env("AI_EVAL_MODEL", default="gpt-4o")

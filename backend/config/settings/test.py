@@ -22,6 +22,7 @@ CELERY_TASK_EAGER_PROPAGATES = True
 AI_PROVIDER = "fake"
 AI_FALLBACK_PROVIDER = ""
 AI_FALLBACK_MODEL = ""
+AI_LAST_RESORT = ""
 # Tests assume the code defaults, whatever a developer's .env selects for real use.
 AI_CHAT_MODEL = "gpt-4o-mini"
 AI_EVAL_MODEL = "gpt-4o"
