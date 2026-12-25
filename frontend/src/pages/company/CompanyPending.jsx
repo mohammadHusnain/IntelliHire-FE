@@ -3,6 +3,10 @@ import { CheckCircle2, Clock, Loader2, LogOut, Mail, RefreshCw, ShieldCheck, XCi
 import BrandLogo from "@/components/shared/BrandLogo";
 import { useAuthStore } from "@/store/authStore";
 import { useLogout } from "@/hooks/useLogout";
+import { useRemote } from "@/hooks/useRemote";
+import { api } from "@/api/client";
+import { USE_MOCK_API } from "@/config/env";
+import CompanyOnboarding from "@/pages/company/CompanyOnboarding";
 import { relativeTime } from "@/lib/candidateStats";
 import { toast } from "@/store/toastStore";
 
@@ -36,6 +40,9 @@ export default function CompanyPending() {
   };
 
   const rejected = user?.status === "rejected";
+  // The company's own profile, readable while it waits (status, completion and, after a rejection, the reason).
+  const company = useRemote((o) => (USE_MOCK_API ? Promise.resolve(null) : api.get("/company/profile/", o)), [checkedAt]);
+  const reason = user?.statusReason || company.data?.rejection_reason || "";
 
   return (
     <div className="flex min-h-dvh flex-col bg-[#FAFAF9] font-sans text-stone-700 antialiased">
@@ -60,15 +67,17 @@ export default function CompanyPending() {
             </h1>
             <p className="mt-3 text-[15px] leading-relaxed text-stone-500">
               {rejected
-                ? "An administrator reviewed your company and did not approve it. If you think this is a mistake, reply to the email we sent or contact support."
-                : `Thanks for registering ${user?.companyName || "your company"}. An administrator checks every new employer account before it can post roles. This usually takes a day or two.`}
+                ? "An administrator reviewed your company and did not approve it. Correct the details and send it for review again, or contact support if you think this is a mistake."
+                : `Thanks for registering ${user?.companyName || "your company"}. An administrator checks every new employer account before it can post roles. Complete your company profile below while you wait: reviewers see it.`}
             </p>
 
-            {user?.statusReason && (
+            {reason && (
               <p className="mt-4 rounded-2xl bg-stone-50 p-4 text-[13.5px] leading-relaxed text-stone-600">
-                <span className="font-semibold text-ink">Reason given:</span> {user.statusReason}
+                <span className="font-semibold text-ink">Reason given:</span> {reason}
               </p>
             )}
+            {rejected && <a href="/resubmit-company" className="btn-primary mt-4 inline-flex">Correct and resubmit</a>}
+            {company.data && <p className="mt-4 text-[13px] text-stone-500">Company profile {company.data.profile_completion}% complete.</p>}
 
             {!rejected && (
               <ol className="mt-7 space-y-4">
@@ -100,6 +109,7 @@ export default function CompanyPending() {
           <p className="mt-6 text-center text-[13px] text-stone-500">
             Signed in as <span className="font-medium text-ink">{user?.email}</span>
           </p>
+          {!USE_MOCK_API && !rejected && <div className="mt-8"><CompanyOnboarding embedded /></div>}
         </div>
       </main>
     </div>

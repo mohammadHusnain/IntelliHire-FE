@@ -25,8 +25,10 @@ export default function RoleProtectedRoute({ allowedRoles }) {
 
   if (user.role === ROLES.COMPANY) {
     const onPending = pathname === ROUTES.COMPANY.PENDING;
-    if (user.status === "pending" && !onPending) return <Navigate to={ROUTES.COMPANY.PENDING} replace />;
-    if (user.status !== "pending" && onPending) return <Navigate to={ROUTES.COMPANY.DASHBOARD} replace />;
+    // A pending or rejected company may sign in to finish its profile; everything else waits for approval.
+    const waiting = user.status === "pending" || user.status === "rejected";
+    if (waiting && !onPending) return <Navigate to={ROUTES.COMPANY.PENDING} replace />;
+    if (!waiting && onPending) return <Navigate to={ROUTES.COMPANY.DASHBOARD} replace />;
   }
 
   return <Outlet />;

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Building2, CheckCircle2, Globe2, ShieldCheck } from "lucide-react";
 import AppShell, { SidebarUserCard } from "@/components/app/AppShell";
 import Palette from "@/components/app/CommandPalette";
@@ -12,6 +12,10 @@ import { useCommunityStore } from "@/store/communityStore";
 import { usePlatformStore } from "@/store/platformStore";
 import { joinRequests, allAccounts } from "@/lib/adminStats";
 import { ROUTES } from "@/config/routes";
+import { USE_MOCK_API } from "@/config/env";
+import ServerNotifications from "@/components/app/ServerNotifications";
+import { announcementApi } from "@/api/platformAdminApi";
+import { useRemote } from "@/hooks/useRemote";
 
 export default function AdminLayout() {
   const navigate = useNavigate();
@@ -20,7 +24,10 @@ export default function AdminLayout() {
   // Subscribe so badges and alerts refresh when the underlying data changes.
   const records = useCandidateStore((s) => s.records);
   const catalogue = useCommunityStore((s) => s.catalogue);
-  const announcement = usePlatformStore((s) => s.settings.announcement);
+  const location = useLocation();
+  const localAnnouncement = usePlatformStore((s) => s.settings.announcement);
+  const serverAnnouncement = useRemote((o) => (USE_MOCK_API ? Promise.resolve(null) : announcementApi.current("", o)), [location.pathname]);
+  const announcement = USE_MOCK_API ? localAnnouncement : serverAnnouncement.data ? { ...serverAnnouncement.data, enabled: true } : null;
 
   const { pendingCompanies, requests } = useMemo(() => {
     void records;
@@ -120,7 +127,9 @@ export default function AdminLayout() {
       )}
       headerActions={
         <>
-          <NotificationsPopover list={notifications} emptyText="Nothing needs your attention." />
+          {USE_MOCK_API
+            ? <NotificationsPopover list={notifications} emptyText="Nothing needs your attention." />
+            : <ServerNotifications emptyText="Nothing needs your attention." />}
           <UserMenu user={{ name: user?.name || "Super Admin", email: user?.email || "" }} tone="dark" onLogout={logout} />
         </>
       }

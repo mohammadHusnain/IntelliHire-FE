@@ -8,7 +8,14 @@ import { ActionDialog, DataTable, Drawer, Field, SearchField, SelectField, Tabs 
 import { Avatar } from "@/components/app/HeaderMenus";
 import Reveal from "@/components/shared/Reveal";
 import { accountsApi } from "@/api/authApi";
-import { ACCOUNT_STATUS, allAccounts, practiceSummaryFor } from "@/lib/adminStats";
+import { usersApi } from "@/api/usersApi";
+import { platformAdminApi } from "@/api/platformAdminApi";
+import { InlineError, Loading, OpenFlags } from "@/components/admin/platformParts";
+import { useRemote } from "@/hooks/useRemote";
+import { eventTypeLabel } from "@/lib/platformMap";
+import { USE_MOCK_API } from "@/config/env";
+import { useAdminAccounts } from "@/hooks/useAdminAccounts";
+import { ACCOUNT_STATUS, practiceSummaryFor } from "@/lib/adminStats";
 import { logAudit } from "@/store/auditStore";
 import { formatDate, relativeTime } from "@/lib/candidateStats";
 import { downloadFile, toCsv } from "@/lib/csv";
@@ -21,7 +28,8 @@ const SORTS = {
 };
 
 const ACTIONS = {
-  suspend: { status: "suspended", title: (n) => `Suspend ${n}?`, message: "They are signed out immediately and cannot sign back in.", confirm: "Suspend account", reason: true, tone: "danger", audit: "suspend", toast: "suspended" },
+  // The real API takes no reason for a suspension, so none is asked for outside demo mode.
+  suspend: { status: "suspended", title: (n) => `Suspend ${n}?`, message: "They are signed out immediately and cannot sign back in.", confirm: "Suspend account", reason: USE_MOCK_API, tone: "danger", audit: "suspend", toast: "suspended" },
   activate: { status: "active", title: (n) => `Reactivate ${n}?`, message: "They regain access to their workspace straight away.", confirm: "Reactivate", reason: false, audit: "activate", toast: "reactivated" },
   delete: { title: (n) => `Delete ${n}?`, message: "This permanently removes the account and cannot be undone. Their practice data stays on their own device.", confirm: "Delete account", reason: true, tone: "danger", audit: "delete", toast: "deleted" },
 };
@@ -40,14 +48,16 @@ function RowActions({ a, full, setDialog }) {
           <PauseCircle size={15} /> Suspend
         </button>
       )}
-      <button
-        type="button"
-        onClick={() => setDialog({ kind: "delete", targets: [a] })}
-        aria-label={`Delete ${a.name}`}
-        className="icon-btn flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--line)] text-stone-400 hover:border-red-200 hover:text-red-600"
-      >
-        <Trash2 size={15} />
-      </button>
+      {USE_MOCK_API && (
+        <button
+          type="button"
+          onClick={() => setDialog({ kind: "delete", targets: [a] })}
+          aria-label={`Delete ${a.name}`}
+          className="icon-btn flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--line)] text-stone-400 hover:border-red-200 hover:text-red-600"
+        >
+          <Trash2 size={15} />
+        </button>
+      )}
     </div>
   );
 }
@@ -63,10 +73,7 @@ export default function AdminUsers() {
   const [dialog, setDialog] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  const accounts = useMemo(() => {
-    void version;
-    return allAccounts();
-  }, [version]);
+  const { accounts, status: loadStatus, error: loadError, truncated } = useAdminAccounts(version);
 
   const counts = useMemo(
     () => ({
@@ -98,7 +105,8 @@ export default function AdminUsers() {
     const failed = [];
     for (const t of targets) {
       try {
-        if (kind === "delete") await accountsApi.remove(t.id);
+        if (!USE_MOCK_API) await (kind === "suspend" ? usersApi.suspend(t.id) : usersApi.reactivate(t.id));
+        else if (kind === "delete") await accountsApi.remove(t.id);
         else await accountsApi.setStatus(t.id, cfg.status, reason);
         logAudit({ action: cfg.audit, targetType: t.role, targetId: t.id, targetName: t.name, reason });
         ok.push(t);
@@ -189,6 +197,16 @@ export default function AdminUsers() {
 
   return (
     <div className="space-y-6">
+      {!USE_MOCK_API && loadStatus === "error" && (
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-[14px] text-red-700">
+          <span>{loadError || "Couldn't load the accounts."}</span>
+          <button type="button" onClick={() => setVersion((v) => v + 1)} className="btn-secondary !h-9">Try again</button>
+        </div>
+      )}
+      {!USE_MOCK_API && loadStatus === "loading" && <p role="status" className="text-[13.5px] text-stone-500">Loading accounts…</p>}
+      {!USE_MOCK_API && truncated && (
+        <p className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-[13px] text-amber-800">Showing the first 1,000 accounts. Narrow the list with search.</p>
+      )}
       <PageHeader
         eyebrow="Accounts"
         title={<>Every <em>account</em> on the platform</>}
@@ -337,6 +355,7 @@ export default function AdminUsers() {
             </>
           )}
           <Field label="Registered">{formatDate(open.createdAt, { day: "numeric", month: "long", year: "numeric" })}</Field>
+          {!USE_MOCK_API && <ServerUserDetail userId={open.id} />}
           {open.role === "company" && (
             <Link to="/admin/companies" className="btn-secondary mt-4 w-full">
               Manage in Companies
@@ -357,6 +376,62 @@ export default function AdminUsers() {
           onClose={() => setDialog(null)}
         />
       )}
+    </div>
+  );
+}
+
+/**
+ * Module 13's user detail: counts, the company membership, recent activity and open flags.
+ * Phase 1's list gives the rest; this adds what only the platform-admin detail endpoint knows.
+ */
+function ServerUserDetail({ userId }) {
+  const detail = useRemote((o) => platformAdminApi.userDetail(userId, o), [userId]);
+  const d = detail.data;
+
+  if (detail.status === "loading" && !d) return <Loading label="Loading platform detail" />;
+  if (detail.status === "error") {
+    return detail.error.status === 404 ? null : <InlineError message={detail.error.message} onRetry={detail.reload} />;
+  }
+  if (!d) return null;
+
+  const counts = Object.entries(d.counts || {});
+  return (
+    <div className="mt-5 space-y-4 border-t border-[var(--line)] pt-4">
+      <Field label="Last sign-in">{d.last_login ? relativeTime(d.last_login) : "never"}</Field>
+      <Field label="Email verified">{d.email_verified ? "Yes" : "No"}</Field>
+      {d.company && (
+        <Field label="Company membership">
+          {d.company.name} · {d.company.role}{d.company.is_active ? "" : " (deactivated)"}
+        </Field>
+      )}
+      {counts.length > 0 && (
+        <div>
+          <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Counts</p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {counts.map(([key, value]) => <Badge key={key} tone="neutral">{key.replaceAll("_", " ")}: {value}</Badge>)}
+          </div>
+        </div>
+      )}
+      <div>
+        <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Open flags</p>
+        <div className="mt-1.5"><OpenFlags flags={d.open_flags} /></div>
+      </div>
+      <div>
+        <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Recent activity</p>
+        {(d.recent_activity || []).length === 0 ? (
+          <p className="mt-1.5 text-[12.5px] text-stone-500">Nothing recorded for this account yet.</p>
+        ) : (
+          <ul className="mt-1.5 space-y-1.5">
+            {d.recent_activity.map((event) => (
+              <li key={event.id} className="rounded-lg border border-[var(--line)] px-3 py-2 text-[12px]">
+                <p className="font-semibold text-ink">{eventTypeLabel(event.event_type)}</p>
+                <p className="text-stone-500">{event.summary}</p>
+                <p className="text-[11px] text-stone-400">{relativeTime(event.created_at)}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }
