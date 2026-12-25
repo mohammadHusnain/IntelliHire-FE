@@ -4,10 +4,6 @@
 
 @layer base {
   :root {
-    /* ── FONTS (loaded in index.html) ──────────────── */
-    --font-heading: 'Fraunces', Georgia, 'Times New Roman', serif;
-    --font-ui:      'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-
     /* ── BRAND CHANNELS (Tailwind `brand-*` / `ink-*` read these) ── */
     --brand-rgb:       240 78 35;   /* #F04E23 */
     --brand-hover-rgb: 212 61 20;   /* #D43D14 */
@@ -123,6 +119,9 @@
     color: var(--text-primary);
   }
 
+  /* Names of keys are part of the text, not code. */
+  kbd { font-family: inherit; }
+
   /* Orange focus ring everywhere */
   *:focus-visible {
     outline: 2px solid var(--orange);
@@ -138,10 +137,10 @@
 }
 
 @layer components {
-  .accent-word {
-    color: var(--orange);
-    font-style: italic;
-  }
+  .accent-word { color: var(--orange); }
+
+  /* Digits of equal width need their own file: see styles/fonts.css. Not a utility, so that a single large figure (font-display) keeps its natural digits. */
+  .tabular-nums { font-family: var(--font-tabular); }
 
   .section-tag {
     font-family: var(--font-ui);
@@ -513,16 +512,14 @@
 
   .display {
     font-family: var(--font-heading);
-    font-optical-sizing: auto;
     font-weight: 500;
-    letter-spacing: -0.028em;
-    line-height: 1.04;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
     color: var(--text-primary);
   }
   .display em,
   .display .accent-word {
-    font-style: italic;
-    font-weight: 400;
+    font-style: normal;
     color: var(--orange);
   }
 

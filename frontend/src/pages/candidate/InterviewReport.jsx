@@ -50,7 +50,7 @@ function QuestionItem({ q, answer, result, index, open, onToggle }) {
             <div>
               <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-stone-400">Your answer</p>
               {result.skipped ? (
-                <p className="text-[14px] italic text-stone-400">No answer recorded.</p>
+                <p className="text-[14px] text-stone-400">No answer recorded.</p>
               ) : (
                 <p className="whitespace-pre-line rounded-xl bg-stone-50 p-4 text-[14px] leading-relaxed text-stone-700">{answer.text}</p>
               )}
@@ -228,7 +228,7 @@ export default function InterviewReport() {
                 <p className="text-[13px] font-medium text-stone-500">{DIMENSION_LABEL[k]}</p>
                 {previous && <Delta value={v - previous.summary.breakdown[k]} />}
               </div>
-              <p className="mt-2 font-display text-[32px] font-medium leading-none tracking-[-0.03em] text-ink tabular-nums">
+              <p className="mt-2 font-display text-[32px] font-medium leading-none tracking-[-0.01em] text-ink tabular-nums">
                 {v}
                 <span className="ml-0.5 text-[16px] text-stone-400">/100</span>
               </p>

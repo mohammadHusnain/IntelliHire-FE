@@ -58,8 +58,10 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       fontFamily: {
-        sans: ["Inter", "-apple-system", "BlinkMacSystemFont", "'Segoe UI'", "sans-serif"],
-        display: ["Fraunces", "Georgia", "'Times New Roman'", "serif"],
+        // set in src/styles/fonts.css
+        sans: ["var(--font-ui)"],
+        display: ["var(--font-heading)"],
+        mono: ["var(--font-mono)"],
       },
       screens: {
         xs: "22rem",

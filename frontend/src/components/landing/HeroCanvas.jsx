@@ -62,7 +62,7 @@ function stamp(c, { portrait: [x, y, r] }, bars) {
 function drawRaised(c, role) {
   const { bars, name: [x, y, step] } = RAISED_PRINT;
   stamp(c, RAISED_PRINT, bars.slice(role ? 2 : 0));
-  c.font = '600 18px "DM Sans Variable", sans-serif';
+  c.font = `600 18px ${getComputedStyle(document.body).fontFamily}`;
   nameLines(role).forEach((line, n) => c.fillText(line, x, y + n * step, 118));
 }
 

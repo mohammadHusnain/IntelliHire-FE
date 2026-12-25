@@ -15,7 +15,7 @@ export function Pre({ label, children, tone }) {
     <div className="min-w-0">
       <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-stone-400">{label}</p>
       <pre
-        className={`max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg border p-2.5 font-mono text-[12.5px] leading-relaxed ${tone === "error" ? "border-red-200 bg-red-50 text-red-800" : "border-[var(--line)] bg-stone-50 text-stone-800"} ${text === "(empty)" ? "italic text-stone-400" : ""}`}
+        className={`max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg border p-2.5 font-mono text-[12.5px] leading-relaxed ${tone === "error" ? "border-red-200 bg-red-50 text-red-800" : "border-[var(--line)] bg-stone-50 " + (text === "(empty)" ? "text-stone-400" : "text-stone-800")}`}
       >
         {text}
       </pre>

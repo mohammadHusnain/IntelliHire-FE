@@ -23,7 +23,7 @@ const LANGUAGE = {
 
 const FIXED_HEIGHT = EditorView.theme({
   "&": { fontSize: "13.5px", borderRadius: "12px", overflow: "hidden" },
-  ".cm-scroller": { fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", lineHeight: "1.55" },
+  ".cm-scroller": { fontFamily: "var(--font-mono)", lineHeight: "1.55" },
   ".cm-gutters": { background: "#faf9f7", border: "none" },
 });
 

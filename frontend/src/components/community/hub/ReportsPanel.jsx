@@ -83,9 +83,7 @@ export default function ReportsPanel() {
                     <>
                       <strong className="text-ink">{r.preview.author}</strong>: “{r.preview.text}”
                     </>
-                  ) : (
-                    <em>This content no longer exists.</em>
-                  )}
+                  ) : "This content no longer exists."}
                 </p>
                 <p className="mt-1 text-[12.5px] text-stone-500">Reported because: {r.reason}</p>
                 {r.preview.exists && !r.preview.removed && r.status !== "actioned" && r.status !== "dismissed" && (

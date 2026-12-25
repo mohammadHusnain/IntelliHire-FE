@@ -11,15 +11,8 @@
       content="IntelliHire is the AI interview and hiring platform: practice role-specific mock interviews, or screen, interview and rank candidates with AI while your team makes the final call."
     />
     <title>IntelliHire · AI interviews and hiring</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- media="print" until loaded: the page does not wait for these fonts, which the public pages do not use. -->
-    <link
-      rel="stylesheet"
-      media="print"
-      onload="this.media = 'all'"
-      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..800&family=Inter:wght@300..800&display=swap"
-    />
+    <!-- The one font file every screen needs, fetched together with the code instead of after the styles. -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-opsz-normal.woff2" />
   </head>
   <body>
     <div id="root"></div>

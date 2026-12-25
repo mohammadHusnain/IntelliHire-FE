@@ -1,6 +1,7 @@
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/dm-sans";
+import "@/styles/fonts.css";
 import "@/components/landing/landing.css";
 import "./film.css";
 import Film from "./Film";

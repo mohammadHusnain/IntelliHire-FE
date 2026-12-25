@@ -81,7 +81,7 @@ export function StatTile({ icon: Icon, label, value, suffix = "", delta, hint, d
             </span>
           )}
         </div>
-        <p ref={ref} className="relative mt-3 font-display text-[34px] font-medium leading-none tracking-[-0.03em] text-ink tabular-nums">
+        <p ref={ref} className="relative mt-3 font-display text-[34px] font-medium leading-none tracking-[-0.01em] text-ink tabular-nums">
           {typeof value === "number" ? n : value}
           {suffix && <span className="ml-0.5 text-[18px] text-stone-400">{suffix}</span>}
         </p>
@@ -124,7 +124,7 @@ export function ScoreRing({ score, size = 120, stroke = 9, color, label = "/100"
         />
       </svg>
       <span className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-display font-medium leading-none tracking-[-0.03em] text-ink tabular-nums" style={{ fontSize: size * 0.3 }}>
+        <span className="font-display font-medium leading-none tracking-[-0.01em] text-ink tabular-nums" style={{ fontSize: size * 0.3 }}>
           {value}
         </span>
         {label && <span className="mt-1 text-[11px] font-medium text-stone-400">{label}</span>}

@@ -3,8 +3,9 @@ Looking at AxisFlow's visual language from the reference screenshot:
 
 Pure white canvas. #FFFFFF everywhere. No off-whites, no ivory, no grey page backgrounds.
 Deep charcoal type. #0D0D0D for headings, #374151 for body. Black is bold and intentional.
-Orange is the only accent. Used sparingly for CTAs, italic headline words, section labels, hover states, and key UI signals. NOT used for large fills.
-Orange italic in headlines. AxisFlow's signature: one or two italic orange words inside a black heading — "Hire smarter. Prepare faster." This is the premium brand move.
+Orange is the only accent. Used sparingly for CTAs, single headline words, section labels, hover states, and key UI signals. NOT used for large fills.
+Orange in headlines. One or two orange words inside a black heading, upright like the rest.
+One typeface. DM Sans on every screen, set in src/styles/fonts.css. Numbers that line up or count use `tabular-nums`; only code is monospaced.
 Section tags. Small uppercase orange-tinted labels above each section ("MOCK INTERVIEW PLATFORM", "AI HIRING PIPELINE").
 Numbered feature cards. 01 / 02 / 03 with dark card backgrounds (#0D0D0D) and orange accents — creates visual rhythm.
 No blue anywhere. Remove every blue token. Orange is the single accent.
@@ -18,13 +19,7 @@ css/* ============================================================
    AxisFlow-inspired: White + Black + Orange
    ============================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
-
 :root {
-
-  /* ── FONTS ─────────────────────────────────────── */
-  --font-heading: 'Times New Roman', Georgia, Times, serif;
-  --font-ui:      'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 
   /* ── ORANGE PALETTE (primary accent) ───────────── */
   --orange:           #F04E23;   /* AxisFlow warm orange — main CTA, accents */

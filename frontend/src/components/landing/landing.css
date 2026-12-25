@@ -21,9 +21,6 @@
   --grey-700: #52524E;
   --grey-500: #6B6B66;           /* smallest text: 5:1 on paper */
 
-  --font-ui: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-ui);
-
   --text-display: clamp(2.25rem, 11.4vw, 10rem);
   --text-h2: clamp(2.5rem, 6vw, 5.5rem);
 

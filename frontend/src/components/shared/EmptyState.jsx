@@ -26,7 +26,7 @@ export const EmptyState = ({
         <IconComponent size={32} className="text-[#9CA3AF]" />
       </div>
       
-      <h3 className="text-[18px] font-semibold text-[#374151] mb-2" style={{ fontFamily: 'Times New Roman, serif' }}>
+      <h3 className="text-[18px] font-semibold text-[#374151] mb-2">
         {title}
       </h3>
       

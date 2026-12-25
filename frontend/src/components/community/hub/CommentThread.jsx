@@ -32,7 +32,7 @@ function CommentRow({ comment, reply = false, locked, onReply, onReact, onEdited
     }
   };
   if (removed) {
-    return <p className="rounded-xl bg-stone-50 px-3 py-2 text-[12.5px] italic text-stone-500">{comment.removedNotice || "Removed."}</p>;
+    return <p className="rounded-xl bg-stone-50 px-3 py-2 text-[12.5px] text-stone-500">{comment.removedNotice || "Removed."}</p>;
   }
   return (
     <div className="flex gap-2.5">

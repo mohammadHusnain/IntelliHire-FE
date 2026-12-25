@@ -181,7 +181,7 @@ export default function CompanyBillingLive({ pollMs = POLL_MS }) {
           <Card className="h-full p-6">
             <CardHeader icon={ShieldCheck} title="Current plan" subtitle={plan.intendedFor} />
             <div className="mt-5 flex flex-wrap items-center gap-3">
-              <p className="font-display text-[34px] font-medium leading-none tracking-[-0.03em] text-ink">{plan.name}</p>
+              <p className="font-display text-[34px] font-medium leading-none tracking-[-0.02em] text-ink">{plan.name}</p>
               <Badge tone={sub.tone}>{sub.statusLabel}</Badge>
               {sub.cancelAtPeriodEnd && <Badge tone="warning">Cancelled</Badge>}
             </div>
@@ -269,7 +269,7 @@ export default function CompanyBillingLive({ pollMs = POLL_MS }) {
                     {rows.map((r) => (
                       <tr key={r.id}>
                         <td className="py-3 text-stone-600">{formatDate(r.date)}</td>
-                        <td className="py-3 font-mono text-[12.5px] text-ink">{r.reference}</td>
+                        <td className="py-3 text-[12.5px] tabular-nums text-ink">{r.reference}</td>
                         <td className="py-3 text-stone-600">{r.planName || "—"}</td>
                         <td className="py-3 tabular-nums text-ink">{r.amount}</td>
                         <td className="py-3"><Badge tone={r.tone}>{r.statusLabel}</Badge></td>

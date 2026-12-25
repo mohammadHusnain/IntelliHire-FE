@@ -215,7 +215,7 @@ export default function AssessmentTakePage() {
           <span className="flex items-center gap-1.5 text-[12px] text-stone-500" aria-live="polite">
             {saveState === "error" ? <><CloudOff size={14} className="text-red-600" /> Not saved, retrying</> : saveState === "saving" ? <><Loader2 size={14} className="animate-spin" /> Saving</> : <><Check size={14} className="text-emerald-600" /> Saved</>}
           </span>
-          <span role="timer" aria-label="Time left" className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-[15px] font-semibold tabular-nums ${low ? "bg-red-50 text-red-700" : "bg-stone-100 text-ink"}`}>
+          <span role="timer" aria-label="Time left" className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[15px] font-semibold tabular-nums ${low ? "bg-red-50 text-red-700" : "bg-stone-100 text-ink"}`}>
             <Timer size={15} /> {formatClock(left)}
           </span>
           <button type="button" onClick={() => setConfirm(true)} disabled={submitting} className="btn-primary !h-10">
