@@ -4,7 +4,7 @@ from rest_framework import serializers
 
 from apps.Module3_JobPosting.models import JobPosting, JobStatus
 
-from .models import Community, CommunityPost
+from .models import OFFICIAL_KINDS, Community, CommunityPost
 
 
 class ShortList(serializers.ListField):
@@ -70,7 +70,13 @@ class PostInputSerializer(serializers.ModelSerializer):
     class Meta:
         model = CommunityPost
         fields = ["kind", "title", "body", "job", "apply_url", "closes_at", "notify_members"]
-        extra_kwargs = {"body": {"max_length": 5000}, "title": {"max_length": 200}}
+        # The staff endpoint keeps its original rules: official kinds only, a title and details always.
+        extra_kwargs = {"body": {"max_length": 5000, "required": True, "allow_blank": False}, "title": {"max_length": 200, "required": True, "allow_blank": False}}
+
+    def validate_kind(self, kind):
+        if kind not in OFFICIAL_KINDS:
+            raise serializers.ValidationError("Choose job, internship, event or announcement.")
+        return kind
 
     def validate_job(self, job):
         company = self.context.get("company")

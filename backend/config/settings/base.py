@@ -40,6 +40,9 @@ INSTALLED_APPS = [
     "apps.Module11_MockInterview",
     "apps.Module12_Communities",
     "apps.Module13_PlatformAdmin",
+    "apps.Module14_Assessments",
+    "apps.Module15_CodingChallenges",
+    "apps.Module16_Payments",
 ]
 
 MIDDLEWARE = [
@@ -161,6 +164,18 @@ REST_FRAMEWORK = {
         "track_request": "3/hour",
         "report_content": "5/hour",
         "report_public": "5/hour",
+        "assessment_create": "30/hour",
+        "assessment_answers": "240/min",
+        "coding_create": "20/hour",
+        "coding_run": "20/min",
+        "coding_save": "120/min",
+        "community_post": "30/hour",
+        "community_comment": "90/hour",
+        "community_react": "240/min",
+        "community_chat": "60/min",
+        "community_dm": "60/min",
+        "community_report": "10/hour",
+        "billing": "30/hour",  # opening Stripe Checkout or the billing portal
     },
 }
 
@@ -198,11 +213,27 @@ SPECTACULAR_SETTINGS = {
         "FlagStatusEnum": "apps.Module13_PlatformAdmin.models.FlagStatus.choices",
         "CommunityStatusEnum": "apps.Module12_Communities.models.CommunityStatus.choices",
         "CommunityJoinModeEnum": "apps.Module12_Communities.models.JoinMode.choices",
+        "CommunityPostKindEnum": "apps.Module12_Communities.models.PostKind.choices",
+        "CommunityContentStatusEnum": "apps.Module12_Communities.models.ContentStatus.choices",
+        "CommunityReactionKindEnum": "apps.Module12_Communities.models.ReactionKind.choices",
         "MockInterviewTypeEnum": "apps.Module11_MockInterview.models.InterviewType.choices",
         "HRDecisionEnum": "apps.Module9_Evaluation.models.Decision.choices",
         "ReportStatusEnum": "apps.Module9_Evaluation.models.ReportStatus.choices",
         "EvaluationRecommendationEnum": "apps.Module9_Evaluation.models.Recommendation.choices",
         "MissingStagePolicyEnum": "apps.Module9_Evaluation.models.MissingStagePolicy.choices",
+        "AssessmentDifficultyEnum": "apps.Module14_Assessments.models.Difficulty.choices",
+        "AssessmentGenerationStatusEnum": "apps.Module14_Assessments.models.GenerationStatus.choices",
+        "AssessmentAttemptStatusEnum": "apps.Module14_Assessments.models.AttemptStatus.choices",
+        "AssessmentStatusEnum": "apps.Module14_Assessments.serializers.STATUS_CHOICES",
+        "CodingDifficultyEnum": "apps.Module15_CodingChallenges.models.Difficulty.choices",
+        "CodingRunKindEnum": "apps.Module15_CodingChallenges.models.RunKind.choices",
+        "CodingKindEnum": "apps.Module15_CodingChallenges.models.Kind.choices",
+        "CodingGradingStatusEnum": "apps.Module15_CodingChallenges.models.GradingStatus.choices",
+        "CodingLanguageEnum": "apps.Module15_CodingChallenges.languages.LANGUAGE_CHOICES",
+        "CodingTestStatusEnum": "apps.Module15_CodingChallenges.models.CaseStatus.choices",
+        "AssessmentInsightsStatusEnum": "apps.Module14_Assessments.models.InsightsStatus.choices",
+        "SubscriptionStatusEnum": "apps.Module16_Payments.models.SubscriptionStatus.choices",
+        "PaymentStatusEnum": "apps.Module16_Payments.models.PaymentStatus.choices",
     },
 }
 
@@ -230,6 +261,8 @@ CELERY_BEAT_SCHEDULE = {
     "evaluation-sweep": {"task": "evaluation.sweep", "schedule": 300.0},
     "tracking-sweep": {"task": "tracking.sweep", "schedule": 900.0},
     "communities-sweep": {"task": "communities.sweep", "schedule": 900.0},
+    "assessments-sweep": {"task": "assessments.sweep", "schedule": 300.0},
+    "coding-sweep": {"task": "coding.sweep", "schedule": 300.0},
 }
 
 # --- Email outbox -----------------------------------------------------------------------------------------------
@@ -241,11 +274,16 @@ EMAIL_ROW_RETENTION_DAYS = 90
 EMAIL_MAX_BODY_CHARS = 200_000
 
 # --- AI services (see Module5_Foundation.ai) --------------------------------------------------------------------
-AI_PROVIDER = env("AI_PROVIDER", default="fake")  # openai | gemini | fake
+AI_PROVIDER = env("AI_PROVIDER", default="fake")  # openai | gemini | groq | fake
 AI_FALLBACK_PROVIDER = env("AI_FALLBACK_PROVIDER", default="")
 # A second model on the same provider, tried when the chat or eval model is unavailable (overloaded, out of quota).
 AI_FALLBACK_MODEL = env("AI_FALLBACK_MODEL", default="")
+# "provider:model", tried after everything above has failed, for example groq:openai/gpt-oss-120b. Text answers only.
+AI_LAST_RESORT = env("AI_LAST_RESORT", default="")
 OPENAI_API_KEY = env("OPENAI_API_KEY", default="")
+GROQ_API_KEY = env("GROQ_API_KEY", default="")
+GROQ_MAX_OUTPUT_TOKENS = env.int("GROQ_MAX_OUTPUT_TOKENS", default=3000)
+GROQ_REASONING_EFFORT = env("GROQ_REASONING_EFFORT", default="low")  # empty for models that do not reason
 # With AI_PROVIDER=gemini these three hold Gemini model names (see AI_ALLOWED_MODELS below).
 AI_CHAT_MODEL = env("AI_CHAT_MODEL", default="gpt-4o-mini")
 AI_EVAL_MODEL = env("AI_EVAL_MODEL", default="gpt-4o")
@@ -314,6 +352,72 @@ MOCK_MIN_QUESTIONS = 8
 MOCK_MAX_QUESTIONS = 10
 MOCK_CV_EXCERPT_CHARS = 3000
 MOCK_TREND_THRESHOLD = 2  # points between the last 3 scores and the 3 before that for "improving" or "declining"
+
+# --- Assessments (Module14_Assessments) ---------------------------------------------------------------------------
+ASSESSMENTS_PER_DAY = env.int("ASSESSMENTS_PER_DAY", default=10)  # new assessments per candidate in a rolling 24 hours (each one costs AI calls)
+ASSESSMENT_MIN_QUESTIONS = 5
+ASSESSMENT_MAX_QUESTIONS = 50
+ASSESSMENT_MIN_MINUTES = 5
+ASSESSMENT_MAX_MINUTES = 180
+ASSESSMENT_MAX_SKILLS = 15
+ASSESSMENT_BATCH_SIZE = 8  # questions asked of the model per call; a larger test is built from several calls
+ASSESSMENT_MAX_ROUNDS = 12  # model calls for one assessment, top-ups after duplicates and rejected questions included
+ASSESSMENT_MIN_FILL_PERCENT = 70  # a test is offered with fewer questions than asked for only above this share
+ASSESSMENT_SUBMIT_GRACE_SECONDS = 5  # network allowance when an answer or the final submit arrives just after the deadline
+ASSESSMENT_STALE_MINUTES = 15  # a generation or an insights run still pending after this long is marked failed (can be retried)
+ASSESSMENT_TREND_THRESHOLD = 2  # points between the last 3 scores and the 3 before that for "improving" or "declining"
+
+# --- Coding challenges (Module15_CodingChallenges) -------------------------------------------------------------
+# Where candidate code runs. "judge0" is a self-hosted sandbox service (JUDGE0_URL). "local" runs the code as a child process
+# of this server with a stripped environment and a timeout: it is NOT a security boundary, so it is refused unless
+# CODE_EXEC_ALLOW_LOCAL is on (it defaults to DEBUG). "fake" is for tests.
+CODE_EXEC_BACKEND = env("CODE_EXEC_BACKEND", default="judge0")
+CODE_EXEC_ALLOW_LOCAL = env.bool("CODE_EXEC_ALLOW_LOCAL", default=DEBUG)
+JUDGE0_URL = env("JUDGE0_URL", default="")
+JUDGE0_TOKEN = env("JUDGE0_TOKEN", default="")
+CODING_CHALLENGES_PER_DAY = env.int("CODING_CHALLENGES_PER_DAY", default=15)  # new challenges per candidate in a rolling 24 hours
+CODING_MIN_MINUTES = 5
+CODING_MAX_MINUTES = 60
+CODING_TIME_LIMIT_SECONDS = 5  # one program run on one input
+CODING_MEMORY_LIMIT_MB = 256
+CODING_MAX_CODE_CHARS = 65536
+CODING_MAX_OUTPUT_CHARS = 20000  # kept from a run's output (the rest is cut)
+CODING_MAX_STDIN_CHARS = 20000  # custom input the candidate types
+CODING_MAX_RUNS = 60  # test runs per sitting
+CODING_MAX_ROUNDS = 3  # model calls to get one valid problem
+CODING_MIN_TESTS = 5  # a problem needs this many tests that survive checking, at least 2 of them hidden
+CODING_SUBMIT_GRACE_SECONDS = 5
+CODING_STALE_MINUTES = 15  # a generation or a grading run pending this long is marked failed (can be retried)
+CODING_TREND_THRESHOLD = 2
+
+# --- Community hub (Module12_Communities, "Community 2.0") --------------------------------------------------------
+COMMUNITY_MAX_PINNED = 3  # pinned posts per community
+COMMUNITY_MAX_RESTRICT_DAYS = 365  # a temporary restriction can be at most this long (an open-ended one has no end date)
+COMMUNITY_CHAT_PAGE = 30  # messages per page when the chat is opened; 100 is the most a client can ask for
+COMMUNITY_MAX_MENTIONS = 10  # people one post, comment or message can mention
+# Real-time chat needs a channel layer shared by every server process. With CHANNEL_REDIS_URL empty an in-memory layer is
+# used, which only works with ONE process (development, tests): messages sent through another worker would never arrive.
+CHANNEL_REDIS_URL = env("CHANNEL_REDIS_URL", default="")
+CHANNEL_LAYERS = (
+    {"default": {"BACKEND": "channels_redis.core.RedisChannelLayer", "CONFIG": {"hosts": [CHANNEL_REDIS_URL], "capacity": 500, "expiry": 15}}}
+    if CHANNEL_REDIS_URL
+    else {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
+)
+
+# --- Subscriptions and payments (Module16_Payments, "Module 15" in the FYP-II report) -----------------------------
+# Card data never reaches this server: the company pays on Stripe's hosted Checkout page and Stripe reports the outcome
+# to the signed webhook (/api/billing/webhook/). Payments are off (plans and usage still show) until both secrets are set.
+# Only TEST keys (sk_test_ / rk_test_) are accepted unless STRIPE_ALLOW_LIVE is on.
+STRIPE_SECRET_KEY = env("STRIPE_SECRET_KEY", default="")
+STRIPE_WEBHOOK_SECRET = env("STRIPE_WEBHOOK_SECRET", default="")  # whsec_..., from `stripe listen` or the dashboard endpoint
+STRIPE_ALLOW_LIVE = env.bool("STRIPE_ALLOW_LIVE", default=False)
+STRIPE_API_URL = "https://api.stripe.com"
+STRIPE_TIMEOUT_SECONDS = 15
+STRIPE_WEBHOOK_TOLERANCE_SECONDS = 300  # a signed event older (or newer) than this is refused, so a captured one cannot be replayed
+STRIPE_PORTAL_CACHE_SECONDS = 6 * 3600  # how long the id of the billing portal configuration is remembered
+# On by default only once payments are set up: otherwise a company at the Free limit would have no way to upgrade.
+# Off in the test settings, so that the other modules' tests can open as many jobs as they need.
+BILLING_ENFORCE_LIMITS = env.bool("BILLING_ENFORCE_LIMITS", default=bool(STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET))
 
 # --- Tracking (Module10_Tracking) ---------------------------------------------------------------------------------
 TRACKING_REMINDER_HOURS = 48  # an unstarted interview gets one reminder this long before it expires

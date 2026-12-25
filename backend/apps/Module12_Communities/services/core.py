@@ -26,6 +26,7 @@ from ..models import (
     RequestStatus,
 )
 from .eligibility import check_eligibility
+from .live import community_group, publish, user_group
 
 INVITATION_DAYS = 14
 MANAGE_ROLES = (MemberRole.ADMIN, MemberRole.HR_MANAGER)
@@ -126,6 +127,7 @@ def remove(community, user, reason):
                     body=f"Hello {member.user.full_name},\n\nThe community {community.name} by {community.company.name} has been closed and is no longer available.\n", kind="community_removed",
                 )
         log_event("community.removed", actor=user, company=community.company_id, target=community, summary="Community removed", metadata={"members": len(members)})
+        publish(community_group(community.pk), "community.removed", {"community_id": community.pk})
 
 
 # --- Membership --------------------------------------------------------------------------------------------------
@@ -165,6 +167,7 @@ def remove_member(community, user_id, staff, reason):
                 body=f"Hello {membership.user.full_name},\n\nYou are no longer a member of {community.name} by {community.company.name}.\nReason: {reason}\n", kind="community_member_removed",
             )
         log_event("community.member_removed", actor=staff, company=community.company_id, target=community, summary="Member removed")
+        publish(user_group(membership.user_id), "membership.revoked", {"community_id": community.pk})
 
 
 def leave(community, user):
@@ -175,6 +178,7 @@ def leave(community, user):
         membership.status = MembershipStatus.LEFT
         membership.save()
         recount(community)
+        publish(user_group(user.pk), "membership.revoked", {"community_id": community.pk})
 
 
 # --- Join requests -----------------------------------------------------------------------------------------------

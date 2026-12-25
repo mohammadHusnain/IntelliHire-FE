@@ -26,6 +26,9 @@ EVENT_TYPES = frozenset(
         "report.created", "moderation.resolved",
         "ai.settings_changed", "ai.provider_failure",
         "company.exported", "platform.announcement_changed",
+        "assessment.created", "assessment.deleted", "coding.created", "coding.deleted",
+        "community.post_removed", "community.comment_removed", "community.message_removed", "community.post_pinned", "community.member_restricted", "community.member_unrestricted",
+        "billing.plan_changed", "billing.payment_failed", "billing.subscription_ended",
     }
 )  # fmt: skip
 

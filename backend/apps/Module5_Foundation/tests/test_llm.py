@@ -286,6 +286,21 @@ class TestFallback:
         log = only_log()
         assert (log.status, log.model) == ("fallback_used", "lite-model")
 
+    def test_the_last_resort_is_tried_only_after_every_other_model_failed(self, providers, settings):
+        settings.AI_FALLBACK_PROVIDER, settings.AI_FALLBACK_MODEL, settings.AI_LAST_RESORT = "", "lite-model", "backup:vendor/big-model"
+        down = [AIUnavailable("503")] * 4
+        providers["primary"] = Stub("primary", *down)
+        providers["backup"] = Stub("backup", '{"score": 5, "feedback": "last"}')
+        assert run()["feedback"] == "last" and providers["primary"].calls == 4
+        log = only_log()
+        assert (log.status, log.provider, log.model) == ("fallback_used", "backup", "vendor/big-model")
+
+    def test_the_last_resort_is_not_touched_when_the_primary_answers(self, providers, settings):
+        settings.AI_LAST_RESORT = "backup:m"
+        providers["primary"], providers["backup"] = Stub("primary", '{"score": 2, "feedback": "p"}'), Stub("backup")
+        run()
+        assert providers["backup"].calls == 0
+
     def test_a_failing_log_write_never_breaks_the_call(self, template, monkeypatch, caplog):
         template()
         monkeypatch.setattr(AIRequestLog.objects, "create", lambda **kw: (_ for _ in ()).throw(RuntimeError("db")))

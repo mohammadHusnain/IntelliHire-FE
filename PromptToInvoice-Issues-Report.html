@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PromptToInvoice — Code Review</title>
+<style>
+  @page { size: A4; margin: 10mm 11mm 9mm 11mm; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", -apple-system, "Helvetica Neue", Arial, sans-serif;
+    color: #1c2430;
+    font-size: 8.4pt;
+    line-height: 1.25;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  header {
+    border-bottom: 1.5px solid #1f3b73;
+    padding-bottom: 3px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 13pt;
+    margin: 0 0 1px 0;
+    color: #1f3b73;
+    letter-spacing: .2px;
+  }
+  .sub { font-size: 7.6pt; color: #5b6775; }
+  .sub strong { color: #1c2430; }
+  h2 {
+    font-size: 8.8pt;
+    margin: 6px 0 2px 0;
+    color: #1f3b73;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    border-bottom: 1px solid #d5dbe4;
+    padding-bottom: 1px;
+  }
+  p, li { margin: 0 0 1px 0; }
+  ul { margin: 0 0 2px 14px; padding: 0; }
+  li { margin-bottom: 1px; }
+  .summary {
+    background: #f4f7fb;
+    border-left: 3px solid #1f3b73;
+    padding: 4px 8px;
+    margin-bottom: 5px;
+    font-size: 8.2pt;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 3px;
+    font-size: 7.9pt;
+  }
+  th, td {
+    border: 1px solid #d5dbe4;
+    padding: 2.5px 5px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: #eef2f8; font-weight: 600; color: #1f3b73; }
+  td.num { width: 24px; text-align: center; font-weight: 600; color: #1f3b73; }
+  td.sev { width: 60px; text-align: center; font-weight: 600; white-space: nowrap; }
+  .sev-crit { color: #ffffff; background: #b32020; }
+  .sev-high { color: #8a2a00; background: #ffe3cc; }
+  .sev-med  { color: #7a5a00; background: #fff4cc; }
+  code {
+    font-family: Consolas, "Courier New", monospace;
+    background: #eef2f8;
+    padding: 0 3px;
+    border-radius: 2px;
+    font-size: 7.5pt;
+  }
+  .cols { display: flex; gap: 10px; }
+  .col { flex: 1 1 0; }
+  .note {
+    font-size: 7.2pt;
+    color: #5b6775;
+    border-top: 1px solid #d5dbe4;
+    padding-top: 3px;
+    margin-top: 4px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>PromptToInvoice — Code Review Findings</h1>
+  <div class="sub">Scope: full review of backend (Express + MongoDB) and frontend (Next.js). &nbsp;&bull;&nbsp; <strong>Prepared: 27 November 2026</strong></div>
+</header>
+
+<div class="summary">
+  <strong>Summary.</strong> The application is structurally sound and well organised, but it ships with a dependency that prevents installation, an exposed credential, and the live Gemini API key has almost certainly been auto-revoked by Google's secret scanning &mdash; which is why invoice generation fails at runtime. In addition, several security and reliability issues should be addressed before any production use.
+</div>
+
+<h2>Blocking Issues &mdash; must be fixed before the app can run</h2>
+<table>
+  <colgroup><col style="width:24px"><col style="width:60px"><col></colgroup>
+  <tr><th>#</th><th>Severity</th><th>Finding</th></tr>
+  <tr>
+    <td class="num">1</td><td class="sev sev-crit">CRITICAL</td>
+    <td><strong>Install fails due to a non-existent sub-dependency.</strong>
+      <code>frontend/package.json</code> declares <code>postcsskit ^1.0.2</code>, which itself depends on
+      <code>@nextlayers/nextcsskit ^1.0.1</code> &mdash; a package that does not exist on the npm registry (404).
+      As a result <code>npm install</code> cannot complete, which is the "unknown error" when running the project.
+      This dependency is also not referenced by the application code and should be removed entirely from
+      <code>frontend/package.json</code> and from the <code>plugins:[]</code> block in <code>frontend/tailwind.config.js</code>.</td>
+  </tr>
+  <tr>
+    <td class="num">2</td><td class="sev sev-crit">CRITICAL</td>
+    <td><strong>Gemini API key is exposed in the repository.</strong>
+      <code>backend/.env</code> was shipped with the project despite <code>.gitignore</code> excluding it. Google's
+      secret scanning automatically revokes keys detected in public distribution, which matches the
+      "<em>reported as leaked</em>" error branch that the code already handles (<code>aiInvoiceRouter.js:112</code>).
+      This is the direct cause of the AI invoice generation failure. A fresh Gemini API key must be issued, and
+      the MongoDB password rotated as well since the connection string was in the same file.</td>
+  </tr>
+  <tr>
+    <td class="num">3</td><td class="sev sev-crit">CRITICAL</td>
+    <td><strong>npm authentication token committed to the project.</strong>
+      <code>frontend/.npmrc</code> contains a live <code>_authToken</code> for the npm registry. This grants
+      publish/read access against someone's npm account and must be deleted and the token revoked immediately.</td>
+  </tr>
+</table>
+
+<h2>Security Issues</h2>
+<table>
+  <colgroup><col style="width:24px"><col style="width:60px"><col></colgroup>
+  <tr><th>#</th><th>Severity</th><th>Finding</th></tr>
+  <tr>
+    <td class="num">4</td><td class="sev sev-high">HIGH</td>
+    <td><strong>JWT secret falls back to a hard-coded default.</strong>
+      <code>backend/middleware/requireAuth.js:3</code> uses <code>process.env.JWT_SECRET || "dev-insecure-secret-change-me"</code>.
+      If the env var is missing in deployment, any attacker can forge valid session tokens. Fail-closed:
+      throw on startup when the variable is unset.</td>
+  </tr>
+  <tr>
+    <td class="num">5</td><td class="sev sev-high">HIGH</td>
+    <td><strong>File-upload type is not validated.</strong>
+      <code>businessProfileRouter.js</code> accepts any file as logo, stamp, or signature. Uploaded files are served
+      statically from <code>/uploads</code>, so a <code>.html</code> or <code>.svg</code> upload becomes stored XSS
+      on the same origin as the app. Enforce an image MIME-type allowlist (<code>png / jpeg / webp</code>) and cap file size via multer.</td>
+  </tr>
+  <tr>
+    <td class="num">6</td><td class="sev sev-high">HIGH</td>
+    <td><strong>No rate limiting on authentication routes.</strong>
+      <code>/api/auth/login</code> and <code>/api/auth/register</code> are open to unlimited requests, enabling
+      credential brute-force and account enumeration via timing. Add <code>express-rate-limit</code> on auth routes.</td>
+  </tr>
+  <tr>
+    <td class="num">7</td><td class="sev sev-med">MEDIUM</td>
+    <td><strong>Session token stored in <code>localStorage</code>.</strong>
+      The JWT is persisted in <code>localStorage</code> (<code>AuthContext.jsx</code>), where any XSS on the frontend can steal it.
+      Preferable: httpOnly, Secure, SameSite cookies issued by the backend.</td>
+  </tr>
+  <tr>
+    <td class="num">8</td><td class="sev sev-med">MEDIUM</td>
+    <td><strong>JSON body limit is 20&nbsp;MB on every route.</strong>
+      <code>server.js</code> sets <code>express.json({ limit: "20mb" })</code> globally, giving an easy memory-exhaustion
+      vector. Keep the global limit small (~100&nbsp;KB) and raise it only on routes that actually need it.</td>
+  </tr>
+</table>
+
+<h2>Reliability &amp; Code Quality</h2>
+<div class="cols">
+  <div class="col">
+    <ul>
+      <li><strong>Hard-coded configuration.</strong> Backend port (<code>4000</code>) and frontend <code>API_BASE</code> are literal strings in the source; the project cannot be deployed without code edits. Move both to env vars (<code>PORT</code>, <code>NEXT_PUBLIC_API_BASE</code>).</li>
+      <li><strong>CORS origin is single and hard-coded</strong> to <code>http://localhost:5173</code>. Needs to be configurable per environment.</li>
+      <li><strong>No global error handler</strong> on Express; unhandled rejections silently 500. Add a final <code>app.use((err,req,res,next)=&gt;&hellip;)</code> middleware.</li>
+      <li><strong>Password strength only checks length.</strong> <code>authController.js</code> requires 8 characters, no complexity or breached-password check.</li>
+      <li><strong>Invoice number collision loop</strong> (<code>generateUniqueInvoiceNumber</code>, 8 attempts) is best replaced with a unique index + atomic counter.</li>
+    </ul>
+  </div>
+  <div class="col">
+    <ul>
+      <li><strong>Mongo schema inconsistency.</strong> <code>logoUrl</code> / <code>stampUrl</code> default to the string <code>"null"</code> rather than <code>null</code> in <code>businessProfileModel.js</code>; downstream checks like <code>if (logoUrl)</code> will mis-trigger.</li>
+      <li><strong>No input size limit on AI prompt.</strong> <code>/api/ai/generate</code> accepts an unbounded <code>prompt</code> string and sends it straight to Gemini. Trim to e.g.&nbsp;2&nbsp;KB and reject binary input.</li>
+      <li><strong>Lock files shipped from a different machine.</strong> Regenerate both <code>package-lock.json</code> files after removing <code>postcsskit</code>.</li>
+      <li><strong>No test suite, no linter config beyond defaults, no CI.</strong> No automated protection against regressions once fixes land.</li>
+      <li><strong>README deployment instructions are missing.</strong> Setup covers local dev only; needs production build, env matrix, and process manager notes.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>What Works Well</h2>
+<ul>
+  <li>Clean separation of concerns (routes / controllers / models / middleware) and consistent JSON response shape (<code>{ success, message, &hellip; }</code>).</li>
+  <li>Password hashing uses <code>bcryptjs</code> with cost&nbsp;10; login responses are generic ("invalid email or password"), avoiding user enumeration.</li>
+  <li>Gemini integration already has a sensible model-fallback chain (<code>gemini-2.5-flash</code> &rarr; <code>flash-lite</code> &rarr; <code>pro</code>) and a dedicated error classifier covering leaked-key, quota, invalid-key, and model-not-found cases.</li>
+  <li>Frontend auth context is a clean drop-in for Clerk (<code>SignedIn</code> / <code>SignedOut</code> / <code>useAuth</code>), making a future provider migration low-risk.</li>
+</ul>
+
+<div class="note">
+  This report is scoped to the codebase and configuration shipped in the project folder. No code was executed during the review. Recommended first step is to address items 1&ndash;3, after which the app can be started locally and the remaining items triaged into a prioritised fix plan.
+</div>
+
+</body>
+</html>

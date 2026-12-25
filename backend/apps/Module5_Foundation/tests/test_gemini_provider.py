@@ -155,3 +155,20 @@ def test_gemini_is_sent_the_schema_shape_without_size_and_range_limits():
     assert sent["required"] == CV_EXTRACT_SCHEMA["required"]
     assert sent["properties"]["education"]["items"]["properties"]["level"]["enum"] == ["none", "intermediate", "bachelor", "master", "phd"]
     assert "maxItems" in str(CV_EXTRACT_SCHEMA), "the stored schema keeps its limits for validation"
+
+
+def test_first_calls_at_the_same_moment_share_one_client(settings, monkeypatch):
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    from google import genai
+
+    def slow_client(**_):
+        time.sleep(0.05)
+        return object()
+
+    settings.GEMINI_API_KEY = "test"
+    monkeypatch.setattr(genai, "Client", slow_client)
+    provider = GeminiProvider()
+    with ThreadPoolExecutor(4) as pool:
+        assert len({id(c) for c in pool.map(lambda _: provider._client(), range(4))}) == 1

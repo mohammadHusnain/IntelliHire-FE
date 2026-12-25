@@ -8,6 +8,8 @@ export const FLAG_TARGETS = [
   { value: "job", label: "Job" },
   { value: "community", label: "Community" },
   { value: "community_post", label: "Community post" },
+  { value: "community_comment", label: "Community comment" },
+  { value: "community_message", label: "Community chat message" },
 ];
 export const flagTargetLabel = (v) => FLAG_TARGETS.find((t) => t.value === v)?.label ?? v ?? "";
 
@@ -36,6 +38,8 @@ export const FLAG_ACTIONS = {
   closed_job: "Job closed",
   removed_community: "Community removed",
   removed_post: "Post removed",
+  removed_comment: "Comment removed",
+  removed_message: "Chat message removed",
 };
 export const flagActionLabel = (v) => (v && v !== "none" ? FLAG_ACTIONS[v] ?? v : "");
 
@@ -49,6 +53,8 @@ export const ACTION_CONSEQUENCE = {
   job: "close this job",
   community: "remove this community",
   community_post: "archive this post",
+  community_comment: "remove this comment",
+  community_message: "remove this chat message",
 };
 export const actionConsequence = (targetType) => ACTION_CONSEQUENCE[targetType] ?? "act on this target";
 

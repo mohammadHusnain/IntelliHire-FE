@@ -22,9 +22,11 @@ import {
 } from "./platformMap";
 
 describe("platformMap: the flag enums", () => {
-  it("lists exactly the server's five targets", () => {
-    expect(FLAG_TARGETS.map((t) => t.value)).toEqual(["user", "company", "job", "community", "community_post"]);
+  it("lists exactly the server's seven targets", () => {
+    expect(FLAG_TARGETS.map((t) => t.value)).toEqual(["user", "company", "job", "community", "community_post", "community_comment", "community_message"]);
     expect(flagTargetLabel("community_post")).toBe("Community post");
+    expect(flagTargetLabel("community_comment")).toBe("Community comment");
+    expect(flagTargetLabel("community_message")).toBe("Community chat message");
   });
 
   it("labels the four statuses and the three sources", () => {
@@ -39,6 +41,8 @@ describe("platformMap: the flag enums", () => {
     expect(flagActionLabel("none")).toBe("");
     expect(flagActionLabel("")).toBe("");
     expect(flagActionLabel("suspended_company")).toBe("Company suspended");
+    expect(flagActionLabel("removed_comment")).toBe("Comment removed");
+    expect(flagActionLabel("removed_message")).toBe("Chat message removed");
   });
 
   it("says in words what 'take action' will do, per target", () => {

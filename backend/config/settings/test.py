@@ -22,10 +22,17 @@ CELERY_TASK_EAGER_PROPAGATES = True
 AI_PROVIDER = "fake"
 AI_FALLBACK_PROVIDER = ""
 AI_FALLBACK_MODEL = ""
+AI_LAST_RESORT = ""
 # Tests assume the code defaults, whatever a developer's .env selects for real use.
 AI_CHAT_MODEL = "gpt-4o-mini"
 AI_EVAL_MODEL = "gpt-4o"
 AI_EMBED_MODEL = "text-embedding-3-small"
 CELERY_BROKER_URL = "memory://"
 AI_RETRY_DELAY_SECONDS = 0
+# Never Stripe from a test, whatever the .env holds: the payment tests set fake keys and replace the HTTP layer.
+STRIPE_SECRET_KEY = ""
+STRIPE_WEBHOOK_SECRET = ""
+STRIPE_ALLOW_LIVE = False
+# Other modules' tests open as many jobs as they need; Module16_Payments' tests switch the plan limits on.
+BILLING_ENFORCE_LIMITS = False
 AI_MAX_OUTPUT_TOKENS = 1200

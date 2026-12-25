@@ -38,6 +38,9 @@ class OpenAIProvider(Provider):
             raise AIConfigurationError("OPENAI_API_KEY is not set.")
         return openai.OpenAI(api_key=settings.OPENAI_API_KEY, timeout=timeout, max_retries=0)
 
+    def _chat_options(self, max_tokens):
+        return {"max_completion_tokens": max_tokens}
+
     @staticmethod
     def _call(func, **kwargs):
         try:
@@ -64,7 +67,7 @@ class OpenAIProvider(Provider):
             model=model,
             messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
             temperature=temperature,
-            max_completion_tokens=max_tokens,
+            **self._chat_options(max_tokens),
             response_format={"type": "json_object"},
             timeout=timeout,
         )

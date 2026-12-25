@@ -277,6 +277,60 @@ Owner decisions: Q1 a (psutil for CPU, memory and disk), Q2 a (rollback re-activ
 - The CSV export is capped at 5000 rows; a larger extract needs a database-side job.
 - The frontend has none of this (not started, by instruction).
 
+## Phase 2, Module 14: AI-powered dynamic assessments
+
+Decisions D-158 to D-166. Folder: `apps/Module14_Assessments`; frontend pages `AssessmentsPage`, `AssessmentCreatePage`, `AssessmentDetailPage`, `AssessmentTakePage` and `AssessmentReportPage` under `pages/candidate/`.
+
+- Four tables, 14 endpoints, three background tasks (write the questions, write the feedback, a 5-minute sweep). The questions are written in small batches, validated and de-duplicated in code; the timer, the scoring and the next difficulty are all server-side code; the AI writes the questions, the explanations and the words about a result.
+- Frontend: create form, a screen that waits while the questions are written, the test screen (server-driven countdown, answers saved as the candidate goes, question palette, keyboard shortcuts, automatic submit at zero), the report (summary, skills with change since last time, strengths and weaknesses, advice, question-by-question review with filters), history with progress, and a side-by-side comparison of attempts.
+
+**Honest scope notes**
+- The prompts have only been exercised against the fake provider: the quality, difficulty and accuracy of real generated questions, and the real latency of a 50-question test (7 sequential calls), have not been measured. Run one real assessment per difficulty before relying on it.
+- The prompt asks for correct, varied, non-repeating questions and the code rejects malformed and repeated ones, but nothing in code can prove an answer key is factually right: the explanation shown in the report is the model's.
+- A retake uses the same questions (D-166).
+- The demo (mock-API) build of the frontend has no version of these pages; they need the real backend.
+
+## Phase 2, Module 15: AI-powered coding challenges
+
+Decisions D-167 to D-177. Folder: `apps/Module15_CodingChallenges`; frontend pages `CodingPage`, `CodingCreatePage`, `CodingDetailPage`, `CodingSolvePage` and `CodingReportPage` under `pages/candidate/`, with `components/candidate/coding/` (the CodeMirror editor and shared parts), `api/codingApi.js` and `lib/coding.js`.
+
+- Four tables, 17 endpoints, four background tasks (write the problem, grade, write the review, a 5-minute sweep). The expected outputs come from running a reference solution, the timer, the grading, the score, the performance rating and the next difficulty are server-side code; the AI writes the problem, the starter code and the review.
+- Execution goes through an executor interface with Judge0 (production), a local child-process runner (development only) and a fake (tests). The local runner was exercised for real in all six languages (Python, Node for JavaScript and TypeScript, Java, g++, SQLite for SQL), including timeouts, compile errors and environment scrubbing.
+- Frontend: create form that disables languages the server cannot run, a screen that waits while the problem is written, the solve screen (CodeMirror editor with syntax highlighting per language, server-driven countdown, debounced autosave, run on visible tests or on custom input with expected against actual output, compile and runtime errors, Ctrl+Enter, automatic submit at zero), the report (score, visible and hidden counts, per-test detail for visible tests, performance, run timeline, submitted code, AI review with optimisations, best practices and alternatives, change since the previous attempt, suggested next level) and history with progress.
+- Tests: backend suite 3220 passed (with Modules 14 and 15); frontend 65 new tests (library, API client, solve page, list/create/detail/report pages).
+
+**Honest scope notes**
+- **The Judge0 client has never been run against a live Judge0 service.** It is written to the documented API and covered with a fake HTTP layer. Run it against a real instance (and check memory figures and language ids) before relying on it.
+- **The local runner is not a sandbox** (D-170). Do not expose it to users; it refuses to start unless `CODE_EXEC_ALLOW_LOCAL` is set, which defaults to DEBUG.
+- The prompts have only been exercised against the fake provider. Whether a real model writes problems whose reference solution passes its own tests in all six languages, at the right difficulty, has not been measured; the 3-round loop and the checks in code reject bad problems but cannot prove a good one. Run a real challenge per language and level.
+- A reference solution that is wrong in a way the model's own expectation shares is not detected (D-169).
+- TypeScript type errors are not reported (D-177). Time and memory are indicative (D-174); the local runner reports no memory.
+- A retake uses the same problem and tests. The candidate never sees hidden inputs or outputs, but learns which hidden tests failed, which can guide a retake.
+- The demo (mock-API) build of the frontend has no version of these pages; they need the real backend. The editor is a separate 730 KB chunk loaded only on the solve and report screens.
+- The full frontend suite has a few heavy tests (for example the AdminUsers 1,000-accounts test) that can pass alone and time out at 5 s when the whole suite runs in parallel on a busy machine.
+
+## Phase 2, Module 12 upgrade: Community 2.0 (interactive community and collaboration hub)
+
+Decisions D-178 to D-190. Folder: `apps/Module12_Communities` (`hub_views.py`, `hub_serializers.py`, `hub_urls.py`, `dm_views.py`, `services/{actors,content,chat,direct,directory,flags,mentions,shape,live,limits}.py`, `live/{consumer,routing}.py`).
+
+- Seven new tables and changes to the membership, post and moderation-flag tables; 32 hub operations plus 9 direct-message and block operations; one WebSocket. Existing creation, joining, invitations, requests, member management and staff posts are unchanged (their tests pass); the staff post endpoint keeps its original rules.
+- Backend suite: 3362 passed (about 100 of them new: access, post kinds and official-only, feed filters, search, pins, comments and threading, reactions and notification de-duplication, mentions, chat history and unread, direct messages and blocking, directory and privacy, restrictions, reports and platform-admin removal, publishing after commit, the WebSocket consumer). `makemigrations --check` and the OpenAPI validation are clean.
+- A test found a real bug before release: a consumer method named `_sync` shadowed a Channels internal and broke every socket.
+
+**Frontend (done in the same step, on the owner's instruction)**
+- One hub page for members (`/candidate/communities/:id`) and the community team (`/company/community/:id/hub`): `pages/community/CommunityHubPage.jsx` with `components/community/hub/` (`FeedPanel`, `Composer`, `PostItem`, `CommentThread`, `ChatPanel`, `MembersPanel` with the profile drawer, `ReportsPanel` for the team). Private messages and blocking: `pages/candidate/CommunityMessagesPage.jsx`. The old inline feed in the candidate and company community pages was replaced by links to the hub; creation, joining, invitations, requests and member management are untouched.
+- Live updates: `api/communitySocket.js` and `hooks/useCommunityLive.js` (token in the first frame, reconnect with a growing pause, a renewed token after a refusal). While the socket is not live the pages look again every 20 seconds and say so.
+- Tests: 92 new frontend tests (library, API client, socket hook, hub page for members and team, messages page) and the old discovery test rewritten. The frontend suite is 1162 passed; 5 tests in `AdminUsers` and `RegisterPage` time out at 5 s only when the whole suite runs in parallel and pass alone (same known load issue as above). Lint and `npm run build` are clean.
+- A test found a real bug: the chat panel reloaded the room on every re-render, so a message that had just arrived could be overwritten by the older answer. The panel now keeps its parent's callback in a ref.
+- Not checked in a real browser: the layouts were written to the existing design system and tested with jsdom only.
+
+**Honest scope notes**
+- The WebSocket was tested with Channels' in-memory layer and a fake layer, not against Redis, a proxy that closes idle sockets, or a real browser. Set `CHANNEL_REDIS_URL` before running more than one server process; with the in-memory layer a message reaches only sockets on the same process. The pages fall back to polling.
+- Direct messages cannot be reported and the team cannot read them (D-185, D-190); that is a policy question for the owner.
+- Post images are public media (like profile pictures) and are not scanned.
+- Restrictions apply to the community, not to direct messages.
+- Mentions are chosen by the author in the form, not parsed from the text.
+
 ## Next step
 
 Phase 2 is complete: Modules 5 to 13 are all built. What remains is merging the interview LLM code into the four hooks (section 7.5) and the frontend work, each only on the owner's explicit go-ahead. Phase 4 and Module 4 are approved. Phase 5 (frontend), on the owner's explicit go-ahead: connect the frontend page by page in the Doc's order, using the field mappings and known differences listed in `API_CONTRACTS.md`. Before that, the deployment questions (Q3, Q23) should be answered.

@@ -13,6 +13,8 @@ class FlagTarget(models.TextChoices):
     JOB = "job", "Job"
     COMMUNITY = "community", "Community"
     POST = "community_post", "Community post"
+    COMMENT = "community_comment", "Community comment"
+    MESSAGE = "community_message", "Community chat message"
 
 
 class FlagSource(models.TextChoices):
@@ -35,13 +37,15 @@ class FlagAction(models.TextChoices):
     CLOSE_JOB = "closed_job", "Job closed"
     REMOVE_COMMUNITY = "removed_community", "Community removed"
     REMOVE_POST = "removed_post", "Post removed"
+    REMOVE_COMMENT = "removed_comment", "Comment removed"
+    REMOVE_MESSAGE = "removed_message", "Chat message removed"
 
 
 class ModerationFlag(models.Model):
     """Something a person or the system asked a platform admin to look at (FR-76)."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    target_type = models.CharField(max_length=15, choices=FlagTarget.choices)
+    target_type = models.CharField(max_length=20, choices=FlagTarget.choices)
     target_id = models.UUIDField()
     reason = models.CharField(max_length=1000)
     source = models.CharField(max_length=10, choices=FlagSource.choices)

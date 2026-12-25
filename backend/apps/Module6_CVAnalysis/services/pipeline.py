@@ -50,6 +50,7 @@ REASON_UNEXPECTED = "Unexpected error during analysis"
 CV_PROMPT_MAX_CHARS = 11000
 REASON_PAUSED = "Waiting: the company is not active"
 REASON_CAPPED = "Waiting: the daily analysis limit was reached"
+REASON_PLAN_LIMIT = "Waiting: the plan's monthly CV analysis limit was reached"
 NOTIFY_ROLES = (MemberRole.ADMIN, MemberRole.HR_MANAGER, MemberRole.RECRUITER)
 
 
@@ -204,6 +205,13 @@ def _over_daily_limit(company_id):
     return done >= limit
 
 
+def _plan_limit_wait(company_id):
+    """When the company's subscription plan has no CV analyses left this month: the time to try again, else None."""
+    from apps.Module16_Payments.services.limits import cv_analysis_wait_until
+
+    return cv_analysis_wait_until(company_id)
+
+
 def _next_midnight():
     tomorrow = timezone.now().date() + timedelta(days=1)
     return datetime.datetime.combine(tomorrow, datetime.time(0, 5), tzinfo=datetime.timezone.utc)
@@ -233,6 +241,10 @@ def _run(analysis):
     if _over_daily_limit(job.company_id):
         _requeue(analysis, at=_next_midnight(), reason=REASON_CAPPED, count_attempt=False)
         return "capped"
+    wait_until = _plan_limit_wait(job.company_id)
+    if wait_until:
+        _requeue(analysis, at=wait_until, reason=REASON_PLAN_LIMIT, count_attempt=False)
+        return "plan_limit"
 
     try:
         text = _read_text(application)

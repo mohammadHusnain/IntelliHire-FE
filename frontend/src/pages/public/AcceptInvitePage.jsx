@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, KeyRound, Loader2, Lock, MailWarning, User, WifiOff } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import AuthNotice from "@/components/auth/AuthNotice";
 import AuthLayout from "@/components/layout/AuthLayout";
 import AuthField from "@/components/shared/AuthField";
 import { invitationsApi } from "@/api/invitationsApi";
@@ -97,50 +98,48 @@ export default function AcceptInvitePage() {
 
   return (
     <AuthLayout
-      headline={<>Join your team on <em className="!text-white/90">IntelliHire.</em></>}
+      headline="Join your team on IntelliHire"
       points={["Set a password and you are in", "Your admin controls your access", "Invitation links can be used once"]}
     >
       {phase === "loading" && (
         <div className="py-10 text-center">
-          <Loader2 className="mx-auto animate-spin text-brand" size={30} aria-label="Checking your invitation" />
-          <p className="mt-4 text-[15px] text-stone-600">Checking your invitation…</p>
+          <Loader2 className="mx-auto animate-spin text-ink" size={28} strokeWidth={1.75} aria-label="Checking your invitation" />
+          <p className="mt-4">Checking your invitation…</p>
         </div>
       )}
 
       {(phase === "invalid" || phase === "missing") && (
         <div className="py-4">
-          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-600"><MailWarning size={26} /></span>
-          <h1 className="display mt-5 text-[32px]">{phase === "missing" ? "Invitation link needed" : "This invitation can't be used"}</h1>
-          <p role="alert" className="mt-2 text-[15px] leading-relaxed text-stone-600">
+          <h1 className="display">{phase === "missing" ? "Invitation link needed" : "This invitation can't be used"}</h1>
+          <p role="alert" className="auth-lead">
             {phase === "missing" ? "Open the link from your invitation email." : error.message}
           </p>
-          <p className="mt-2 text-[14px] text-stone-500">{phase === "missing" ? HELP.invalid_invitation : HELP[error.code] || HELP.invalid_invitation}</p>
-          <Link to={ROUTES.LOGIN} className="link-brand mt-6 inline-block text-[14px]">Go to log in</Link>
+          <p className="mt-3">{phase === "missing" ? HELP.invalid_invitation : HELP[error.code] || HELP.invalid_invitation}</p>
+          <Link to={ROUTES.LOGIN} className="link-brand mt-8 inline-block">Go to log in</Link>
         </div>
       )}
 
       {phase === "network" && (
         <div className="py-4">
-          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-stone-100 text-stone-500"><WifiOff size={26} /></span>
-          <h1 className="display mt-5 text-[32px]">We couldn&apos;t check it yet</h1>
-          <p role="alert" className="mt-2 text-[15px] text-stone-600">{error.message}</p>
-          <button type="button" onClick={retry} className="btn-primary btn-lg mt-7 w-full">Try again</button>
+          <h1 className="display">We couldn&apos;t check it yet</h1>
+          <p role="alert" className="auth-lead">{error.message}</p>
+          <button type="button" onClick={retry} className="btn-primary mt-8 w-full">Try again</button>
         </div>
       )}
 
       {phase === "ready" && (
         <>
-          <h1 className="display text-[34px] sm:text-[40px]">Join {invite.companyName}</h1>
-          <p className="mt-2 text-[15px] text-stone-500">
-            You were invited as <span className="font-semibold text-ink">{invite.roleLabel}</span> with <span className="font-semibold text-ink">{invite.email}</span>. Choose a password to finish.
+          <h1 className="display">Join {invite.companyName}</h1>
+          <p className="auth-lead">
+            You were invited as <span className="font-medium text-ink">{invite.roleLabel}</span> with <span className="break-words font-medium text-ink">{invite.email}</span>. Choose a password to finish.
           </p>
-          {formError && <div role="alert" className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-[14px] text-red-700">{formError}</div>}
+          {formError && <AuthNotice tone="error" className="mt-6">{formError}</AuthNotice>}
           <form ref={formRef} onSubmit={submit} noValidate className="mt-8 space-y-5">
-            <AuthField label="Full name" icon={User} autoComplete="name" value={form.fullName} onChange={(e) => set("fullName", e.target.value)} error={errors.fullName} />
-            <AuthField label="Password" icon={Lock} type="password" autoComplete="new-password" value={form.password} onChange={(e) => set("password", e.target.value)} error={errors.password} />
-            <AuthField label="Confirm password" icon={KeyRound} type="password" autoComplete="new-password" value={form.confirmPassword} onChange={(e) => set("confirmPassword", e.target.value)} error={errors.confirmPassword} />
-            <button type="submit" disabled={busy} className="btn-primary btn-lg w-full">
-              {busy ? <><Loader2 size={18} className="animate-spin" /> Saving…</> : <>Join the team <ArrowRight size={18} className="btn-arrow" /></>}
+            <AuthField label="Full name" autoComplete="name" value={form.fullName} onChange={(e) => set("fullName", e.target.value)} error={errors.fullName} />
+            <AuthField label="Password" type="password" autoComplete="new-password" value={form.password} onChange={(e) => set("password", e.target.value)} error={errors.password} />
+            <AuthField label="Confirm password" type="password" autoComplete="new-password" value={form.confirmPassword} onChange={(e) => set("confirmPassword", e.target.value)} error={errors.confirmPassword} />
+            <button type="submit" disabled={busy} className="btn-primary w-full">
+              {busy ? <><Loader2 size={18} aria-hidden className="animate-spin" /> Saving…</> : "Join the team"}
             </button>
           </form>
         </>

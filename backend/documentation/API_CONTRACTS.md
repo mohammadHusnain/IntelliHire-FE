@@ -423,6 +423,49 @@ Source: Phase 2 guide, Module 12. Staff endpoints belong to the owning company (
 
 **Decisions:** D-145 to D-150.
 
+### Module 12 — Community 2.0 hub
+
+Mounted at `/api/communities/<community_id>/hub/` for members (candidates) **and** the community team (the owning company's admins and HR managers). Anyone else is 404; a platform admin is 403 `Unauthorized access.`. Writes are throttled (`community_post` 30/h, `community_comment` 90/h, `community_react` 240/min, `community_chat` 60/min, `community_report` 10/h). Errors carry a `code`.
+
+| Method | Endpoint | Who | Notes |
+|---|---|---|---|
+| GET, PATCH | .../hub/me/ | both | role, `post_kinds`, `can_moderate`, `read_only`, `restriction`, `unread_chat`, `limits`; PATCH `show_in_directory` (members only) |
+| GET, POST | .../hub/posts/ | both | feed: `?q`, `?kind` (comma list), `?author` (id or `me`), `?pinned`, `?official`, `?unanswered`, `?sort=recent\|popular`, `?page`; pinned first. POST: `kind`, `title`, `body`, `link_url`, `image` (multipart), `mentions`; team also `job`, `apply_url`, `closes_at`, `notify_members`. 403 `official_only`, 400 per field |
+| GET, PATCH, DELETE | .../hub/posts/<id>/ | author for PATCH/DELETE | edit marks `edited_at`; delete is allowed while restricted |
+| POST | .../hub/posts/<id>/remove/ | team | `reason`; 204; author notified; open reports settled |
+| POST | .../hub/posts/<id>/pin/ , /lock/ | team | `pinned` / `locked`; 409 `pin_limit` |
+| GET, POST | .../hub/posts/<id>/comments/ | both | threads with `replies`; POST `body`, `parent_id`, `mentions`; 409 `comments_locked` (members) |
+| PATCH, DELETE | .../hub/comments/<id>/ | author | |
+| POST | .../hub/comments/<id>/remove/ | team | `reason`; 204 |
+| GET, PUT, DELETE | .../hub/posts/<id>/reaction/ , .../hub/comments/<id>/reaction/ | both | PUT `kind` (like, love, celebrate, insightful, curious) replaces mine; returns `{counts, total, mine}`; GET lists who reacted |
+| GET, POST | .../hub/chat/ | both | GET `?before=<message id>&limit&q` returns `{results oldest to newest, has_more}`; POST `body`, `reply_to`, `mentions` |
+| POST | .../hub/chat/read/ | both | marks read |
+| DELETE | .../hub/chat/<id>/ | sender | |
+| POST | .../hub/chat/<id>/remove/ | team | `reason`; 204 |
+| GET | .../hub/members/ | both | directory, `?q`; the team first |
+| GET | .../hub/members/<user_id>/ | both | profile; no email, phone or CV; the team also sees `restriction` |
+| POST | .../hub/members/<user_id>/restrict/ , /unrestrict/ | team | `reason`, optional `days` (1 to 365) |
+| GET, POST | .../hub/reports/ | GET team; POST both | POST `target_type` (post, comment, message), `target_id`, `reason`: 201, or 200 with the first report; 400 `own_content`. GET `?status` |
+
+Direct messages and blocks (candidate only, under `/api/candidate/`):
+
+| Method | Endpoint | Notes |
+|---|---|---|
+| GET, POST | /api/candidate/community-dms/ | conversations with `unread`; POST `user_id`, `body` opens or reuses the conversation (404 unless you share a community; 403 `blocked`) |
+| GET | /api/candidate/community-dms/unread/ | `{unread}` |
+| GET, POST | /api/candidate/community-dms/<thread_id>/messages/ | GET `?before&limit` returns `{results, has_more, other, can_message}`; 403 `no_shared_community`, `blocked` |
+| POST | /api/candidate/community-dms/<thread_id>/read/ | `{read}` |
+| GET, POST | /api/candidate/community-blocks/ | people I blocked; POST `user_id` |
+| DELETE | /api/candidate/community-blocks/<user_id>/ | unblock; 204 |
+
+**WebSocket** `ws/communities/live/`: first frame `{"type":"auth","token":"<access token>"}` (4401 close and an `error` event otherwise), then `{"event":"ready","data":{"communities":[ids]}}`. Frames from the client: `refresh` (re-read my communities), `ping`. Events (`{"event","data"}`): `post.created`, `post.removed`, `comment.created`, `chat.message`, `chat.removed`, `dm.message`, `membership.revoked`, `community.removed`. They only say something happened; the page fetches the data through the REST API.
+
+**Platform admin:** `GET /api/platform-admin/moderation/` can hold flags with `target_type` `community_comment` and `community_message`; resolving with `act` removes the comment or message.
+
+**Notification kinds added:** `community_comment`, `community_reply`, `community_mention`, `community_reaction`, `community_message`, `community_content_removed`, `community_member_restricted`, `community_member_unrestricted`, `community_report`.
+
+**Decisions:** D-178 to D-190.
+
 ## Module 13 — Platform admin panel (`Module13_PlatformAdmin`, Phase 2)
 
 Source: Phase 2 guide, Module 13. Everything under `/api/platform-admin/` is platform-admin only (401 anonymous, 403 for anyone else) and read-only except the platform-level actions below. Phase 1's users list, company review, suspend and reactivate are unchanged.
@@ -448,6 +491,75 @@ Source: Phase 2 guide, Module 13. Everything under `/api/platform-admin/` is pla
 | POST | /api/public/report-job/ | a visitor reports a public job; always 201; deduplicated by hashed address; 5/hour |
 
 **Decisions:** D-151 to D-157.
+
+## Module 14 — AI-powered assessments (`Module14_Assessments`, Phase 2)
+
+Source: the "Candidate Portal – AI-Powered Dynamic Assessment Module" brief. Candidate only (JWT): company and platform accounts get 403, someone else's assessment or attempt is 404. Every id is a UUID.
+
+| Method | Endpoint | Request | Success | Main errors |
+|---|---|---|---|---|
+| GET | /api/candidate/assessments/ | ?status (generating, failed, not_started, in_progress, completed), ?q, ?page | 200 history, newest first | 400 `invalid_filter` |
+| POST | /api/candidate/assessments/ | `title`, `job_role`, `job_description` (optional), `skills[]` (1 to 15), `difficulty` (beginner, intermediate, advanced, mixed), `question_count` (5 to 50), `duration_minutes` (5 to 180), `instructions` (optional) | 201 the assessment, `generation_status: generating` | 400; 409 `generation_in_progress` (+ `assessment_id`); 429 `daily_limit` (+ `resets_at`, `Retry-After`) |
+| GET | /api/candidate/assessments/<id>/ | none | 200 form, `generation_status` (generating, ready, failed), `generation_error`, finished attempts | 404 |
+| DELETE | /api/candidate/assessments/<id>/ | none | 204 | 404 |
+| POST | /api/candidate/assessments/<id>/regenerate/ | none | 202 | 409 `not_failed`, `generation_in_progress` |
+| POST | /api/candidate/assessments/<id>/attempts/ | none | 201 a new sitting, or 200 the open one (resume): the questions without the key, the deadline, `remaining_seconds` | 409 `assessment_not_ready` |
+| GET | /api/candidate/assessments/<id>/attempts/ | none | 200 finished sittings, oldest first, with per-skill results (to compare) | 404 |
+| GET | /api/candidate/assessment-attempts/ | ?assessment, ?page | 200 every finished sitting, newest first | 400 `invalid_filter` |
+| GET | /api/candidate/assessments/progress/ | none | 200 scores over time, best, latest, average, trend (null below 4 sittings), each skill weakest first | |
+| GET | /api/candidate/assessment-attempts/<id>/ | none | 200 the sitting: questions (no key), saved `answers`, `deadline`, `server_time`, `remaining_seconds`. Past the deadline it is closed and scored first and comes back `submitted` with no questions | 404 |
+| PUT | /api/candidate/assessment-attempts/<id>/answers/ | `answers: [{question_id, selected_index (0 to 3, or null to clear)}]` | 200 `{saved, remaining_seconds}` | 400; 409 `attempt_closed` |
+| POST | /api/candidate/assessment-attempts/<id>/submit/ | optional `answers` not yet saved | 200 the report; repeating it returns the same report | 404 |
+| GET | /api/candidate/assessment-attempts/<id>/report/ | none | 200 the report | 404; 409 `attempt_in_progress` |
+| POST | /api/candidate/assessment-attempts/<id>/insights/retry/ | none | 202 | 409 `not_failed` |
+
+### Module 14 — implemented behaviour
+
+- **Row:** `id, title, job_role, skills, difficulty, question_count, duration_minutes, created_at, generation_status, generation_error, status, attempts_count, latest_score, best_score, last_attempt_id, open_attempt_id`. `status` is `generating`, `failed`, `not_started`, `in_progress` or `completed`. The detail adds `job_description, instructions, generated_at, generated_questions` (can be fewer than `question_count`) and `attempts[]`.
+- **Writing the questions is a background task.** The create call answers at once; poll the detail until `generation_status` is `ready` or `failed`. `generation_error` codes: `ai_unavailable`, `ai_not_configured`, `content_blocked`, `too_few_questions`, `generation_timeout`, `generation_error`.
+- **A sitting:** `questions[]` hold `id, position, text, options[4], topic, difficulty` and never the correct index or the explanation. The timer is the server's: use `remaining_seconds` (and `server_time`), not the browser's clock alone.
+- **The report:** `summary {total_questions, correct, incorrect, unanswered, marks, percentage}`, `time_taken_seconds`, `auto_submitted`, `previous_attempt {number, percentage, change}`, `skill_breakdown[] {skill, total, correct, percentage, change}`, `skill_levels {strong, weak}`, `questions[]` with `selected_index, correct_index, result (correct, incorrect, unanswered), explanation`, `next_difficulty` and `next_difficulty_reason` (decided in code), and `insights` once written.
+- **`insights_status`** is `generating`, `ready` or `failed`: the AI words arrive after the numbers, so poll the report while it is `generating`. `insights` is `{summary, strengths[], weaknesses[], improvement_areas[], recommendations[{topic, study, practice}], interview_focus[]}`.
+- **Limits:** one assessment being written at a time; `ASSESSMENTS_PER_DAY` (10) in a rolling 24 hours, deleted ones included. The frontend client reports every 429 with the code `throttled`, so screens tell the daily limit apart by the status.
+
+**Decisions:** D-158 to D-166.
+
+## Module 15 — AI-powered coding challenges (`Module15_CodingChallenges`, Phase 2)
+
+Source: the "AI-Powered Coding Challenge & Technical Assessment" brief. Candidate only (JWT): company and platform accounts get 403, someone else's challenge or attempt is 404. Every id is a UUID.
+
+| Method | Endpoint | Request | Success | Main errors |
+|---|---|---|---|---|
+| GET | /api/candidate/coding/languages/ | none | 200 `{execution_ready, execution_error, languages[{id, label, editor, starter, available}]}` | |
+| GET | /api/candidate/coding/challenges/ | ?status (generating, failed, not_started, in_progress, completed), ?language, ?q, ?page | 200 history, newest first | 400 `invalid_filter` |
+| POST | /api/candidate/coding/challenges/ | `language`, `difficulty`, `kind` (optional), `topic` (optional), `notes` (optional), `duration_minutes` (5 to 60) | 201 the challenge, `generation_status: generating` | 400 (SQL must be `database`, other languages cannot be); 409 `generation_in_progress` (+ `challenge_id`); 429 `daily_limit` (+ `resets_at`, `Retry-After`) |
+| GET | /api/candidate/coding/challenges/<id>/ | none | 200 the challenge, `generation_status`, `generation_error`, `tests_count`, finished attempts | 404 |
+| DELETE | /api/candidate/coding/challenges/<id>/ | none | 204 | 404 |
+| POST | /api/candidate/coding/challenges/<id>/regenerate/ | none | 202 | 409 `not_failed`, `generation_in_progress` |
+| POST | /api/candidate/coding/challenges/<id>/attempts/ | none | 201 a new sitting, or 200 the open one (resume) | 409 `challenge_not_ready` |
+| GET | /api/candidate/coding/challenges/<id>/attempts/ | none | 200 finished sittings, oldest first | 404 |
+| GET | /api/candidate/coding/attempts/ | ?challenge, ?language, ?page | 200 every finished sitting, newest first | 400 `invalid_filter` |
+| GET | /api/candidate/coding/progress/ | none | 200 scores over time, best, latest, average, trend, per-language results | |
+| GET | /api/candidate/coding/attempts/<id>/ | none | 200 the sitting: the problem with **visible tests only**, the saved code, `deadline`, `server_time`, `remaining_seconds`, `runs_left`. Past the deadline it is closed first, and comes back `submitted` with `problem: null` | 404 |
+| PUT | /api/candidate/coding/attempts/<id>/code/ | `code` | 200 `{saved, remaining_seconds}` | 400; 409 `attempt_closed` |
+| POST | /api/candidate/coding/attempts/<id>/run/ | `code`, optional `stdin` (custom run; for SQL, extra INSERTs) | 200 `{kind, results[], passed, total, outcome, runs_left}` or `{kind: "custom", custom{status, stdout, stderr, time_ms, memory_kb}, runs_left}` | 400; 409 `attempt_closed`, `run_limit`; 503 `execution_unavailable`, `language_unavailable`, `local_execution_disabled`, `execution_not_configured`, `execution_error` |
+| POST | /api/candidate/coding/attempts/<id>/submit/ | optional `code` not yet saved | 200 the report (`grading_status: grading`); repeating it is harmless | 404 |
+| GET | /api/candidate/coding/attempts/<id>/report/ | none | 200 the report | 404; 409 `attempt_in_progress` |
+| POST | /api/candidate/coding/attempts/<id>/grading/retry/ | none | 202 | 409 `not_failed` |
+| POST | /api/candidate/coding/attempts/<id>/insights/retry/ | none | 202 | 409 `not_failed` |
+
+### Module 15 — implemented behaviour
+
+- **Row:** `id, title, language, difficulty, kind, topic, duration_minutes, created_at, generation_status, generation_error, status, attempts_count, latest_score, best_score, last_attempt_id, open_attempt_id`. The detail adds `notes, generated_at, tests_count, attempts[]`.
+- **Writing the problem is a background task.** Poll the detail until `generation_status` is `ready` or `failed`. `generation_error` codes: `ai_unavailable`, `ai_not_configured`, `content_blocked`, `invalid_problem`, `generation_timeout`, `generation_error`, `local_execution_disabled`, `execution_not_configured`, `execution_unavailable`, `execution_error`, `language_unavailable`.
+- **A sitting** never carries hidden tests, the reference solution or any expected output other than the visible examples. Use `remaining_seconds`, not the browser's clock alone.
+- **The report:** `summary {tests_total, tests_passed, tests_failed, percentage, visible_passed, visible_total, hidden_passed, hidden_total}`, `tests[]` (visible: input, expected, actual, error; hidden: verdict, time, memory only), `compile_error`, `performance {max_time_ms, average_time_ms, time_limit_ms, max_memory_kb (null when not reported), memory_limit_kb, rating}`, `runs[]`, `previous_attempt {number, percentage, change}`, the submitted `code`, `next_difficulty` and its reason (decided in code), and `insights`.
+- **`grading_status`** is `none`, `grading`, `graded` or `failed`; **`insights_status`** is `none`, `generating`, `ready` or `failed`. Poll the report while either is in progress. `grading_error` codes: `grading_timeout`, `execution_unavailable`, `language_unavailable`, `grading_error`.
+- **`insights`** is `{summary, correctness, complexity {time, space, comment}, code_quality {rating, notes[]}, strengths[], weaknesses[], optimizations[], best_practices[], alternative_solutions[{title, description, code}], improvement_areas[], next_steps[]}`. It is the model's opinion; the score does not depend on it.
+- **Execution backends:** `CODE_EXEC_BACKEND` is `judge0` (production), `local` (development only, needs `CODE_EXEC_ALLOW_LOCAL`) or `fake` (tests). With none usable, `languages/` says `execution_ready: false` and creating a challenge fails with the matching error.
+- **Limits:** one challenge being written at a time; `CODING_CHALLENGES_PER_DAY` (15) in a rolling 24 hours, deleted ones included; `CODING_MAX_RUNS` (60) per sitting. The frontend client reports every 429 with the code `throttled`.
+
+**Decisions:** D-167 to D-177.
 
 ## Known frontend differences to resolve before Phase 5
 

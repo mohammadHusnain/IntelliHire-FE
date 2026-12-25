@@ -39,11 +39,19 @@ def _new_slug():
     return secrets.token_urlsafe(8)[:SLUG_LENGTH]
 
 
+def _ensure_plan_allows_another_open_job(job):
+    """The company's subscription plan caps how many jobs are open at once (Module16_Payments)."""
+    from apps.Module16_Payments.services.limits import ensure_can_open_job
+
+    ensure_can_open_job(job)
+
+
 def _publish(job, user):
     """Validate, give the job its permanent link and open it. Runs inside the caller's transaction."""
     problems = publish_problems(job)
     if problems:
         raise serializers.ValidationError(problems)
+    _ensure_plan_allows_another_open_job(job)
     job.status = JobStatus.OPEN
     job.published_at = timezone.now()
     job.updated_by = user
@@ -124,6 +132,7 @@ def reopen_job(*, company, job_id, user, deadline):
         problems = deadline_problems(deadline)
         if problems:
             raise serializers.ValidationError({"deadline": problems})
+        _ensure_plan_allows_another_open_job(job)
         job.status, job.deadline = JobStatus.OPEN, deadline
         job.close_reason, job.closed_at = None, None
         job.updated_by = user

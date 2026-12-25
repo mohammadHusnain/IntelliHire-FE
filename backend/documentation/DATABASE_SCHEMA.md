@@ -182,12 +182,45 @@ Module 10 adds read models, not tables. `applications_application` gained `track
 | `communities_communitypost` | `id` uuid · `community_id`, `author_id` · `kind` (CHECK), `title`, `body` · `job_id` FK **SET NULL**, `apply_url`, `closes_at` · `status` (CHECK published/archived) · `notify_state` (CHECK none/pending/done), `notify_cursor`. |
 | `communities_postresponse` | `post_id`, `user_id` (**unique** together) · `message`, `created_at`. |
 
+### Module 12 — Community 2.0 tables (`communities.0002_community_hub`, `platform_admin.0003_community_hub`)
+
+| Table | Columns and rules |
+|---|---|
+| `communities_communitymembership` (changed) | + `show_in_directory` (default true) · `restricted_at`, `restricted_until`, `restricted_by_id`, `restriction_reason`. CHECK: `restricted_until` only with `restricted_at`. |
+| `communities_communitypost` (changed) | `kind` also text/question/resource/image · `status` also removed · `title`, `body` may be blank · + `link_url`, `image`, `mentions` jsonb, `is_pinned`, `pinned_at`, `pinned_by_id`, `comments_locked`, `edited_at`, `removed_by_id`, `removed_reason`, `removed_at` · index for the feed. |
+| `communities_postcomment` | `id` uuid · `post_id`, `author_id` (SET NULL) · `parent_id` (top-level comment) · `reply_to_id` · `body` (<= 2000), `mentions` · `status` (CHECK visible/removed) · `edited_at`, `removed_*`. |
+| `communities_reaction` | `post_id` or `comment_id` (CHECK exactly one) · `user_id` · `kind` (CHECK five values). **Partial unique** per user and target. |
+| `communities_chatmessage` | `community_id`, `sender_id` (SET NULL) · `body` (<= 1000), `mentions`, `reply_to_id` · `status` · `removed_*` · index (community, created_at). |
+| `communities_chatreadstate` | `community_id`, `user_id` (**unique** together) · `last_read_at`. |
+| `communities_directthread` | `user_low_id`, `user_high_id` (CHECK low < high, **unique** pair) · `last_message_at`. |
+| `communities_directmessage` | `thread_id`, `sender_id` · `body` (<= 2000) · `read_at`. |
+| `communities_memberblock` | `blocker_id`, `blocked_id` (**unique** pair; CHECK not the same person). |
+| `platform_admin_moderationflag` (changed) | `target_type` also `community_comment`, `community_message` (max 20) · `action_taken` also `removed_comment`, `removed_message`. |
+
 ### Module 13 — platform admin tables (`platform_admin.0001_initial`)
 
 | Table | Columns and rules |
 |---|---|
 | `platform_admin_moderationflag` | `id` uuid · `target_type` (CHECK user/company/job/community/community_post), `target_id` uuid · `reason` (<= 1000) · `source` (CHECK reported/admin/system) · `reported_by_id` FK **SET NULL**, `reporter_fingerprint` (SHA-256 of an anonymous reporter's address) · `status` (CHECK open/reviewing/dismissed/actioned) · `resolved_by_id`, `resolution_note`, `action_taken` (CHECK) · `created_at`, `resolved_at`. CHECK: a resolved flag must carry a note. Indexes: (status, -created_at), (target_type, target_id). |
 | `platform_admin_backuprecord` | `id` uuid · `started_at`, `finished_at` · `status` (CHECK success/failed) · `size_bytes`, `location`, `notes`. Written only by `manage.py record_backup`. |
+
+### Module 14 — assessment tables (`assessments.0001_initial`, `0002_seed_prompts`)
+
+| Table | Columns and rules |
+|---|---|
+| `assessments_assessment` | `id` uuid · `owner_id` FK CASCADE · `title` (<= 150), `job_role` (<= 120), `job_description`, `skills` JSON, `difficulty` (CHECK beginner/intermediate/advanced/mixed), `question_count`, `duration_minutes`, `instructions` · `generation_status` (CHECK generating/ready/failed), `generation_error`, `generation_started_at`, `generated_at`, `created_at`, `deleted_at`. CHECK: question_count 1 to 100, duration_minutes 1 to 600. **Partial unique:** one `generating` row per owner while not deleted. Index (owner, -created_at). A deleted row is an empty shell. |
+| `assessments_assessmentquestion` | `id` uuid · `assessment_id` FK CASCADE · `position` (unique per assessment) · `text`, `options` JSON (four), `correct_index` (CHECK < 4), `explanation`, `topic` (<= 60), `difficulty` (CHECK beginner/intermediate/advanced). The key and explanation are server-only while a sitting is open. |
+| `assessments_assessmentattempt` | `id` uuid · `assessment_id` FK CASCADE · `number` (unique per assessment) · `status` (CHECK in_progress/submitted), `started_at`, `deadline`, `submitted_at`, `auto_submitted` · frozen result: `total_questions`, `correct_count`, `incorrect_count`, `unanswered_count`, `percentage` (5,2), `time_taken_seconds`, `skill_breakdown` JSON · `insights` JSON, `insights_status` (CHECK none/generating/ready/failed), `insights_started_at`. **Partial unique:** one `in_progress` attempt per assessment. Index (status, deadline) for the sweep. |
+| `assessments_attemptanswer` | `attempt_id` FK CASCADE · `question_id` FK CASCADE · `selected_index` (null = cleared, CHECK < 4) · `answered_at`. Unique (attempt, question): saving is an upsert. |
+
+### Module 15 — coding challenge tables (`coding.0001_initial`, `0002_seed_prompts`)
+
+| Table | Columns and rules |
+|---|---|
+| `coding_codingchallenge` | `id` uuid · `owner_id` FK CASCADE · `language` (<= 12), `difficulty` (CHECK beginner/intermediate/advanced), `kind` (CHECK algorithm/data_structures/logic/database/debugging/practical/mixed), `topic` (<= 120), `notes`, `duration_minutes` (CHECK 1 to 240) · the problem: `title` (<= 150), `statement`, `input_format`, `output_format`, `constraints` JSON, `starter_code`, `sql_schema`, `order_matters`, `reference_solution` (server-only) · `generation_status` (CHECK generating/ready/failed), `generation_error`, `generation_started_at`, `generated_at`, `created_at`, `deleted_at`. **Partial unique:** one `generating` row per owner while not deleted. Index (owner, -created_at). A deleted row is an empty shell. |
+| `coding_codingtestcase` | `id` uuid · `challenge_id` FK CASCADE · `position` (unique per challenge) · `input`, `expected_output` (taken from running the reference solution), `is_visible`, `note` (<= 200). Hidden rows (`is_visible` false) are server-only. |
+| `coding_codingattempt` | `id` uuid · `challenge_id` FK CASCADE · `number` (unique per challenge) · `status` (CHECK in_progress/submitted), `started_at`, `deadline`, `submitted_at`, `auto_submitted` · `code`, `code_saved_at`, `runs_count` · `grading_status` (CHECK none/grading/graded/failed), `grading_error`, `grading_started_at` · frozen result: `tests_total`, `tests_passed`, `percentage` (5,2), `time_taken_seconds`, `results` JSON (a hidden test keeps verdict, time and memory only), `compile_error`, `performance` JSON · `insights` JSON, `insights_status` (CHECK none/generating/ready/failed), `insights_started_at`. **Partial unique:** one `in_progress` attempt per challenge. Index (status, deadline) for the sweep. |
+| `coding_codingrun` | `id` uuid · `attempt_id` FK CASCADE · `kind` (CHECK tests/custom) · `created_at`, `passed`, `total`, `outcome`. One row per press of Run; powers the run timeline in the report. |
 
 ### Other tables
 - `token_blacklist_*` (SimpleJWT): outstanding and blacklisted refresh tokens.

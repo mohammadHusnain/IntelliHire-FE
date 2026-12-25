@@ -1,46 +1,29 @@
-import { Link } from "react-router-dom";
-import { ArrowRight, Mic } from "lucide-react";
-import illustration from "@/assets/auth-illustration.webp";
-import Reveal from "@/components/shared/Reveal";
+import useInView from "@/hooks/useInView";
+import SplitHeading from "./motion/SplitHeading";
+import PillButton from "./PillButton";
+import { at } from "./panels/at";
+
+// The CV raised in the hero, once more, as lines only.
+const LINES = ["M20 4h260a16 16 0 0 1 16 16v372a16 16 0 0 1-16 16H20a16 16 0 0 1-16-16V20A16 16 0 0 1 20 4z", "M132 62h112", "M132 90h72", "M40 164h220", "M40 200h196", "M40 236h212", "M40 292h84", "M40 328h204", "M40 364h168"];
 
 export default function FinalCta() {
+  const [ref, inView] = useInView({ threshold: 0.35 });
   return (
-    <section className="px-4 py-20 sm:px-6 sm:py-24">
-      <Reveal className="mx-auto max-w-6xl" y={24}>
-        <div className="relative isolate grid grid-cols-1 overflow-hidden rounded-[32px] bg-brand-art text-white lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-          <div aria-hidden className="bg-dot-grid-light pointer-events-none absolute inset-0 -z-10 opacity-70" />
-          <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 -z-10 h-80 w-80 rounded-full bg-white/10 blur-3xl" />
-
-          <div className="min-w-0 px-7 py-14 sm:px-12 sm:py-16 lg:py-20">
-            <h2 className="display max-w-xl text-[36px] !text-white sm:text-[48px] lg:text-[56px]">
-              Your next great hire is <em className="!text-white/85">one interview away.</em>
-            </h2>
-            <p className="mt-5 max-w-md text-[17px] leading-relaxed text-white/80">
-              Set up a role in minutes and let IntelliHire run the first rounds, or start practising
-              for the interview you want.
-            </p>
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <Link to="/register?role=company" className="btn-dark btn-lg">
-                Start hiring <ArrowRight size={18} className="btn-arrow" />
-              </Link>
-              <Link to="/register?role=individual" className="btn-on-dark btn-lg">
-                <Mic size={17} /> Practise free
-              </Link>
-            </div>
-          </div>
-
-          <div className="relative h-72 sm:h-80 lg:h-auto lg:min-h-[360px]">
-            <img
-              src={illustration}
-              alt="A candidate in an interview with an AI interviewer"
-              width={765}
-              height={1024}
-              loading="lazy"
-              className="absolute bottom-0 left-1/2 h-full w-auto max-w-none -translate-x-1/2 object-contain transition-transform duration-700 ease-[var(--ease-premium)] hover:scale-[1.02]"
-            />
-          </div>
+    <section ref={ref} data-header="dark" className="lp-night relative overflow-hidden py-24 sm:py-36">
+      <svg viewBox="0 0 300 412" aria-hidden="true" fill="none" strokeLinecap="round" strokeWidth="2" data-play={inView} className="lp-stage lp-last-cv">
+        {LINES.map((d, n) => <path key={d} d={d} pathLength="1" stroke="currentColor" className="ws-draw" style={{ animationDuration: n ? "700ms" : "1800ms", ...at(n * 140) }} />)}
+        <circle cx="72" cy="76" r="32" pathLength="1" stroke="var(--orange)" className="ws-draw" style={at(400)} />
+      </svg>
+      <div className="lp-container relative">
+        <SplitHeading className="lp-h2" lines={["Your next great hire", "is one interview away"]} dot />
+        <p className="mt-6 max-w-[34rem] text-balance text-[18px] leading-[1.5]">
+          Set up a role in minutes and let IntelliHire run the first rounds, or start practising for the interview you want.
+        </p>
+        <div className="mt-12 flex flex-col gap-3 sm:flex-row">
+          <PillButton to="/register?role=company" arrow>Start hiring</PillButton>
+          <PillButton to="/register?role=individual" className="lp-btn-line">Practise free</PillButton>
         </div>
-      </Reveal>
+      </div>
     </section>
   );
 }

@@ -3,6 +3,8 @@
 This is the request/response provider used for scoring and reports. The live interview's audio stream
 is a different thing entirely and lives in `Module7_Interviews/live/gemini.py`.
 """
+import threading
+
 from django.conf import settings
 
 from ..errors import AIConfigurationError, AIPolicyBlocked, AIUnavailable
@@ -40,6 +42,7 @@ class GeminiProvider(Provider):
     def __init__(self, client=None):
         self._injected = client
         self._made = None
+        self._lock = threading.Lock()
 
     def _client(self):
         """The SDK client, kept on the provider: a client nothing holds is closed by the SDK before its request is sent."""
@@ -47,11 +50,12 @@ class GeminiProvider(Provider):
             return self._injected
         if not settings.GEMINI_API_KEY:
             raise AIConfigurationError("GEMINI_API_KEY is not set.")
-        if self._made is None:
-            from google import genai
+        with self._lock:  # two first calls at once would each make a client, and the replaced one is closed mid-request
+            if self._made is None:
+                from google import genai
 
-            self._made = genai.Client(api_key=settings.GEMINI_API_KEY)
-        return self._made
+                self._made = genai.Client(api_key=settings.GEMINI_API_KEY)
+            return self._made
 
     @staticmethod
     def _call(func, **kwargs):

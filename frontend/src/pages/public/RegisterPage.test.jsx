@@ -43,6 +43,35 @@ describe("RegisterPage", () => {
     expect(screen.getByText("Full name is required")).toBeInTheDocument();
   });
 
+  it("goes to the first wrong field, and to the title of a new step", async () => {
+    renderRoutes(routes, "/register?role=company");
+    const user = userEvent.setup();
+    await user.click(cont());
+    expect(screen.getByLabelText("Full name")).toHaveFocus();
+    await accountStep(user, "company");
+    expect(await screen.findByRole("heading", { name: "Company details" })).toHaveFocus();
+  });
+
+  it("opens a finished step again with the answers kept, and hides the way to Log in while there are any", async () => {
+    renderRoutes(routes, "/register");
+    const user = userEvent.setup();
+    expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/login");
+    await accountStep(user, "candidate");
+    expect(screen.queryByRole("link", { name: "Log in" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Back to Account" }));
+    expect(screen.getByLabelText("Full name")).toHaveValue("Sara Malik");
+    expect(screen.getByRole("radio", { name: /practise interviews/i })).toBeChecked();
+  });
+
+  it.each([
+    ["starts with the role picked on the landing page", "Data+Analyst", /data analyst/i],
+    ["ignores a picked role that is not in the list", "Nonsense", /search or select a role/i],
+  ])("%s", async (_, target, shown) => {
+    renderRoutes(routes, `/register?role=individual&target=${target}`);
+    await accountStep(userEvent.setup(), "candidate");
+    expect(await screen.findByRole("button", { name: shown })).toBeInTheDocument();
+  });
+
   it("registers a candidate with the profile answers and the CV, then goes to verify their email", async () => {
     let form;
     server.use(route.post("/auth/register/candidate/", async ({ request }) => ((form = await request.formData()), json({ detail: "ok" }, 201))));

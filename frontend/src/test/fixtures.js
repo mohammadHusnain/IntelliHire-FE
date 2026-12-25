@@ -489,3 +489,19 @@ export const apiCvAnalysis = ({ match, ...overrides } = {}) => ({
   },
   ...overrides,
 });
+
+// Company billing (Module16_Payments): GET /company/billing/ for a company on the Free plan.
+export const apiBilling = (overrides = {}) => ({
+  payments_ready: true,
+  payments_message: "",
+  can_manage: true,
+  plan: { code: "free", name: "Free", intended_for: "Trying the platform", price_cents: 0, currency: "usd", max_active_jobs: 2, max_cv_analyses_per_month: 50 },
+  subscription: { plan: "free", status: "active", status_label: "Active", is_paid: false, has_billing_account: false, current_period_end: null, cancel_at_period_end: false },
+  usage: { active_jobs: 1, max_active_jobs: 2, cv_analyses_this_month: 12, max_cv_analyses_per_month: 50, month_resets_at: "2027-01-01T00:00:00Z" },
+  plans: [
+    { code: "free", name: "Free", intended_for: "Trying the platform", price_cents: 0, currency: "usd", max_active_jobs: 2, max_cv_analyses_per_month: 50, is_current: true },
+    { code: "pro", name: "Pro", intended_for: "Small and medium companies", price_cents: 2900, currency: "usd", max_active_jobs: 10, max_cv_analyses_per_month: 500, is_current: false },
+    { code: "business", name: "Business", intended_for: "Large recruiting teams", price_cents: 9900, currency: "usd", max_active_jobs: 50, max_cv_analyses_per_month: 5000, is_current: false },
+  ],
+  ...overrides,
+});

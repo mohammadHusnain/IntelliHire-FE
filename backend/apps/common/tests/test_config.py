@@ -50,6 +50,18 @@ def test_rest_framework_defaults(settings):
         "track_request": "3/hour",
         "report_content": "5/hour",
         "report_public": "5/hour",
+        "assessment_create": "30/hour",
+        "assessment_answers": "240/min",
+        "coding_create": "20/hour",
+        "coding_run": "20/min",
+        "coding_save": "120/min",
+        "community_post": "30/hour",
+        "community_comment": "90/hour",
+        "community_react": "240/min",
+        "community_chat": "60/min",
+        "community_dm": "60/min",
+        "community_report": "10/hour",
+        "billing": "30/hour",
     }
 
 

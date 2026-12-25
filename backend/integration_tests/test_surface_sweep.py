@@ -27,6 +27,7 @@ PUBLIC = {
     ("POST", "/api/public/interviews/{token}/answer/"), ("POST", "/api/public/interviews/{token}/finish/"),
     ("POST", "/api/public/report-job/"), ("GET", "/api/public/announcement/"),
     ("GET", "/api/public/track/{token}/"), ("POST", "/api/public/track/{token}/invitation/link/"), ("POST", "/api/public/track/request-link/"),
+    ("POST", "/api/billing/webhook/"),  # Stripe: authenticated by its signature, not a login (Module16_Payments)
 }
 ANY_LOGGED_IN = {
     ("POST", "/api/auth/logout/"), ("GET", "/api/auth/me/"), ("PATCH", "/api/auth/me/"), ("POST", "/api/auth/password/change/"),
@@ -54,6 +55,8 @@ def kind(operation):
         return "candidate"
     if path.startswith("/api/platform-admin/"):
         return "platform"
+    if path.startswith("/api/communities/"):
+        return "community"  # the community hub: candidates (members) and company admins / HR managers (the team), never platform admins
     if path.startswith(("/api/company/", "/api/jobs/", "/api/applications/", "/api/interviews/")):
         return "company"
     return "unclassified"
@@ -82,8 +85,12 @@ def call(client, operation, values=None, body=None):
 
 def test_every_operation_is_classified():
     # 189 since the live practice token, practice history reset, company-wide interviews, company export, platform
-    # analytics and the platform announcement (admin GET/PUT and the public GET) were added.
-    assert len(OPERATIONS) == 189
+    # analytics and the platform announcement (admin GET/PUT and the public GET) were added; 203 with the 14 candidate
+    # assessment operations (Module 14), 220 with the 17 coding challenge operations (Module 15); both fall under
+    # /api/candidate/ and so get the candidate-only sweeps; 261 with the 41 Community 2.0 operations (9 direct message and block
+    # operations under /api/candidate/, 32 hub operations under /api/communities/, which is its own "community" kind); 266 with
+    # the 5 subscription and payment operations (Module16_Payments): 4 under /api/company/billing/ and the public Stripe webhook.
+    assert len(OPERATIONS) == 266
     assert [op for op in OPERATIONS if kind(op) == "unclassified"] == []
     assert PUBLIC <= set(OPERATIONS) and ANY_LOGGED_IN <= set(OPERATIONS)
 
@@ -106,7 +113,7 @@ ROLE_EXPECTATIONS = [
     ("recruiter", ("platform", "candidate")),
     ("hr_manager", ("platform", "candidate")),
     ("company_admin", ("platform", "candidate")),
-    ("platform_admin", ("company", "candidate")),
+    ("platform_admin", ("company", "candidate", "community")),
 ]
 
 

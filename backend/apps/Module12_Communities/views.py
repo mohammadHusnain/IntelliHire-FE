@@ -290,7 +290,7 @@ class PostDetailView(_View):
     @extend_schema(summary="Archive a post (members stop seeing it; responses are kept)", responses={204: None})
     def delete(self, request, community_id, post_id):
         post = self.post_of(request, community_id, post_id)
-        CommunityPost.objects.filter(pk=post.pk).update(status=PostStatus.ARCHIVED)
+        CommunityPost.objects.filter(pk=post.pk).update(status=PostStatus.ARCHIVED, is_pinned=False, pinned_at=None)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

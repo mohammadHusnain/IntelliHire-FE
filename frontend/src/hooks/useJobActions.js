@@ -22,7 +22,7 @@ export function useJobActions({ onChanged }) {
         return result;
       } catch (error) {
         // `quiet`: the caller shows validation problems itself (next to the inputs), so no toast for a 400.
-        if (!(quiet && error.status === 400)) toast({ type: error.status === 409 ? "warning" : "error", title: error.status === 409 ? "Nothing changed" : "Couldn't do that", message: error.fieldErrors?.deadline?.[0] || firstProblem(error) || error.message });
+        if (!(quiet && error.status === 400)) toast({ type: error.status === 409 || error.code === "plan_limit" ? "warning" : "error", title: error.code === "plan_limit" ? "Plan limit reached" : error.status === 409 ? "Nothing changed" : "Couldn't do that", message: error.fieldErrors?.deadline?.[0] || firstProblem(error) || error.message });
         if (refreshOnFail && (error.status === 409 || error.status === 404)) onChanged?.(null);
         return { error };
       } finally {

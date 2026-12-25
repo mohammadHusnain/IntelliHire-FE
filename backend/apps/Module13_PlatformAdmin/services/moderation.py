@@ -17,6 +17,8 @@ ACTION_FOR_TARGET = {
     FlagTarget.JOB: FlagAction.CLOSE_JOB,
     FlagTarget.COMMUNITY: FlagAction.REMOVE_COMMUNITY,
     FlagTarget.POST: FlagAction.REMOVE_POST,
+    FlagTarget.COMMENT: FlagAction.REMOVE_COMMENT,
+    FlagTarget.MESSAGE: FlagAction.REMOVE_MESSAGE,
 }
 REPORTABLE = (FlagTarget.JOB, FlagTarget.COMMUNITY, FlagTarget.POST)
 
@@ -28,11 +30,14 @@ def fingerprint(value):
 def _target(target_type, target_id):
     """The object a flag points at, or None when it is gone. Never raises on an unknown id."""
     from apps.Module1_Authentication.models import User
-    from apps.Module12_Communities.models import Community, CommunityPost
+    from apps.Module12_Communities.models import ChatMessage, Community, CommunityPost, PostComment
     from apps.Module2_CompanyManagement.models import Company
     from apps.Module3_JobPosting.models import JobPosting
 
-    models = {FlagTarget.USER: User, FlagTarget.COMPANY: Company, FlagTarget.JOB: JobPosting, FlagTarget.COMMUNITY: Community, FlagTarget.POST: CommunityPost}
+    models = {
+        FlagTarget.USER: User, FlagTarget.COMPANY: Company, FlagTarget.JOB: JobPosting, FlagTarget.COMMUNITY: Community, FlagTarget.POST: CommunityPost,
+        FlagTarget.COMMENT: PostComment, FlagTarget.MESSAGE: ChatMessage,
+    }
     model = models.get(target_type)
     try:
         return model.objects.filter(pk=target_id).first() if model else None
@@ -47,7 +52,8 @@ def describe(flag):
         return {"exists": False, "label": ""}
     labels = {
         FlagTarget.USER: lambda t: t.full_name, FlagTarget.COMPANY: lambda t: t.name, FlagTarget.JOB: lambda t: t.title,
-        FlagTarget.COMMUNITY: lambda t: t.name, FlagTarget.POST: lambda t: t.title,
+        FlagTarget.COMMUNITY: lambda t: t.name, FlagTarget.POST: lambda t: t.title or t.body[:60],
+        FlagTarget.COMMENT: lambda t: t.body[:60], FlagTarget.MESSAGE: lambda t: t.body[:60],
     }  # fmt: skip
     return {"exists": True, "label": labels[flag.target_type](target)}
 
@@ -86,7 +92,7 @@ def review(flag):
 def _perform(flag, admin, note):
     """Run the action with the existing service for that object. Returns the stored action code."""
     from apps.Module1_Authentication.services import suspend_user
-    from apps.Module12_Communities.models import CommunityPost, PostStatus
+    from apps.Module12_Communities.models import ChatMessage, CommunityPost, ContentStatus, PostComment, PostStatus
     from apps.Module12_Communities.services.core import remove as remove_community
     from apps.Module2_CompanyManagement.services.review import suspend_company
     from apps.Module3_JobPosting.services.lifecycle import close_job
@@ -102,8 +108,12 @@ def _perform(flag, admin, note):
         close_job(company=target.company, job_id=target.pk, user=admin)
     elif flag.target_type == FlagTarget.COMMUNITY:
         remove_community(target, admin, note)
+    elif flag.target_type == FlagTarget.COMMENT:
+        PostComment.objects.filter(pk=target.pk).update(status=ContentStatus.REMOVED, removed_by=admin, removed_reason=note[:500], removed_at=timezone.now())
+    elif flag.target_type == FlagTarget.MESSAGE:
+        ChatMessage.objects.filter(pk=target.pk).update(status=ContentStatus.REMOVED, removed_by=admin, removed_reason=note[:500], removed_at=timezone.now())
     else:
-        CommunityPost.objects.filter(pk=target.pk).update(status=PostStatus.ARCHIVED)
+        CommunityPost.objects.filter(pk=target.pk).update(status=PostStatus.ARCHIVED, is_pinned=False, pinned_at=None)
     return ACTION_FOR_TARGET[flag.target_type]
 
 
