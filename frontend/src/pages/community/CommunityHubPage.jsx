@@ -4,8 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Lock, MessageSquare, Radio, ShieldAlert, Users } from "lucide-react";
-import { Tabs } from "@/components/admin/primitives";
-import { EmptyState, PageHeader } from "@/components/app/primitives";
+import { EmptyState, PageHeader, Tabs } from "@/components/app/primitives";
 import { ErrorPanel, Loading } from "@/components/community/communityParts";
 import ChatPanel from "@/components/community/hub/ChatPanel";
 import FeedPanel from "@/components/community/hub/FeedPanel";
@@ -94,8 +93,7 @@ function Hub({ communityId, me, params, setParams, reloadMe }) {
     <HubProvider value={value}>
       <div className="space-y-5">
         <PageHeader
-          eyebrow={isTeam ? "Community team" : "Talent community"}
-          title={me.community.name}
+                    title={me.community.name}
           subtitle={me.community.company}
           actions={
             <Link to={back} className="btn-secondary"><ArrowLeft size={16} /> All communities</Link>

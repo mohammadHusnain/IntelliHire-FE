@@ -1,8 +1,7 @@
 // One post of the feed: author, content by kind, reactions, comments, and what this person may do with it.
 import { useState } from "react";
 import { MessageCircle, Pin, Send } from "lucide-react";
-import { ActionDialog, Drawer } from "@/components/admin/primitives";
-import { Badge, Card } from "@/components/app/primitives";
+import { ActionDialog, Badge, Card, Drawer } from "@/components/app/primitives";
 import { InlineError } from "@/components/community/communityParts";
 import { candidateCommunitiesApi } from "@/api/candidateCommunitiesApi";
 import { communityHubApi } from "@/api/communityHubApi";
@@ -112,7 +111,7 @@ export default function PostItem({ post, onChange, onGone, autoOpenComments = fa
           <PersonAvatar person={post.author} onClick={() => openProfile(post.author?.id)} />
           <div className="min-w-0 flex-1">
             <PersonName person={post.author} onOpen={() => openProfile(post.author?.id)} />
-            <p className="text-[11.5px] text-stone-400">{ago(post.createdAt)}{post.editedAt ? " · edited" : ""}</p>
+            <p className="text-[12px] text-stone-400">{ago(post.createdAt)}{post.editedAt ? " · edited" : ""}</p>
           </div>
           <MoreMenu label="Post actions" items={menu} />
         </header>

@@ -13,7 +13,7 @@ export function Pre({ label, children, tone }) {
   const text = children == null || children === "" ? "(empty)" : children;
   return (
     <div className="min-w-0">
-      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-stone-400">{label}</p>
+      <p className="mb-1 text-[12px] font-medium text-stone-500">{label}</p>
       <pre
         className={`max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg border p-2.5 font-mono text-[12.5px] leading-relaxed ${tone === "error" ? "border-red-200 bg-red-50 text-red-800" : "border-[var(--line)] bg-stone-50 " + (text === "(empty)" ? "text-stone-400" : "text-stone-800")}`}
       >
@@ -32,8 +32,8 @@ export function CaseCard({ result, number }) {
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[13px] font-semibold text-ink">Test {number}</span>
         <CaseBadge status={result.status} />
-        {result.time_ms != null && <span className="text-[11.5px] text-stone-500">{formatMs(result.time_ms)}{result.memory_kb != null ? ` · ${formatMemory(result.memory_kb)}` : ""}</span>}
-        {result.note && <span className="text-[11.5px] text-stone-400">{result.note}</span>}
+        {result.time_ms != null && <span className="text-[12px] text-stone-500">{formatMs(result.time_ms)}{result.memory_kb != null ? ` · ${formatMemory(result.memory_kb)}` : ""}</span>}
+        {result.note && <span className="text-[12px] text-stone-400">{result.note}</span>}
       </div>
       <div className="mt-2 grid gap-2 md:grid-cols-3">
         <Pre label="Input">{input}</Pre>
@@ -49,7 +49,7 @@ export const HiddenCase = ({ result, number }) => (
   <li className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--line)] bg-white px-3 py-2.5">
     <span className="text-[13px] font-semibold text-ink">Hidden test {number}</span>
     <CaseBadge status={result.status} />
-    <span className="text-[11.5px] text-stone-500">{formatMs(result.time_ms)}</span>
+    <span className="text-[12px] text-stone-500">{formatMs(result.time_ms)}</span>
   </li>
 );
 

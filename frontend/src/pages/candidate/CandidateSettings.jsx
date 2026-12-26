@@ -192,7 +192,7 @@ export default function CandidateSettings() {
   const panels = {
     account: (
       <Card className="p-6">
-        <CardHeader icon={UserRound} title="Account" subtitle="Your sign-in details." action={<Saved tick={tick} />} />
+        <CardHeader title="Account" subtitle="Your sign-in details." action={<Saved tick={tick} />} />
         <dl className="mt-6 divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)]">
           {[
             ["Name", profile.fullName],
@@ -211,7 +211,7 @@ export default function CandidateSettings() {
             <span className="block text-[14px] font-semibold text-ink">Edit your public profile</span>
             <span className="text-[13px] text-stone-500">Name, headline, skills, links and CV live on your profile.</span>
           </span>
-          <ChevronRight size={18} className="text-stone-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand" />
+          <ChevronRight size={18} className="text-stone-400 group-hover:text-brand" />
         </Link>
         <div className="mt-6 flex justify-end border-t border-[var(--line)] pt-5">
           <button type="button" onClick={logout} className="btn-secondary">
@@ -222,7 +222,7 @@ export default function CandidateSettings() {
     ),
     interview: (
       <Card className="p-6">
-        <CardHeader icon={Mic} title="Interview defaults" subtitle="Pre-filled every time you start an interview." action={<Saved tick={tick} />} />
+        <CardHeader title="Interview defaults" subtitle="Pre-filled every time you start an interview." action={<Saved tick={tick} />} />
         <div className="mt-6 space-y-6">
           <div>
             <p className="mb-2 text-[13px] font-medium text-stone-700">Interview type</p>
@@ -267,16 +267,16 @@ export default function CandidateSettings() {
     ),
     notifications: (
       <Card className="p-6">
-        <CardHeader icon={Bell} title="Notifications" subtitle="Choose what we tell you about, and where." action={<Saved tick={tick} />} />
+        <CardHeader title="Notifications" subtitle="Choose what we tell you about, and where." action={<Saved tick={tick} />} />
         {USE_MOCK_API ? (
           <>
-            <p className="mb-2 mt-6 text-[12px] font-semibold uppercase tracking-wide text-stone-400">Email</p>
+            <p className="mb-2 mt-6 text-[12px] font-medium text-stone-500">Email</p>
             <ul className="divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)]">
               <ToggleRow title="Report summaries" description="A summary each time you finish an interview." checked={n.emailReports} onChange={(v) => save("notifications", { emailReports: v })} />
               <ToggleRow title="Weekly progress" description="Your scores and streak every Monday." checked={n.emailWeekly} onChange={(v) => save("notifications", { emailWeekly: v })} />
               <ToggleRow title="Community digest" description="New roles and threads from your communities." checked={n.emailCommunities} onChange={(v) => save("notifications", { emailCommunities: v })} />
             </ul>
-            <p className="mb-2 mt-6 text-[12px] font-semibold uppercase tracking-wide text-stone-400">In the app</p>
+            <p className="mb-2 mt-6 text-[12px] font-medium text-stone-500">In the app</p>
             <ul className="divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)]">
               <ToggleRow title="Reports ready" description="When a new report is available." checked={n.inAppReports} onChange={(v) => save("notifications", { inAppReports: v })} />
               <ToggleRow title="Practice reminders" description="A nudge when you're behind on your weekly goal." checked={n.inAppReminders} onChange={(v) => save("notifications", { inAppReminders: v })} />
@@ -298,7 +298,7 @@ export default function CandidateSettings() {
     ),
     privacy: (
       <Card className="p-6">
-        <CardHeader icon={Eye} title="Privacy" subtitle="Control what companies and communities can see." action={<Saved tick={tick} />} />
+        <CardHeader title="Privacy" subtitle="Control what companies and communities can see." action={<Saved tick={tick} />} />
         <ul className="mt-6 divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)]">
           <ToggleRow
             title="Allow companies to find me for communities"
@@ -327,7 +327,7 @@ export default function CandidateSettings() {
     security: (
       <div className="space-y-6">
         <Card className="p-6">
-          <CardHeader icon={Lock} title="Change password" subtitle="At least 8 characters, different from your current one." />
+          <CardHeader title="Change password" subtitle="At least 8 characters, different from your current one." />
           <form onSubmit={changePassword} noValidate className="mt-6 max-w-md space-y-4">
             <AuthField label="Current password" icon={Lock} type="password" autoComplete="current-password" value={pwd.current} onChange={(e) => { setPwd((x) => ({ ...x, current: e.target.value })); setPwdErrors((er) => ({ ...er, current: "" })); }} error={pwdErrors.current} />
             <AuthField label="New password" icon={Lock} type="password" autoComplete="new-password" value={pwd.next} onChange={(e) => { setPwd((x) => ({ ...x, next: e.target.value })); setPwdErrors((er) => ({ ...er, next: "" })); }} error={pwdErrors.next} />
@@ -338,7 +338,7 @@ export default function CandidateSettings() {
           </form>
         </Card>
         {USE_MOCK_API ? <Card className="p-6">
-          <CardHeader icon={Laptop} title="Where you're signed in" subtitle="Sessions are stored in this browser." />
+          <CardHeader title="Where you're signed in" subtitle="Sessions are stored in this browser." />
           <div className="mt-5 flex items-center gap-4 rounded-2xl border border-[var(--line)] p-4">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-stone-600">
               <Laptop size={19} />
@@ -356,7 +356,7 @@ export default function CandidateSettings() {
           </div>
         </Card> : (
           <Card className="p-6">
-            <CardHeader icon={LogOut} title="Sign out" subtitle="Changing your password above signs you out on every device." />
+            <CardHeader title="Sign out" subtitle="Changing your password above signs you out on every device." />
             <div className="mt-5 flex justify-end">
               <button type="button" onClick={logout} className="btn-secondary"><LogOut size={15} /> Sign out of this device</button>
             </div>
@@ -367,7 +367,7 @@ export default function CandidateSettings() {
     data: (
       <div className="space-y-6">
         <Card className="p-6">
-          <CardHeader icon={Download} title="Export your data" subtitle="Your profile, preferences and every interview, as JSON." />
+          <CardHeader title="Export your data" subtitle="Your profile, preferences and every interview, as JSON." />
           <div className="mt-5 flex flex-col gap-4 rounded-2xl bg-stone-50 p-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-[13.5px] text-stone-600">
               {USE_MOCK_API
@@ -380,13 +380,13 @@ export default function CandidateSettings() {
           </div>
         </Card>
         <Card className="!border-red-200 p-6">
-          <CardHeader icon={RotateCcw} title="Reset practice history" subtitle="Deletes every interview and report. Your profile and settings stay." />
+          <CardHeader title="Reset practice history" subtitle="Deletes every interview and report. Your profile and settings stay." />
           {confirmReset ? (
             <div className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4 animate-fade-in-up">
               <p className="text-[14px] text-red-800">This permanently deletes {practiceCount} practice interview{practiceCount === 1 ? "" : "s"}, with their transcripts and feedback. It can't be undone, and it does not give back today's practice allowance.</p>
               <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                 <button type="button" onClick={() => setConfirmReset(false)} className="btn-secondary">Cancel</button>
-                <button type="button" onClick={doReset} disabled={dataBusy === "reset"} className="btn-dark !bg-red-600 hover:!bg-red-700 disabled:opacity-50">{dataBusy === "reset" && <Loader2 size={15} className="animate-spin" />} Delete all interviews</button>
+                <button type="button" onClick={doReset} disabled={dataBusy === "reset"} className="btn-danger">{dataBusy === "reset" && <Loader2 size={15} className="animate-spin" />} Delete all interviews</button>
               </div>
             </div>
           ) : (
@@ -403,7 +403,7 @@ export default function CandidateSettings() {
 
   return (
     <div>
-      <PageHeader eyebrow="Settings" title={<>Account <em>settings</em></>} subtitle="Preferences save automatically as you change them." />
+      <PageHeader title="Settings" subtitle="Preferences save automatically as you change them." />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
         <Reveal className="min-w-0">
@@ -418,7 +418,7 @@ export default function CandidateSettings() {
                       type="button"
                       onClick={() => setTab(t.id)}
                       aria-current={on ? "page" : undefined}
-                      className={`flex w-full items-center gap-2.5 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-left text-[14px] font-medium transition-all duration-200 ${
+                      className={`flex w-full items-center gap-2.5 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-left text-[14px] font-medium transition-colors duration-200 ${
                         on ? "bg-white text-ink shadow-[0_1px_2px_rgba(13,13,13,0.06)] ring-1 ring-[var(--line)]" : "text-stone-500 hover:bg-white/70 hover:text-ink"
                       }`}
                     >

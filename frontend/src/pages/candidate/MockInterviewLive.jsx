@@ -3,8 +3,8 @@
 // the feedback text come from the server once the call has been evaluated.
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Award, Clock, FileText, Loader2, Mic, Play, RefreshCw, Target, Trash2, TrendingUp } from "lucide-react";
-import { Badge, Card, CardHeader, EmptyState, PageHeader, StatTile } from "@/components/app/primitives";
+import { Clock, Loader2, Mic, Play, RefreshCw, Trash2 } from "lucide-react";
+import { Badge, Card, CardHeader, EmptyState, PageHeader, StatStrip, StatTile } from "@/components/app/primitives";
 import ConfirmDialog from "@/components/shared/ConfirmDialog";
 import SkillsInput from "@/components/jobs/SkillsInput";
 import InterviewInsights from "@/components/app/InterviewInsights";
@@ -129,7 +129,7 @@ export function Setup() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Practice" title={<>New practice <em>interview</em></>} subtitle="Tell us what to practise. You get a 3-minute spoken interview with an AI interviewer, then a scored report." />
+      <PageHeader title="New interview" subtitle="Tell us what to practise. You get a 3-minute spoken interview with an AI interviewer, then a scored report." />
       <Card className="max-w-3xl space-y-6 p-6">
         <Field label="Which field?">
           <Choice label="Field" options={FIELDS} value={field} onChange={chooseField} />
@@ -233,14 +233,14 @@ export function Report() {
   if (!s) return <Busy label="Loading the report" />;
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Practice report" title={<>{s.role_title || "General"} <em>practice</em></>} subtitle={`${formatDate(s.date)} · ${describeDetails(s.details)}`}
+      <PageHeader title={<>{s.role_title || "General"} practice</>} subtitle={`${formatDate(s.date)} · ${describeDetails(s.details)}`}
         actions={<><Link to="/candidate/reports" className="btn-secondary">All sessions</Link><Link to="/candidate/interview/setup" className="btn-primary"><Play size={15} /> Practise again</Link></>} />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Award} label="Overall score" value={s.overall_score ?? "—"} hint={s.overall_score == null ? (scoring ? "Scoring now" : "Not scored") : "out of 100"} />
-        <StatTile icon={Mic} label="Answers" value={s.answered_count} />
-        <StatTile icon={Target} label="Style" value={STYLES.find((x) => x.value === s.details?.style)?.label || "—"} />
-        <StatTile icon={TrendingUp} label="Level" value={LEVELS.find((x) => x.value === s.details?.experience_level)?.label || "—"} />
-      </div>
+      <StatStrip>
+        <StatTile label="Overall score" value={s.overall_score ?? "—"} hint={s.overall_score == null ? (scoring ? "Scoring now" : "Not scored") : "out of 100"} />
+        <StatTile label="Answers" value={s.answered_count} />
+        <StatTile label="Style" value={STYLES.find((x) => x.value === s.details?.style)?.label || "—"} />
+        <StatTile label="Level" value={LEVELS.find((x) => x.value === s.details?.experience_level)?.label || "—"} />
+      </StatStrip>
       {(scoring || s.feedback_status !== "ready") && (
         <Card className="flex flex-wrap items-center gap-3 p-5">
           {scoring && <Loader2 size={16} className="animate-spin text-brand" />}
@@ -253,14 +253,14 @@ export function Report() {
       )}
       <InterviewInsights report={s.report} audience="candidate" />
       <Card className="p-5">
-        <CardHeader icon={FileText} title="Transcript" subtitle="Everything the interviewer asked and what you said, as transcribed." />
+        <CardHeader title="Transcript" subtitle="Everything the interviewer asked and what you said, as transcribed." />
         {s.transcript.length === 0 ? <p className="mt-3 text-[13px] text-stone-500">No answers were recorded.</p> : (
           <ol className="mt-3 space-y-3">
             {s.transcript.map((t) => (
               <li key={t.index} className="rounded-xl border border-[var(--line)] p-3">
-                <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Interviewer</p>
+                <p className="text-[12px] font-medium text-stone-500">Interviewer</p>
                 <p className="text-[13px] text-ink">{t.question}</p>
-                <p className="mt-2 text-[12px] font-semibold uppercase tracking-wide text-stone-400">You</p>
+                <p className="mt-2 text-[12px] font-medium text-stone-500">You</p>
                 <p className="whitespace-pre-line text-[13px] text-stone-700">{t.answer}</p>
                 {t.score != null && <p className="mt-2 text-[12px] text-stone-500">Answer score {t.score}/10{t.feedback ? ` · ${t.feedback}` : ""}</p>}
               </li>
@@ -300,13 +300,13 @@ export function History() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Practice" title={<>Practice <em>history</em></>} subtitle="Your past sessions and how you are doing." actions={<Link to="/candidate/interview/setup" className="btn-primary"><Play size={15} /> New practice</Link>} />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Award} label="Scored sessions" value={p?.scored_sessions ?? "—"} />
-        <StatTile icon={Target} label="Best" value={p?.best_score ?? "—"} />
-        <StatTile icon={Play} label="Latest" value={p?.latest_score ?? "—"} />
-        <StatTile icon={TrendingUp} label="Trend" value={p?.trend ?? "—"} hint={p?.trend ? undefined : "Needs 4 scored sessions"} />
-      </div>
+      <PageHeader title="Reports" subtitle="Your past sessions and how you are doing." actions={<Link to="/candidate/interview/setup" className="btn-primary"><Play size={15} /> New practice</Link>} />
+      <StatStrip>
+        <StatTile label="Scored sessions" value={p?.scored_sessions ?? "—"} />
+        <StatTile label="Best" value={p?.best_score ?? "—"} />
+        <StatTile label="Latest" value={p?.latest_score ?? "—"} />
+        <StatTile label="Trend" value={p?.trend ?? "—"} hint={p?.trend ? undefined : "Needs 4 scored sessions"} />
+      </StatStrip>
       {metrics.length > 0 && (
         <Card className="p-5">
           <CardHeader title="Average by KPI" subtitle="0 to 10, over your last 10 scored sessions." />
@@ -321,7 +321,7 @@ export function History() {
             <Card key={row.id} className="flex flex-wrap items-center gap-3 p-4">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[14px] font-semibold text-ink">{row.role_title || "General"}</p>
-                <p className="text-[11.5px] text-stone-500">{formatDate(row.date)} · {row.answered_count} answers · {row.status.replaceAll("_", " ")}</p>
+                <p className="text-[12px] text-stone-500">{formatDate(row.date)} · {row.answered_count} answers · {row.status.replaceAll("_", " ")}</p>
               </div>
               <Badge tone={FEEDBACK_TONE[row.feedback_status]}>{row.overall_score != null ? `${row.overall_score}` : row.feedback_status}</Badge>
               <Link to={OPEN.includes(row.status) ? `/candidate/interview/room?s=${row.id}` : `/candidate/report/${row.id}`} className="btn-secondary !h-8 !px-3 text-[12px]">{OPEN.includes(row.status) ? "Resume" : "Open"}</Link>

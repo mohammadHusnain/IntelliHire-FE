@@ -2,8 +2,8 @@
 // sitting, and lays the finished attempts side by side so the candidate can see what improved.
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { AlertTriangle, Clock, FileText, ListChecks, Loader2, Play, RefreshCw, Target } from "lucide-react";
-import { Badge, Card, CardHeader, PageHeader, StatTile } from "@/components/app/primitives";
+import { AlertTriangle, Loader2, Play, RefreshCw } from "lucide-react";
+import { Badge, Card, CardHeader, PageHeader, StatStrip, StatTile } from "@/components/app/primitives";
 import { Busy, Err, ScoreBadge, StatusBadge } from "@/components/candidate/assessments/parts";
 import { assessmentsApi as api } from "@/api/assessmentsApi";
 import { useRemote } from "@/hooks/useRemote";
@@ -23,7 +23,7 @@ function CompareTable({ attempts }) {
     <div className="overflow-x-auto">
       <table className="w-full min-w-[420px] text-left text-[13px]">
         <thead>
-          <tr className="border-b border-[var(--line)] text-[11.5px] uppercase tracking-wide text-stone-400">
+          <tr className="border-b border-[var(--line)] text-[12px] text-stone-500">
             <th scope="col" className="py-2 pr-4 font-semibold">Attempt</th>
             {ordered.map((a) => <th key={a.id} scope="col" className="px-3 py-2 font-semibold">#{a.number}</th>)}
           </tr>
@@ -97,7 +97,7 @@ export default function AssessmentDetailPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow={a.job_role} title={a.title} subtitle={a.skills.join(" · ")}
+      <PageHeader context={a.job_role} title={a.title} subtitle={a.skills.join(" · ")}
         actions={<><Link to="/candidate/assessments" className="btn-secondary">All assessments</Link>{ready && (
           <button type="button" onClick={start} disabled={busy === "start"} className="btn-primary">
             {busy === "start" ? <Loader2 size={15} className="animate-spin" /> : <Play size={15} />} {resuming ? "Resume test" : a.attempts_count ? "Retake test" : "Start test"}
@@ -127,12 +127,12 @@ export default function AssessmentDetailPage() {
         </Card>
       )}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={ListChecks} label="Questions" value={ready ? a.generated_questions : a.question_count} hint={askedMore ? `${a.question_count} asked for` : "multiple choice"} />
-        <StatTile icon={Clock} label="Time allowed" value={`${a.duration_minutes}`} suffix=" min" />
-        <StatTile icon={Target} label="Difficulty" value={difficultyLabel(a.difficulty)} />
-        <StatTile icon={FileText} label="Best score" value={best != null ? formatScore(best) : "—"} hint={a.attempts_count ? `${a.attempts_count} attempt${a.attempts_count === 1 ? "" : "s"}` : "Not taken yet"} />
-      </div>
+      <StatStrip>
+        <StatTile label="Questions" value={ready ? a.generated_questions : a.question_count} hint={askedMore ? `${a.question_count} asked for` : "multiple choice"} />
+        <StatTile label="Time allowed" value={`${a.duration_minutes}`} suffix=" min" />
+        <StatTile label="Difficulty" value={difficultyLabel(a.difficulty)} />
+        <StatTile label="Best score" value={best != null ? formatScore(best) : "—"} hint={a.attempts_count ? `${a.attempts_count} attempt${a.attempts_count === 1 ? "" : "s"}` : "Not taken yet"} />
+      </StatStrip>
 
       {ready && (
         <Card className="p-6">
@@ -152,7 +152,7 @@ export default function AssessmentDetailPage() {
         <Card className="p-6">
           <CardHeader title="Job description" />
           <p className="mt-2 whitespace-pre-line text-[13.5px] leading-relaxed text-stone-600">{a.job_description}</p>
-          {a.instructions && <><p className="mt-4 text-[12px] font-semibold uppercase tracking-wide text-stone-400">Your instructions</p><p className="mt-1 whitespace-pre-line text-[13.5px] text-stone-600">{a.instructions}</p></>}
+          {a.instructions && <><p className="mt-4 text-[12px] font-medium text-stone-500">Your instructions</p><p className="mt-1 whitespace-pre-line text-[13.5px] text-stone-600">{a.instructions}</p></>}
         </Card>
       )}
 

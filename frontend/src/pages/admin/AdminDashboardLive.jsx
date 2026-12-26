@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Activity, AlertTriangle, ArrowRight, Building2, Check, CheckCircle2, ChevronRight, Cpu, Flag, Loader2, Mail, ShieldCheck, TrendingUp, Users, WifiOff } from "lucide-react";
-import { Badge, Card, CardHeader, EmptyState, PageHeader, StatTile } from "@/components/app/primitives";
-import { ActionDialog } from "@/components/admin/primitives";
+import { AlertTriangle, ArrowRight, Check, CheckCircle2, ChevronRight, Loader2, Mail, TrendingUp, WifiOff } from "lucide-react";
+import { ActionDialog, Badge, Card, CardHeader, EmptyState, PageHeader, StatStrip, StatTile } from "@/components/app/primitives";
 import { CompanyLogo } from "@/components/admin/companyParts";
 import { BackupWarning, CountRow, HealthLine, InlineError, ResourceLine } from "@/components/admin/platformParts";
 import Reveal from "@/components/shared/Reveal";
@@ -90,20 +89,19 @@ export default function AdminDashboardLive() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Admin"
-        title={waiting ? <>{waiting} {waiting === 1 ? "company needs" : "companies need"} <em>your review</em></> : <>Platform is <em>running clean</em></>}
-        subtitle={waiting ? "Approvals are waiting. Every figure below is counted by the server." : "No company approvals are outstanding right now."}
+        title="Dashboard"
+        subtitle={waiting ? `${waiting} ${waiting === 1 ? "company is" : "companies are"} waiting for approval.` : "No company approvals are outstanding right now."}
         actions={<Link to={ROUTES.ADMIN.REPORTS} className="btn-secondary"><TrendingUp size={16} /> AI usage</Link>}
       />
 
       <ActiveAlerts remote={alerts} onChanged={() => setVersion((v) => v + 1)} />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={Users} label="Accounts" value={m ? m.users?.total ?? 0 : data.accounts} hint="every role" />
-        <StatTile icon={Activity} label="Open roles" value={m ? m.jobs?.open ?? 0 : "—"} delay={60} />
-        <StatTile icon={Flag} label="Open flags" value={m ? m.moderation?.open_flags ?? 0 : "—"} hint={m?.moderation?.open_flags ? "Needs review" : "All clear"} delay={120} />
-        <StatTile icon={ShieldCheck} label="Awaiting approval" value={waiting} hint={waiting ? "Needs review" : "All clear"} delay={180} />
-      </div>
+      <StatStrip>
+        <StatTile label="Accounts" value={m ? m.users?.total ?? 0 : data.accounts} hint="every role" />
+        <StatTile label="Open roles" value={m ? m.jobs?.open ?? 0 : "—"} />
+        <StatTile label="Open flags" value={m ? m.moderation?.open_flags ?? 0 : "—"} hint={m?.moderation?.open_flags ? "Needs review" : "All clear"} />
+        <StatTile label="Awaiting approval" value={waiting} hint={waiting ? "Needs review" : "All clear"} />
+      </StatStrip>
 
       {metrics.status === "error" && <InlineError message={metrics.error.message} onRetry={metrics.reload} />}
 
@@ -111,7 +109,7 @@ export default function AdminDashboardLive() {
         <div className="grid gap-4 lg:grid-cols-2">
           <Reveal>
             <Card className="h-full space-y-4 p-5">
-              <CardHeader icon={Users} title="People" subtitle="By role and by account status." />
+              <CardHeader title="People" subtitle="By role and by account status." />
               <CountRow title="By role" counts={m.users?.by_role} labelOf={named(ROLE_LABELS)} />
               <CountRow title="By status" counts={m.users?.by_status} labelOf={named(STATUS_LABELS)} />
               <Link to={ROUTES.ADMIN.USERS} className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-brand hover:underline">Manage users <ArrowRight size={14} /></Link>
@@ -119,7 +117,7 @@ export default function AdminDashboardLive() {
           </Reveal>
           <Reveal delay={60}>
             <Card className="h-full space-y-4 p-5">
-              <CardHeader icon={Building2} title="Companies and communities" subtitle="By review status." />
+              <CardHeader title="Companies and communities" subtitle="By review status." />
               <CountRow title="Companies by status" counts={m.companies?.by_status} labelOf={named(STATUS_LABELS)} />
               <CountRow title="Communities" counts={{ total: m.communities?.total ?? 0 }} labelOf={() => "Live"} />
               <Link to={ROUTES.ADMIN.COMMUNITIES} className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-brand hover:underline">Monitor content <ArrowRight size={14} /></Link>
@@ -127,13 +125,13 @@ export default function AdminDashboardLive() {
           </Reveal>
           <Reveal delay={120}>
             <Card className="h-full space-y-4 p-5">
-              <CardHeader icon={Activity} title="Hiring" subtitle="Roles, applications and finished interviews." />
+              <CardHeader title="Hiring" subtitle="Roles, applications and finished interviews." />
               <CountRow title="Jobs by status" counts={m.jobs?.by_status} labelOf={named(STATUS_LABELS)} />
               <div className="grid grid-cols-3 gap-2 text-center">
                 {[["Last 7 days", m.applications?.last_7_days], ["Last 30 days", m.applications?.last_30_days], ["All time", m.applications?.total]].map(([label, value]) => (
                   <div key={label} className="rounded-xl bg-stone-50 p-3">
                     <p className="text-[18px] font-semibold tabular-nums text-ink">{value ?? 0}</p>
-                    <p className="text-[11px] text-stone-500">{label}</p>
+                    <p className="text-[12px] text-stone-500">{label}</p>
                   </div>
                 ))}
               </div>
@@ -142,7 +140,7 @@ export default function AdminDashboardLive() {
           </Reveal>
           <Reveal delay={180}>
             <Card className="h-full space-y-4 p-5">
-              <CardHeader icon={ShieldCheck} title="AI, last 24 hours" subtitle="From the request log." />
+              <CardHeader title="AI, last 24 hours" subtitle="From the request log." />
               <div className="grid grid-cols-2 gap-2">
                 {[
                   ["Calls", m.ai_24h?.calls ?? 0],
@@ -152,7 +150,7 @@ export default function AdminDashboardLive() {
                 ].map(([label, value]) => (
                   <div key={label} className="rounded-xl bg-stone-50 p-3">
                     <p className="text-[17px] font-semibold tabular-nums text-ink">{value}</p>
-                    <p className="text-[11px] text-stone-500">{label}</p>
+                    <p className="text-[12px] text-stone-500">{label}</p>
                   </div>
                 ))}
               </div>
@@ -167,7 +165,6 @@ export default function AdminDashboardLive() {
       <Reveal>
         <Card className="p-6">
           <CardHeader
-            icon={Building2}
             title="Companies awaiting approval"
             subtitle={data.pending.length ? "Approve to let them sign in and post roles" : "Nothing waiting"}
             action={<Link to={ROUTES.ADMIN.COMPANIES} className="inline-flex items-center gap-1 text-[13px] font-semibold text-stone-500 hover:text-brand">All companies <ChevronRight size={15} /></Link>}
@@ -197,7 +194,7 @@ export default function AdminDashboardLive() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Reveal className="min-w-0">
           <Card className="flex h-full flex-col p-6">
-            <CardHeader icon={Flag} title="Moderation" subtitle="Reports and flags waiting on a decision" />
+            <CardHeader title="Moderation" subtitle="Reports and flags waiting on a decision" />
             <p className="mt-4 text-[13px] text-stone-600">
               {m ? `${m.moderation?.open_flags ?? 0} open or being reviewed.` : "Loading…"}
             </p>
@@ -208,7 +205,7 @@ export default function AdminDashboardLive() {
         </Reveal>
         <Reveal delay={80} className="min-w-0">
           <Card className="flex h-full flex-col p-6">
-            <CardHeader icon={ShieldCheck} title="Activity log" subtitle="Everything that happened, read-only" />
+            <CardHeader title="Activity log" subtitle="Everything that happened, read-only" />
             <p className="mt-4 text-[13px] text-stone-600">Registrations, approvals, jobs, applications and interviews, with the actor and the time.</p>
             <Link to={ROUTES.ADMIN.MANAGEMENT} className="mt-4 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-brand hover:underline">
               Open the log <ArrowRight size={14} />
@@ -270,7 +267,7 @@ function ActiveAlerts({ remote, onChanged }) {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge tone={alertSeverityTone(alert.severity)}>{alertSeverityLabel(alert.severity)}</Badge>
-              <span className="text-[11.5px] text-amber-900">{eventTypeLabel(alert.kind)} · {relativeTime(alert.createdAt)}</span>
+              <span className="text-[12px] text-amber-900">{eventTypeLabel(alert.kind)} · {relativeTime(alert.createdAt)}</span>
             </div>
             <p className="mt-1 text-[13px] text-amber-900">{alert.message}</p>
           </div>
@@ -292,7 +289,7 @@ function SystemHealth({ remote }) {
 
   return (
     <Card className="p-5">
-      <CardHeader icon={Cpu} title="System health" subtitle="One check each. This is not a monitoring stack." />
+      <CardHeader title="System health" subtitle="One check each. This is not a monitoring stack." />
       <div className="mt-4 grid gap-5 lg:grid-cols-3">
         <div className="divide-y divide-[var(--line)]">
           <HealthLine label="Database" ok={h.database?.ok} detail={h.database?.detail} />
@@ -304,7 +301,7 @@ function SystemHealth({ remote }) {
           <ResourceLine label="CPU" value={h.resources?.cpu_percent} />
           <ResourceLine label="Memory" value={h.resources?.memory_percent} />
           <ResourceLine label="Disk" value={h.resources?.disk_percent} />
-          {h.resources?.cpu_percent == null && <p className="py-2 text-[11.5px] text-stone-400">The server could not read its own resource usage.</p>}
+          {h.resources?.cpu_percent == null && <p className="py-2 text-[12px] text-stone-400">The server could not read its own resource usage.</p>}
         </div>
         <div className="space-y-3">
           <p className="flex items-center gap-2 text-[13px] text-stone-600">
@@ -312,7 +309,7 @@ function SystemHealth({ remote }) {
           </p>
           <div className="text-[13px] text-stone-600">
             AI last hour: {h.ai_last_hour?.calls ?? 0} calls, {h.ai_last_hour?.failures ?? 0} failed
-            <span className="block text-[11.5px] text-stone-400">
+            <span className="block text-[12px] text-stone-400">
               {h.ai_last_hour?.last_successful_at ? `last success ${relativeTime(h.ai_last_hour.last_successful_at)}` : "no successful call recorded"}
             </span>
           </div>

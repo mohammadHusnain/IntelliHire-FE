@@ -33,7 +33,7 @@ function mount({ pending = [apiAdminCompany()], handlers = [] } = {}) {
 describe("AdminDashboardLive", () => {
   it("shows every metric block from the server's dashboard endpoint", async () => {
     mount();
-    expect(await screen.findByText("1 company needs", { exact: false })).toBeInTheDocument();
+    expect(await screen.findByText("1 company is waiting for approval.")).toBeInTheDocument();
     // Counts come straight from /platform-admin/dashboard/, keyed by the server's own enums.
     // The label and the number are separate nodes, so read the badge's whole text.
     const badge = (text) => screen.getByText((_, el) => el?.tagName === "SPAN" && el.textContent === text);
@@ -47,7 +47,7 @@ describe("AdminDashboardLive", () => {
 
   it("no longer claims any block is 'not connected yet'", async () => {
     mount();
-    await screen.findByText("1 company needs", { exact: false });
+    await screen.findByText("1 company is waiting for approval.");
     expect(screen.queryByText(/not connected yet/i)).not.toBeInTheDocument();
   });
 
@@ -97,7 +97,7 @@ describe("AdminDashboardLive", () => {
   it("an all-clear queue", async () => {
     mount({ pending: [] });
     expect(await screen.findByText("All reviewed")).toBeInTheDocument();
-    expect(screen.getByText("Platform is", { exact: false })).toBeInTheDocument();
+    expect(screen.getByText("No company approvals are outstanding right now.")).toBeInTheDocument();
   });
 
   it("a load error offers a retry", async () => {
@@ -106,6 +106,6 @@ describe("AdminDashboardLive", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     fail = false;
     await userEvent.setup().click(screen.getByRole("button", { name: /try again/i }));
-    expect(await screen.findByText("1 company needs", { exact: false })).toBeInTheDocument();
+    expect(await screen.findByText("1 company is waiting for approval.")).toBeInTheDocument();
   });
 });

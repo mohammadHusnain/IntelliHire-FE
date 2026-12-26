@@ -21,7 +21,7 @@ function Delta({ value, suffix = "" }) {
   const Icon = value > 0 ? ArrowUpRight : value < 0 ? ArrowDownRight : Minus;
   const tone = value > 0 ? "text-emerald-600 bg-emerald-50" : value < 0 ? "text-red-600 bg-red-50" : "text-stone-500 bg-stone-100";
   return (
-    <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11.5px] font-semibold ${tone}`}>
+    <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[12px] font-semibold ${tone}`}>
       <Icon size={12} />
       {value > 0 ? "+" : ""}
       {value}
@@ -38,7 +38,7 @@ function QuestionItem({ q, answer, result, index, open, onToggle }) {
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-start gap-3 p-4 text-left sm:items-center sm:gap-4 sm:p-5">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-stone-100 text-[12.5px] font-semibold text-stone-600">{index + 1}</span>
         <span className="min-w-0 flex-1">
-          <span className="text-[11.5px] font-semibold uppercase tracking-wide text-stone-400">{KIND_LABEL[q.kind]}</span>
+          <span className="text-[12px] font-medium text-stone-500">{KIND_LABEL[q.kind]}</span>
           <span className="mt-0.5 block text-[14.5px] font-medium leading-snug text-ink">{q.text}</span>
         </span>
         <Badge tone={tone} className="shrink-0 tabular-nums">{result.skipped ? "Skipped" : `${result.score}/100`}</Badge>
@@ -48,7 +48,7 @@ function QuestionItem({ q, answer, result, index, open, onToggle }) {
         <div>
           <div className="space-y-4 border-t border-[var(--line)] px-4 pb-5 pt-4 sm:px-5">
             <div>
-              <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-stone-400">Your answer</p>
+              <p className="mb-1.5 text-[12px] font-medium text-stone-500">Your answer</p>
               {result.skipped ? (
                 <p className="text-[14px] text-stone-400">No answer recorded.</p>
               ) : (
@@ -149,7 +149,6 @@ export default function InterviewReport() {
 
       <Reveal y={10} className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="eyebrow mb-3">Interview report</p>
           <h1 className="display text-[30px] sm:text-[36px]">{session.role}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-stone-500">
             <span className="inline-flex items-center gap-1.5"><Target size={14} /> {TYPE_LABEL[session.type]} · {DIFFICULTY_LABEL[session.difficulty]}</span>
@@ -175,7 +174,7 @@ export default function InterviewReport() {
           <p className="flex-1 text-[14px] text-red-800">Delete this report permanently? Your score history will update.</p>
           <div className="flex gap-2">
             <button type="button" onClick={() => setConfirmDelete(false)} className="btn-secondary">Cancel</button>
-            <button type="button" onClick={remove} className="btn-dark !bg-red-600 hover:!bg-red-700">Delete report</button>
+            <button type="button" onClick={remove} className="btn-danger">Delete report</button>
           </div>
         </div>
       )}
@@ -241,7 +240,7 @@ export default function InterviewReport() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Reveal className="min-w-0">
           <Card className="h-full p-6">
-            <CardHeader icon={CheckCircle2} title="What went well" subtitle="Keep doing these" />
+            <CardHeader title="What went well" subtitle="Keep doing these" />
             <ul className="mt-5 space-y-3">
               {summary.strengths.length ? (
                 summary.strengths.map((s) => (
@@ -257,7 +256,7 @@ export default function InterviewReport() {
         </Reveal>
         <Reveal delay={80} className="min-w-0">
           <Card className="h-full p-6">
-            <CardHeader icon={Target} title="Focus areas" subtitle="Biggest gains from here" />
+            <CardHeader title="Focus areas" subtitle="Biggest gains from here" />
             <ul className="mt-5 space-y-3">
               {summary.focus.map((s) => (
                 <li key={s} className="flex gap-3 rounded-xl bg-amber-50/60 p-3 text-[14px] leading-snug text-stone-700">

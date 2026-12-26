@@ -1,7 +1,6 @@
 import { useCallback, useState } from "react";
-import { Building2, CheckCircle2, ChevronLeft, ChevronRight, Download, ExternalLink, Globe, Loader2, Mail, PauseCircle, SearchX, ShieldX, WifiOff } from "lucide-react";
-import { Badge, Card, EmptyState, PageHeader, ProgressBar, StatTile } from "@/components/app/primitives";
-import { ActionDialog, DataTable, Drawer, Field, SearchField, Tabs } from "@/components/admin/primitives";
+import { CheckCircle2, Download, ExternalLink, Globe, Loader2, Mail, SearchX, WifiOff } from "lucide-react";
+import { ActionDialog, Badge, Card, DataTable, Drawer, EmptyState, Field, PageHeader, Pager, ProgressBar, SearchField, StatStrip, StatTile, Tabs } from "@/components/app/primitives";
 import { CompanyActions, CompanyLogo, StatusBadge } from "@/components/admin/companyParts";
 import Reveal from "@/components/shared/Reveal";
 import { platformCompaniesApi } from "@/api/platformCompaniesApi";
@@ -84,7 +83,7 @@ function Onboarding({ companyId }) {
     <div className="mt-5 space-y-4 border-t border-[var(--line)] pt-4">
       <div>
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Profile completeness</p>
+          <p className="text-[12px] font-medium text-stone-500">Profile completeness</p>
           <span className="text-[12.5px] font-semibold tabular-nums text-ink">{Math.round(d.profile_completion ?? 0)}%</span>
         </div>
         <ProgressBar value={d.profile_completion ?? 0} className="mt-2" />
@@ -96,7 +95,7 @@ function Onboarding({ companyId }) {
         <Badge tone="neutral">Communities: {d.communities ?? 0}</Badge>
       </div>
       <div>
-        <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Staff accounts</p>
+        <p className="text-[12px] font-medium text-stone-500">Staff accounts</p>
         {(d.staff || []).length === 0 ? (
           <p className="mt-1.5 text-[12.5px] text-stone-500">No staff accounts yet.</p>
         ) : (
@@ -105,7 +104,7 @@ function Onboarding({ companyId }) {
               <li key={member.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--line)] px-3 py-2 text-[12.5px]">
                 <span className="min-w-0">
                   <span className="font-semibold text-ink">{member.full_name}</span>
-                  <span className="block truncate text-[11.5px] text-stone-500">{member.email}</span>
+                  <span className="block truncate text-[12px] text-stone-500">{member.email}</span>
                 </span>
                 <span className="flex items-center gap-1.5">
                   <Badge tone="neutral">{member.role}</Badge>
@@ -117,7 +116,7 @@ function Onboarding({ companyId }) {
         )}
       </div>
       <div>
-        <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Open flags</p>
+        <p className="text-[12px] font-medium text-stone-500">Open flags</p>
         <div className="mt-1.5"><OpenFlags flags={d.open_flags} /></div>
       </div>
     </div>
@@ -256,8 +255,7 @@ export default function AdminCompaniesLive() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Companies"
-        title={<>Employer <em>accounts</em></>}
+        title="Companies"
         subtitle={c.pending ? `${c.pending} ${c.pending === 1 ? "company is" : "companies are"} waiting for a decision.` : "Every employer account on the platform."}
         actions={
           <button type="button" onClick={exportCsv} disabled={exporting} className="btn-secondary disabled:opacity-50">
@@ -266,12 +264,12 @@ export default function AdminCompaniesLive() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={Building2} label="Companies" value={c.all} hint={`${c.active} active`} />
-        <StatTile icon={ShieldX} label="Awaiting approval" value={c.pending} hint={c.pending ? "Needs review" : "All clear"} delay={60} />
-        <StatTile icon={PauseCircle} label="Suspended" value={c.suspended} delay={120} />
-        <StatTile icon={CheckCircle2} label="Rejected" value={c.rejected} delay={180} />
-      </div>
+      <StatStrip>
+        <StatTile label="Companies" value={c.all} hint={`${c.active} active`} />
+        <StatTile label="Awaiting approval" value={c.pending} hint={c.pending ? "Needs review" : "All clear"} />
+        <StatTile label="Suspended" value={c.suspended} />
+        <StatTile label="Rejected" value={c.rejected} />
+      </StatStrip>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <Tabs value={tab} onChange={changeTab} options={TABS.map((t) => ({ ...t, count: counts.data ? c[t.value] : undefined, alert: t.value === "pending" }))} />
@@ -320,13 +318,7 @@ export default function AdminCompaniesLive() {
         )}
       </Reveal>
 
-      {pages > 1 && (
-        <nav aria-label="Pages" className="flex items-center justify-between gap-3">
-          <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} className="btn-secondary disabled:opacity-50"><ChevronLeft size={16} /> Previous</button>
-          <span className="text-[13px] text-stone-500">Page {page} of {pages}</span>
-          <button type="button" onClick={() => setPage((p) => p + 1)} disabled={!list.data?.hasNext} className="btn-secondary disabled:opacity-50">Next <ChevronRight size={16} /></button>
-        </nav>
-      )}
+      {pages > 1 && <Pager page={page} onPage={setPage} pages={pages} hasNext={!!list.data?.hasNext} />}
 
       {openCompany && (
         <Drawer

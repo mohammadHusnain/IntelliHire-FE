@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
-import { Check, Database, Download, Megaphone, RotateCcw, ShieldCheck, UserPlus } from "lucide-react";
-import { Badge, Card, CardHeader, PageHeader, Segmented, Toggle } from "@/components/app/primitives";
-import { ActionDialog } from "@/components/admin/primitives";
+import { Check, Download, RotateCcw } from "lucide-react";
+import { ActionDialog, Badge, Card, CardHeader, PageHeader, Segmented, Toggle } from "@/components/app/primitives";
 import Reveal from "@/components/shared/Reveal";
 import AnnouncementBanner from "@/components/app/AnnouncementBanner";
 import { useAuthStore } from "@/store/authStore";
@@ -97,12 +96,12 @@ export default function AdminSettings() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Settings" title={<>Platform <em>settings</em></>} subtitle="Only controls that actually take effect live here. Changes save as you make them and are recorded in the audit log." />
+      <PageHeader title="Settings" subtitle="Only controls that actually take effect live here. Changes save as you make them and are recorded in the audit log." />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Reveal className="min-w-0">
           <Card className="h-full p-6">
-            <CardHeader icon={UserPlus} title="Registration" subtitle="Who can create an account right now" action={<Saved tick={tick} />} />
+            <CardHeader title="Registration" subtitle="Who can create an account right now" action={<Saved tick={tick} />} />
             <ul className="mt-5 divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)]">
               <ToggleRow
                 title="Candidate sign-ups"
@@ -128,7 +127,7 @@ export default function AdminSettings() {
 
         <Reveal delay={80} className="min-w-0">
           <Card className="flex h-full flex-col p-6">
-            <CardHeader icon={Megaphone} title="Announcement banner" subtitle="Shown at the top of the app" action={<Saved tick={tick} />} />
+            <CardHeader title="Announcement banner" subtitle="Shown at the top of the app" action={<Saved tick={tick} />} />
             <div className="mt-5 space-y-4">
               <div className="flex items-center justify-between rounded-2xl border border-[var(--line)] p-4">
                 <div className="min-w-0 pr-4">
@@ -165,7 +164,7 @@ export default function AdminSettings() {
                 </div>
               </div>
               <div>
-                <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-stone-400">Preview</p>
+                <p className="mb-2 text-[12px] font-medium text-stone-500">Preview</p>
                 <div className="overflow-hidden rounded-xl border border-[var(--line)]">
                   {draft.trim() ? (
                     <div className="pointer-events-none">
@@ -182,7 +181,7 @@ export default function AdminSettings() {
 
         <Reveal delay={120} className="min-w-0">
           <Card className="h-full p-6">
-            <CardHeader icon={ShieldCheck} title="Your admin account" subtitle="Signed in on this device" />
+            <CardHeader title="Your admin account" subtitle="Signed in on this device" />
             <dl className="mt-5 divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)]">
               {[
                 ["Name", user?.name || "Super Admin"],
@@ -203,7 +202,7 @@ export default function AdminSettings() {
 
         <Reveal delay={160} className="min-w-0">
           <Card className="h-full p-6">
-            <CardHeader icon={Database} title="Data" subtitle="Export what the platform holds" />
+            <CardHeader title="Data" subtitle="Export what the platform holds" />
             <div className="mt-5 space-y-3">
               <div className="flex flex-col gap-3 rounded-2xl bg-stone-50 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-[13.5px] text-stone-600">{accounts.length} accounts with role, status and registration date.</p>

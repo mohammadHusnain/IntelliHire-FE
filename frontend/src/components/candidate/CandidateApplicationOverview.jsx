@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, CalendarDays, ChevronRight, Loader2, RefreshCw, WifiOff } from "lucide-react";
+import { CalendarDays, ChevronRight, Loader2, RefreshCw, WifiOff } from "lucide-react";
 import { Link } from "react-router-dom";
 import { trackingApi } from "@/api/trackingApi";
 import { Badge, Card, CardHeader } from "@/components/app/primitives";
@@ -11,7 +11,7 @@ export default function CandidateApplicationOverview() {
 
   const data = remote.data;
   return <Card className="p-6">
-    <CardHeader icon={BriefcaseBusiness} title="Job applications" subtitle="Candidate-visible progress across your applications" action={<Link to="/candidate/applications" className="inline-flex items-center gap-1 text-[13px] font-semibold text-stone-500 hover:text-brand">View all <ChevronRight size={15} /></Link>} />
+    <CardHeader title="Job applications" subtitle="Candidate-visible progress across your applications" action={<Link to="/candidate/applications" className="inline-flex items-center gap-1 text-[13px] font-semibold text-stone-500 hover:text-brand">View all <ChevronRight size={15} /></Link>} />
     {remote.status === "loading" && !data && <div className="flex justify-center py-8"><Loader2 size={22} className="animate-spin text-brand" aria-label="Loading application summary" /></div>}
     {remote.status === "error" && !data && <div role="alert" className="mt-5 flex flex-wrap items-center justify-between gap-3 text-[13px] text-stone-600"><span className="flex items-center gap-2"><WifiOff size={16} /> {remote.error.message}</span><button type="button" className="btn-secondary !h-8 !px-3 text-[12px]" onClick={remote.reload}><RefreshCw size={13} /> Retry</button></div>}
     {data && <div className="mt-5">
@@ -27,4 +27,4 @@ export default function CandidateApplicationOverview() {
   </Card>;
 }
 
-function Count({ label, value }) { return <div className="rounded-xl bg-stone-50 p-3"><p className="text-[11px] text-stone-500">{label}</p><p className="mt-1 font-display text-[23px] tabular-nums text-ink">{value}</p></div>; }
+function Count({ label, value }) { return <div className="rounded-xl bg-stone-50 p-3"><p className="text-[12px] text-stone-500">{label}</p><p className="mt-1 font-display text-[23px] tabular-nums text-ink">{value}</p></div>; }

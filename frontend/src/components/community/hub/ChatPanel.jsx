@@ -1,8 +1,7 @@
 // The group chat of a community: one room, newest at the bottom, earlier messages on request, live delivery.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Loader2, Search, Send, X } from "lucide-react";
-import { ActionDialog } from "@/components/admin/primitives";
-import { EmptyState } from "@/components/app/primitives";
+import { ActionDialog, EmptyState } from "@/components/app/primitives";
 import { InlineError, Loading } from "@/components/community/communityParts";
 import { communityHubApi } from "@/api/communityHubApi";
 import { ago, hubErrorText, prependOlder, upsert, withoutId } from "@/lib/communityHub";
@@ -156,7 +155,7 @@ export default function ChatPanel({ onRead }) {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <PersonName person={m.sender} onOpen={() => openProfile(m.sender?.id)} />
-                  <span className="text-[11px] text-stone-400">{ago(m.createdAt)}</span>
+                  <span className="text-[12px] text-stone-400">{ago(m.createdAt)}</span>
                   <span className="ml-auto">
                     <MoreMenu
                       label="Message actions"
@@ -170,7 +169,7 @@ export default function ChatPanel({ onRead }) {
                   </span>
                 </div>
                 {m.replyTo && (
-                  <p className="mb-0.5 truncate rounded-lg border-l-2 border-stone-300 bg-stone-50 px-2 py-1 text-[11.5px] text-stone-500">
+                  <p className="mb-0.5 truncate rounded-lg border-l-2 border-stone-300 bg-stone-50 px-2 py-1 text-[12px] text-stone-500">
                     {m.replyTo.senderName}: {m.replyTo.body}
                   </p>
                 )}

@@ -1,7 +1,7 @@
 // The comments of one post: threaded replies (one level), reactions, editing, deleting, reporting and moderation.
 import { useEffect, useState } from "react";
 import { Loader2, Reply, Send } from "lucide-react";
-import { ActionDialog } from "@/components/admin/primitives";
+import { ActionDialog } from "@/components/app/primitives";
 import { InlineError, Loading } from "@/components/community/communityParts";
 import { communityHubApi } from "@/api/communityHubApi";
 import { ago, hubErrorText } from "@/lib/communityHub";
@@ -51,7 +51,7 @@ function CommentRow({ comment, reply = false, locked, onReply, onReact, onEdited
               ]}
             />
           </div>
-          {comment.replyTo && reply && <p className="text-[11.5px] text-stone-400">Replying to {comment.replyTo.fullName}</p>}
+          {comment.replyTo && reply && <p className="text-[12px] text-stone-400">Replying to {comment.replyTo.fullName}</p>}
           {editing ? (
             <div className="mt-1 space-y-2">
               <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={2} maxLength={me.limits?.commentChars || 2000} aria-label="Edit comment" className="field !h-auto py-2" />
@@ -65,7 +65,7 @@ function CommentRow({ comment, reply = false, locked, onReply, onReact, onEdited
             <p className="whitespace-pre-line text-[13px] leading-relaxed text-stone-700">{comment.body}</p>
           )}
         </div>
-        <div className="mt-1 flex flex-wrap items-center gap-3 pl-1 text-[11.5px] text-stone-400">
+        <div className="mt-1 flex flex-wrap items-center gap-3 pl-1 text-[12px] text-stone-400">
           <span>{ago(comment.createdAt)}{comment.editedAt ? " · edited" : ""}</span>
           {canWrite && !locked && (
             <button type="button" onClick={() => onReply(comment)} className="flex items-center gap-1 font-semibold text-stone-500 hover:text-ink"><Reply size={12} /> Reply</button>

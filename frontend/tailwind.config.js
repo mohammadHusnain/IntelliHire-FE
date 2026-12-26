@@ -52,7 +52,17 @@ export default {
           foreground: "hsl(var(--card-foreground))",
         },
       },
+      // Orange words and faint words are darker inside the portals, where people read for hours (styles/portal.css).
+      textColor: {
+        brand: { DEFAULT: "rgb(var(--brand-text-rgb) / <alpha-value>)" },
+        stone: { 400: "rgb(var(--faint-rgb) / <alpha-value>)" },
+      },
+      placeholderColor: { stone: { 400: "rgb(var(--faint-rgb) / <alpha-value>)" } },
+      boxShadow: { float: "0 16px 40px -12px rgb(13 13 13 / 0.22)" },
       borderRadius: {
+        "3xl": "var(--r-3xl)",
+        "2xl": "var(--r-2xl)",
+        xl: "var(--r-xl)",
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",

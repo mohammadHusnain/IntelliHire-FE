@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
-import { BarChart3, Briefcase, ChevronRight, Loader2, TrendingUp, Users, WifiOff } from "lucide-react";
-import { Card, CardHeader, EmptyState, PageHeader, ProgressBar, StatTile } from "@/components/app/primitives";
+import { BarChart3, ChevronRight, Loader2, WifiOff } from "lucide-react";
+import { Card, CardHeader, EmptyState, PageHeader, ProgressBar, StatStrip, StatTile } from "@/components/app/primitives";
 import Reveal from "@/components/shared/Reveal";
 import CompanyBlocked from "@/components/company/CompanyBlocked";
 import { companyApi, isBlocked } from "@/api/companyApi";
@@ -42,7 +42,7 @@ export default function CompanyAnalyticsLive() {
   if (applicants.total === 0) {
     return (
       <div>
-        <PageHeader eyebrow="Analytics" title={<>Hiring <em>analytics</em></>} subtitle="Applicant volume and pipeline." />
+        <PageHeader title="Analytics" subtitle="Applicant volume and pipeline." />
         <EmptyState icon={BarChart3} title="Nothing to analyse yet" message="Once candidates apply to your roles you will see applicant volume, the pipeline and applications per role here." action={<Link to={ROUTES.COMPANY.JOBS} className="btn-primary">Go to roles</Link>} />
       </div>
     );
@@ -52,19 +52,19 @@ export default function CompanyAnalyticsLive() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Analytics" title={<>Hiring <em>analytics</em></>} subtitle={`${applicants.total} ${applicants.total === 1 ? "application" : "applications"} across ${jobs.open + jobs.draft + jobs.closed} roles`} />
+      <PageHeader title="Analytics" subtitle={`${applicants.total} ${applicants.total === 1 ? "application" : "applications"} across ${jobs.open + jobs.draft + jobs.closed} roles`} />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={Briefcase} label="Open roles" value={jobs.open} hint={`${jobs.draft} draft · ${jobs.closed} closed`} />
-        <StatTile icon={Users} label="Applicants" value={applicants.total} hint={`${applicants.newLast7Days} in the last 7 days`} delay={60} />
-        <StatTile icon={TrendingUp} label="Shortlisted or beyond" value={beyond} hint="shortlisted, interview or selected" delay={120} />
-        <StatTile icon={BarChart3} label="Not proceeding" value={pipeline.rejected} hint={`${pipeline.onHold} on hold`} delay={180} />
-      </div>
+      <StatStrip>
+        <StatTile label="Open roles" value={jobs.open} hint={`${jobs.draft} draft · ${jobs.closed} closed`} />
+        <StatTile label="Applicants" value={applicants.total} hint={`${applicants.newLast7Days} in the last 7 days`} />
+        <StatTile label="Shortlisted or beyond" value={beyond} hint="shortlisted, interview or selected" />
+        <StatTile label="Not proceeding" value={pipeline.rejected} hint={`${pipeline.onHold} on hold`} />
+      </StatStrip>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <Reveal className="min-w-0 lg:col-span-7">
           <Card className="h-full p-6">
-            <CardHeader icon={TrendingUp} title="Pipeline" subtitle="Where every application sits" />
+            <CardHeader title="Pipeline" subtitle="Where every application sits" />
             <ul className="mt-6 space-y-4">
               {APPLICATION_STATUSES.map((s) => {
                 const n = pipeline[PIPELINE_KEY[s.value]];
@@ -85,7 +85,7 @@ export default function CompanyAnalyticsLive() {
 
         <Reveal delay={80} className="min-w-0 lg:col-span-5">
           <Card className="h-full p-6">
-            <CardHeader icon={Briefcase} title="Applications per role" subtitle="The roles with the most applications" />
+            <CardHeader title="Applications per role" subtitle="The roles with the most applications" />
             <ul className="mt-5 space-y-2">
               {data.roles.map((r) => (
                 <li key={r.id}>
@@ -93,7 +93,7 @@ export default function CompanyAnalyticsLive() {
                     <div className="flex items-center gap-3">
                       <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-ink">{r.title}</span>
                       <span className="shrink-0 rounded-full bg-stone-100 px-2.5 py-1 text-[12px] font-semibold tabular-nums text-stone-600">{r.applicationsCount}</span>
-                      <ChevronRight size={16} className="shrink-0 text-stone-300 transition-transform group-hover:translate-x-0.5" />
+                      <ChevronRight size={16} className="shrink-0 text-stone-300" />
                     </div>
                     <ProgressBar className="mt-2" value={(r.applicationsCount / top) * 100} tone="bg-brand" />
                   </Link>

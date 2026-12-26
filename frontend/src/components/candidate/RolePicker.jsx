@@ -33,7 +33,7 @@ export default function RolePicker({ value, onChange, placeholder = "Search or s
           setOpen((v) => !v);
           setTimeout(() => inputRef.current?.focus(), 30);
         }}
-        className={`field flex items-center justify-between text-left ${open ? "!border-brand shadow-[0_0_0_4px_rgba(240,78,35,0.12)]" : ""}`}
+        className={`field flex items-center justify-between text-left ${open ? "!border-brand" : ""}`}
       >
         <span className={`truncate ${value ? "text-ink" : "text-stone-400"}`}>{value || placeholder}</span>
         <ChevronDown size={17} className={`shrink-0 text-stone-400 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
@@ -62,7 +62,7 @@ export default function RolePicker({ value, onChange, placeholder = "Search or s
             {groups.length === 0 && <p className="p-4 text-center text-[13px] text-stone-400">No roles match &ldquo;{query}&rdquo;</p>}
             {groups.map((g) => (
               <div key={g.category}>
-                <p className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wider text-stone-400">{g.category}</p>
+                <p className="px-3 pb-1 pt-3 text-[12px] font-mediumr text-stone-500">{g.category}</p>
                 {g.roles.map((r) => {
                   const sel = r === value;
                   return (

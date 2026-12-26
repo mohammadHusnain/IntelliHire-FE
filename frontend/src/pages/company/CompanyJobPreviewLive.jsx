@@ -84,8 +84,7 @@ export default function CompanyJobPreviewLive() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Role preview"
-        title={<>How candidates <em>see it</em></>}
+        title="How candidates see it"
         subtitle="This is the page your application link opens."
         actions={
           <>

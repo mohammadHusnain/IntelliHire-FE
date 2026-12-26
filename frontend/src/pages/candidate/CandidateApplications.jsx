@@ -5,7 +5,7 @@ import {
   Loader2, RefreshCw, WifiOff,
 } from "lucide-react";
 import { trackingApi } from "@/api/trackingApi";
-import { Badge, Card, EmptyState, PageHeader } from "@/components/app/primitives";
+import { Badge, Card, EmptyState, PageHeader, Pager } from "@/components/app/primitives";
 import { useRemote } from "@/hooks/useRemote";
 import { USE_MOCK_API } from "@/config/env";
 
@@ -36,7 +36,7 @@ function ApplicationList({ status, setStatus, page, setPage }) {
   const data = result.data;
 
   return <div className="space-y-6">
-    <PageHeader eyebrow="Candidate portal" title={<>Your <em>applications</em></>} subtitle="Follow candidate-visible updates for each hiring process." actions={<Link to="/track/request-link" className="btn-secondary"><ExternalLink size={15} /> Recover tracking links</Link>} />
+    <PageHeader title="Applications" subtitle="Follow candidate-visible updates for each hiring process." actions={<Link to="/track/request-link" className="btn-secondary"><ExternalLink size={15} /> Recover tracking links</Link>} />
     <div className="flex flex-wrap items-end justify-between gap-3">
       <label className="grid gap-1.5 text-[12px] font-semibold text-stone-500">Status
         <select aria-label="Filter applications by status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} className="field !h-10 min-w-[190px]">
@@ -66,17 +66,13 @@ function ApplicationList({ status, setStatus, page, setPage }) {
                 <span className="mt-1 block text-[12px] text-stone-500">Current stage: {STAGE_LABELS[application.currentStage] || "Decision recorded"}</span>
               </span>
               <Badge tone={application.status === "selected" ? "success" : application.status === "rejected" ? "neutral" : application.pendingInvitation ? "brand" : "warning"}>{application.statusLabel}</Badge>
-              <ArrowRight size={17} className="text-stone-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand" />
+              <ArrowRight size={17} className="text-stone-400 group-hover:text-brand" />
             </div>
             {application.pendingInvitation && <span className="sr-only">Interview invitation waiting</span>}
           </Card>
         </Link>)}
       </div>
-      {(data.hasPrevious || data.hasNext) && <nav aria-label="Application pages" className="flex items-center justify-between border-t border-[var(--line)] pt-4">
-        <button type="button" disabled={!data.hasPrevious || result.refreshing} onClick={() => setPage((current) => Math.max(1, current - 1))} className="btn-secondary" aria-label="Previous page"><ArrowLeft size={15} /> Previous</button>
-        <span className="text-[12px] text-stone-500">Page {page}</span>
-        <button type="button" disabled={!data.hasNext || result.refreshing} onClick={() => setPage((current) => current + 1)} className="btn-secondary" aria-label="Next page">Next <ArrowRight size={15} /></button>
-      </nav>}
+      <Pager page={page} onPage={setPage} hasPrevious={!!data.hasPrevious} hasNext={!!data.hasNext} busy={result.refreshing} />
     </>}
   </div>;
 }
@@ -103,13 +99,13 @@ function ApplicationDetail({ id }) {
   const application = detail.data;
   if (!application) return null;
   return <div className="space-y-6">
-    <PageHeader eyebrow="Your applications" title={<>{application.jobTitle} <em>at {application.companyName}</em></>} subtitle={`Reference ${application.reference} · Submitted ${date(application.appliedAt)}`} actions={<Link to="/candidate/applications" className="btn-secondary"><ArrowLeft size={15} /> All applications</Link>} />
+    <PageHeader title={<>{application.jobTitle} at {application.companyName}</>} subtitle={`Reference ${application.reference} · Submitted ${date(application.appliedAt)}`} actions={<Link to="/candidate/applications" className="btn-secondary"><ArrowLeft size={15} /> All applications</Link>} />
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="space-y-5">
         <Card className="p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-4"><div><p className="text-[11px] font-semibold uppercase text-stone-400">Current status</p><h2 className="mt-1 text-[17px] font-semibold text-ink">{application.statusLabel}</h2></div><Badge tone={application.decision ? "neutral" : "brand"}>{application.decision ? "Decision recorded" : "In progress"}</Badge></div>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-4"><div><p className="text-[12px] font-medium text-stone-500">Current status</p><h2 className="mt-1 text-[17px] font-semibold text-ink">{application.statusLabel}</h2></div><Badge tone={application.decision ? "neutral" : "brand"}>{application.decision ? "Decision recorded" : "In progress"}</Badge></div>
           <ol aria-label="Application stages" className="mt-5 grid gap-3 sm:grid-cols-2">
-            {application.stages.map((stage) => <li key={stage.key} className="flex min-w-0 items-center gap-3 rounded-xl border border-[var(--line)] p-3"><span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${STAGE_TONES[stage.state]}`}>{stage.state === "done" ? <Check size={15} /> : stage.state === "current" ? <Clock3 size={15} /> : <span className="h-2 w-2 rounded-full bg-current" />}</span><span className="min-w-0"><span className="block text-[13px] font-semibold text-ink">{stage.label}</span><span className="text-[11px] capitalize text-stone-500">{stage.state}</span></span></li>)}
+            {application.stages.map((stage) => <li key={stage.key} className="flex min-w-0 items-center gap-3 rounded-xl border border-[var(--line)] p-3"><span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${STAGE_TONES[stage.state]}`}>{stage.state === "done" ? <Check size={15} /> : stage.state === "current" ? <Clock3 size={15} /> : <span className="h-2 w-2 rounded-full bg-current" />}</span><span className="min-w-0"><span className="block text-[13px] font-semibold text-ink">{stage.label}</span><span className="text-[12px] capitalize text-stone-500">{stage.state}</span></span></li>)}
           </ol>
         </Card>
 
@@ -117,11 +113,11 @@ function ApplicationDetail({ id }) {
 
         {application.decision && <Card className="p-5"><p className="flex items-center gap-2 text-[13px] font-semibold text-ink"><CheckCircle2 size={16} className="text-stone-500" /> Hiring team decision</p><p className="mt-2 text-[14px] text-stone-700">{application.decision.label}</p><p className="mt-1 text-[12px] text-stone-500">Recorded {dateTime(application.decision.decidedAt)}</p></Card>}
 
-        <Card className="p-5 sm:p-6"><h2 className="text-[15px] font-semibold text-ink">Status updates</h2><p className="mt-1 text-[12px] text-stone-500">Candidate-visible status changes only.</p>{application.timeline.length ? <ol className="mt-5 space-y-4">{application.timeline.map((event, index) => <li key={`${event.status}-${event.at}-${index}`} className="flex gap-3"><span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-stone-100 text-stone-600"><Check size={14} /></span><span className="min-w-0 flex-1"><span className="block text-[13px] font-medium text-ink">{event.label}</span><time className="mt-0.5 block text-[11px] text-stone-500" dateTime={event.at}>{dateTime(event.at)}</time></span></li>)}</ol> : <p className="mt-5 text-[13px] text-stone-500">No status updates have been recorded yet.</p>}</Card>
+        <Card className="p-5 sm:p-6"><h2 className="text-[15px] font-semibold text-ink">Status updates</h2><p className="mt-1 text-[12px] text-stone-500">Candidate-visible status changes only.</p>{application.timeline.length ? <ol className="mt-5 space-y-4">{application.timeline.map((event, index) => <li key={`${event.status}-${event.at}-${index}`} className="flex gap-3"><span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-stone-100 text-stone-600"><Check size={14} /></span><span className="min-w-0 flex-1"><span className="block text-[13px] font-medium text-ink">{event.label}</span><time className="mt-0.5 block text-[12px] text-stone-500" dateTime={event.at}>{dateTime(event.at)}</time></span></li>)}</ol> : <p className="mt-5 text-[13px] text-stone-500">No status updates have been recorded yet.</p>}</Card>
       </div>
-      <aside className="space-y-4"><Card className="p-4"><h2 className="text-[13px] font-semibold text-ink">Application summary</h2><div className="mt-4 space-y-3"><Fact icon={BriefcaseBusiness} label="Role" value={application.jobTitle} /><Fact icon={CalendarDays} label="Applied" value={date(application.appliedAt)} /><Fact icon={BriefcaseBusiness} label="Reference" value={application.reference} /><Fact icon={Clock3} label="Current stage" value={application.currentStage ? application.stages.find((stage) => stage.key === application.currentStage)?.label || "In progress" : "Decision recorded"} /></div></Card><Card className="p-4"><h2 className="text-[12.5px] font-semibold text-ink">Candidate privacy</h2><p className="mt-2 text-[11.5px] leading-relaxed text-stone-500">This view contains candidate-safe milestones only. Interview feedback, internal notes, and assessment scores are private to the hiring team.</p></Card></aside>
+      <aside className="space-y-4"><Card className="p-4"><h2 className="text-[13px] font-semibold text-ink">Application summary</h2><div className="mt-4 space-y-3"><Fact icon={BriefcaseBusiness} label="Role" value={application.jobTitle} /><Fact icon={CalendarDays} label="Applied" value={date(application.appliedAt)} /><Fact icon={BriefcaseBusiness} label="Reference" value={application.reference} /><Fact icon={Clock3} label="Current stage" value={application.currentStage ? application.stages.find((stage) => stage.key === application.currentStage)?.label || "In progress" : "Decision recorded"} /></div></Card><Card className="p-4"><h2 className="text-[12.5px] font-semibold text-ink">Candidate privacy</h2><p className="mt-2 text-[12px] leading-relaxed text-stone-500">This view contains candidate-safe milestones only. Interview feedback, internal notes, and assessment scores are private to the hiring team.</p></Card></aside>
     </div>
   </div>;
 }
 
-function Fact({ icon: Icon, label, value }) { return <div className="flex gap-2.5"><Icon size={14} className="mt-0.5 shrink-0 text-stone-400" /><div className="min-w-0"><p className="text-[10.5px] text-stone-400">{label}</p><p className="mt-0.5 break-words text-[12px] font-medium text-stone-700">{value}</p></div></div>; }
+function Fact({ icon: Icon, label, value }) { return <div className="flex gap-2.5"><Icon size={14} className="mt-0.5 shrink-0 text-stone-400" /><div className="min-w-0"><p className="text-[12px] text-stone-400">{label}</p><p className="mt-0.5 break-words text-[12px] font-medium text-stone-700">{value}</p></div></div>; }

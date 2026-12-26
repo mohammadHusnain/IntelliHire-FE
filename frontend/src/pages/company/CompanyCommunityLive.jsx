@@ -4,9 +4,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Archive, ArrowLeft, Check, Mail, MessageSquare, Plus, RefreshCw, Search, Send, Trash2, Users, X } from "lucide-react";
-import { ActionDialog, Drawer, SearchField, Tabs } from "@/components/admin/primitives";
 import { Avatar } from "@/components/app/HeaderMenus";
-import { Badge, Card, CardHeader, EmptyState, PageHeader, Segmented, StatTile } from "@/components/app/primitives";
+import { ActionDialog, Badge, Card, CardHeader, Drawer, EmptyState, PageHeader, SearchField, Segmented, StatStrip, StatTile, Tabs } from "@/components/app/primitives";
 import CompanyBlocked from "@/components/company/CompanyBlocked";
 import {
   CandidateSummary,
@@ -96,8 +95,7 @@ export default function CompanyCommunityLive() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Talent communities"
-        title={<>Your <em>communities</em></>}
+        title="Communities"
         subtitle="Private talent pools you can share internships and roles with."
         actions={
           <>
@@ -185,8 +183,7 @@ function CommunityForm({ title, initial, onSave, onCancel }) {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Talent communities"
-        title={<>{title}</>}
+        title={title}
         subtitle="Who it is for decides who may ask to join. Leave a requirement empty to let everyone in."
         actions={<button type="button" onClick={onCancel} className="btn-secondary"><ArrowLeft size={16} /> Back</button>}
       />
@@ -309,8 +306,7 @@ function CommunityWorkspace({ community: row, manage, onBack, onChanged: onListC
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Talent communities"
-        title={<>{community.name}</>}
+        title={community.name}
         subtitle={community.mission}
         actions={
           <>
@@ -323,12 +319,12 @@ function CommunityWorkspace({ community: row, manage, onBack, onChanged: onListC
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Users} label="Members" value={community.memberCount} />
-        <StatTile icon={Mail} label="How people join" value={community.joinMode === "invite_only" ? "Invite only" : "By request"} />
-        <StatTile icon={Check} label="Status" value={community.status === "active" ? "Active" : community.status === "archived" ? "Archived" : "Removed"} />
-        <StatTile icon={Users} label="Created" value={formatDate(community.createdAt)} />
-      </div>
+      <StatStrip>
+        <StatTile label="Members" value={community.memberCount} />
+        <StatTile label="How people join" value={community.joinMode === "invite_only" ? "Invite only" : "By request"} />
+        <StatTile label="Status" value={community.status === "active" ? "Active" : community.status === "archived" ? "Archived" : "Removed"} />
+        <StatTile label="Created" value={formatDate(community.createdAt)} />
+      </StatStrip>
 
       <Card className="p-5">
         <CardHeader title="Who may join" subtitle="Existing members are never removed when these change." />
@@ -437,7 +433,7 @@ function MembersTab({ community, manage, onChanged }) {
               <CandidateSummary
                 candidate={member}
                 extra={
-                  <p className="mt-1.5 text-[11.5px] text-stone-400">
+                  <p className="mt-1.5 text-[12px] text-stone-400">
                     {sourceLabel(member.source)} · joined {relativeTime(member.joinedAt)}
                     {community.filters.skills.length > 0 && ` · ${member.skillMatch} of ${community.filters.skills.length} skills`}
                   </p>
@@ -530,7 +526,7 @@ function RequestsTab({ community, onChanged }) {
                 <CandidateSummary candidate={row.candidate} />
                 <div className="ml-auto flex flex-col items-end gap-2">
                   <Badge tone={requestStatusTone(row.status)}>{requestStatusLabel(row.status)}</Badge>
-                  <span className="text-[11.5px] text-stone-400">{relativeTime(row.createdAt)}</span>
+                  <span className="text-[12px] text-stone-400">{relativeTime(row.createdAt)}</span>
                 </div>
               </div>
               {row.message && <p className="mt-3 rounded-xl bg-stone-50 p-3 text-[12.5px] text-stone-600">{row.message}</p>}
@@ -602,7 +598,7 @@ function InvitationsTab({ community }) {
               <Avatar name={row.name} size={34} />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[13.5px] font-semibold text-ink">{row.name}</p>
-                <p className="truncate text-[11.5px] text-stone-500">
+                <p className="truncate text-[12px] text-stone-500">
                   Sent {relativeTime(row.createdAt)}
                   {row.status === "pending" && row.expiresAt ? ` · expires ${formatDate(row.expiresAt)}` : ""}
                 </p>
@@ -753,7 +749,7 @@ function PostsTab({ community, manage }) {
                   </div>
                 )
               }
-              footer={<p className="mt-3 text-[11.5px] text-stone-400">Posted {relativeTime(post.createdAt)}{post.closesAt ? ` · closes ${formatDate(post.closesAt)}` : ""}</p>}
+              footer={<p className="mt-3 text-[12px] text-stone-400">Posted {relativeTime(post.createdAt)}{post.closesAt ? ` · closes ${formatDate(post.closesAt)}` : ""}</p>}
             />
           ))}
         </div>
@@ -872,13 +868,13 @@ function ResponsesDrawer({ community, post, onClose }) {
                 <CandidateSummary candidate={row.candidate} />
               </div>
               {row.message && <p className="mt-2 rounded-lg bg-stone-50 p-2.5 text-[12.5px] text-stone-600">{row.message}</p>}
-              <p className="mt-1.5 text-[11.5px] text-stone-400">{relativeTime(row.createdAt)}</p>
+              <p className="mt-1.5 text-[12px] text-stone-400">{relativeTime(row.createdAt)}</p>
             </Card>
           ))}
         </div>
       )}
       {responses.status === "error" && <InlineError message={responses.error.message} onRetry={responses.reload} />}
-      <p className="mt-4 border-t border-[var(--line)] pt-3 text-[11.5px] text-stone-500">
+      <p className="mt-4 border-t border-[var(--line)] pt-3 text-[12px] text-stone-500">
         <Link to={ROUTES.COMPANY.CANDIDATES} className="font-semibold text-brand hover:underline">Your applicants</Link> are separate: showing interest here is not an application.
       </p>
     </Drawer>

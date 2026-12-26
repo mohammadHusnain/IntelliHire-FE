@@ -1,0 +1,116 @@
+/* The look of the three signed-in portals. The attribute sits on <html> (components/app/PortalArea.jsx), so menus and dialogs drawn at the end of <body> get it too.
+   Public and sign-in pages never carry it: nothing here may reach them. */
+
+html[data-area] {
+  /* One orange, the landing page's. Black on it reads at 6.4 to 1; as a word it is a darker shade, 5.7 to 1. */
+  --brand-rgb: 255 90 31;
+  --brand-hover-rgb: 242 78 18;
+  --brand-soft-rgb: 255 240 233;
+  --brand-text-rgb: 185 58 18;
+  --orange: #FF5A1F;
+  --orange-hover: #F24E12;
+  --orange-light: #FFF0E9;
+  --border-focus: #0D0D0D;
+  --faint-rgb: 120 113 108;
+  --text-secondary: #57534E;
+  --text-muted: #78716C;
+  --line: #E7E5E4;
+
+  /* Controls 8, cards 12, dialogs 16. */
+  --r-lg: 6px; --r-xl: 8px; --r-2xl: 12px; --r-3xl: 16px;
+  --btn-h: 40px; --btn-px: 16px; --btn-r: 8px; --btn-lg-h: 44px; --btn-lg-r: 8px;
+  --field-h: 40px; --field-r: 8px; --field-size: 14px;
+  --surface-r: 12px; --surface-shadow: none;
+  --tag-r: 6px; --tag-size: 12px;
+
+  /* The frame; each portal changes what makes it itself. */
+  --page: #FAFAF9;
+  --content: 1440px;
+  --row: 48px;
+  --side: #FFFFFF;
+  --side-line: #E7E5E4;
+  --side-text: #44403C;
+  --side-quiet: #78716C;
+  --side-strong: #0D0D0D;
+  --side-hover: #F5F5F4;
+  --side-active: #EEEDEB;
+}
+
+/* A coach: warm paper, one calm column. */
+html[data-area="candidate"] {
+  --page: #FFFFFF;
+  --content: 1040px;
+  --row: 56px;
+  --side: #F8F4EE;
+  --side-line: #EBE4DA;
+  --side-quiet: #6F675E;
+  --side-hover: #F1EBE2;
+  --side-active: #E9E1D5;
+}
+
+/* A control room: black frame, tight rows. */
+html[data-area="admin"] {
+  --row: 44px;
+  --side: #0D0D0D;
+  --side-line: #262524;
+  --side-text: #D6D3D1;
+  --side-quiet: #A8A29E;
+  --side-strong: #FFFFFF;
+  --side-hover: #1C1B1A;
+  --side-active: #292726;
+}
+
+@media (max-width: 767px) {
+  html[data-area] { --btn-h: 44px; --field-h: 44px; --field-size: 16px; }
+}
+
+[data-area] body { background: var(--page); }
+
+/* Flat buttons: a colour change answers the pointer, nothing moves, shines or glows. */
+[data-area] :is(.btn-primary, .btn-secondary, .btn-dark, .btn-on-dark, .btn-danger) { box-shadow: none; transition: background-color 150ms, border-color 150ms, color 150ms; }
+[data-area] :is(.btn-primary, .btn-secondary, .btn-dark, .btn-on-dark, .btn-danger):is(:hover, :active, :hover:not(:disabled)) { box-shadow: none; transform: none; }
+[data-area] :is(.btn-primary, .btn-dark)::after { content: none; }
+[data-area] .btn-primary { color: #0D0D0D; }
+[data-area] .btn-secondary:hover { color: #0D0D0D; border-color: #A8A29E; background: #FAFAF9; }
+[data-area] :is(.btn-primary, .btn-secondary, .btn-dark, .btn-danger):disabled { opacity: 0.5; }
+[data-area] .group:hover .btn-arrow, [data-area] :is(.btn-primary, .btn-secondary, .btn-dark):hover .btn-arrow { transform: none; }
+[data-area] .bg-brand.text-white { color: #0D0D0D; }
+
+[data-area] :is(a, button, summary, [role="button"], [tabindex]):focus-visible { outline: 2px solid #0D0D0D; outline-offset: 2px; }
+[data-area] :is(input, select, textarea):not(.field):focus-visible { border-color: #0D0D0D; box-shadow: 0 0 0 1px #0D0D0D; }
+[data-area] :is([type="checkbox"], [type="radio"], [type="range"]):focus-visible { outline: 2px solid #0D0D0D; outline-offset: 2px; box-shadow: none; }
+[data-area] .on-dark :is(a, button):focus-visible { outline-color: #FFFFFF; }
+
+[data-area] .field { border-color: #D6D3D1; transition: border-color 150ms; }
+[data-area] .field:hover { border-color: #A8A29E; }
+[data-area] .field:is(:focus, :focus-visible) { border-color: #0D0D0D; box-shadow: 0 0 0 1px #0D0D0D; }
+[data-area] .field[aria-invalid="true"]:not(:focus) { border-color: var(--danger); }
+[data-area] .field::placeholder { color: #78716C; }
+
+[data-area] .surface { transition: border-color 150ms; }
+[data-area] .surface-hover:hover { border-color: #A8A29E; box-shadow: none; transform: none; }
+[data-area] .row-hover { transition: background-color 150ms; }
+[data-area] .icon-btn { transition: background-color 150ms, color 150ms; }
+[data-area] .icon-btn:is(:hover, :active) { transform: none; }
+
+[data-area] .display { font-weight: 600; letter-spacing: -0.015em; }
+[data-area] .display em { color: inherit; }
+[data-area] .link-brand { color: rgb(var(--brand-text-rgb)); background-image: none; }
+[data-area] .link-brand:hover { color: #0D0D0D; }
+
+/* Content is simply there. Only what opens over the page moves, and briefly. */
+[data-area] [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; will-change: auto !important; }
+[data-area] :is(.animate-fade-in, .animate-pop, .float-y, .float-y-2) { animation: none; }
+[data-area] .spotlight::before { content: none; }
+[data-area] .animate-fade-in-up { animation-duration: 140ms; }
+[data-area] :is(.animate-modal-in, .animate-panel-in, .animate-backdrop-in) { animation-duration: 180ms; }
+
+/* The numbers of a page in one row, split by thin lines; two by two on a phone. */
+.stat-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--surface-r); background: var(--line); }
+.stat-strip > * { background: #FFFFFF; }
+.stat-strip > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.stat-strip:not(:has(> :nth-child(2))) { width: fit-content; min-width: 240px; }
+@media (min-width: 1024px) {
+  .stat-strip { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .stat-strip > :last-child:nth-child(odd) { grid-column: auto; }
+}

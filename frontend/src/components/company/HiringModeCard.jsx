@@ -1,7 +1,7 @@
 // How a role moves candidates along: manual (people shortlist and invite) or automated (the CV threshold shortlists and
 // invites to the AI screening; a screening that passes and fits the requirements is invited to the technical round).
 // Presentational: the page decides when the choice is saved. The server's `mode` and `shortlist_threshold`.
-import { Bot, Hand, Workflow } from "lucide-react";
+import { Bot, Hand } from "lucide-react";
 import { Card, CardHeader } from "@/components/app/primitives";
 import { HIRING_MODES } from "@/lib/cvMap";
 
@@ -10,7 +10,7 @@ const ICONS = { manual: Hand, automated: Bot };
 export default function HiringModeCard({ mode, threshold, onMode, onThreshold, thresholdError, disabled = false, readOnlyNote = "" }) {
   return (
     <Card className="p-6">
-      <CardHeader icon={Workflow} title="Hiring mode" subtitle="Choose whether people or the platform move candidates from one stage to the next for this role." />
+      <CardHeader title="Hiring mode" subtitle="Choose whether people or the platform move candidates from one stage to the next for this role." />
       <div role="radiogroup" aria-label="Hiring mode" className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {HIRING_MODES.map((option) => {
           const Icon = ICONS[option.value];

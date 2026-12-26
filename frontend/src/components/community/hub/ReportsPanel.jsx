@@ -76,7 +76,7 @@ export default function ReportsPanel() {
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone="warning">{KIND[r.targetType] || r.targetType}</Badge>
                   <Badge tone={flagStatusTone(r.status)}>{flagStatusLabel(r.status)}</Badge>
-                  <span className="text-[11.5px] text-stone-400">{ago(r.createdAt)}</span>
+                  <span className="text-[12px] text-stone-400">{ago(r.createdAt)}</span>
                 </div>
                 <p className="mt-2 text-[13px] text-stone-700">
                   {r.preview.exists ? (

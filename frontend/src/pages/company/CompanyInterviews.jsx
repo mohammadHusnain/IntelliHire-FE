@@ -3,9 +3,8 @@
 // GET /jobs/<id>/interviews/). Each row opens the transcript and the KPI insights in place.
 import { Fragment, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Loader2, MicOff } from "lucide-react";
-import { Badge, Card, EmptyState, PageHeader } from "@/components/app/primitives";
-import { SearchField } from "@/components/admin/primitives";
+import { ArrowLeft, ChevronDown, ChevronUp, Loader2, MicOff } from "lucide-react";
+import { Badge, Card, EmptyState, PageHeader, Pager, SearchField } from "@/components/app/primitives";
 import CompanyBlocked from "@/components/company/CompanyBlocked";
 import InterviewDetail from "@/components/company/InterviewDetail";
 import { interviewsApi } from "@/api/interviewsApi";
@@ -59,8 +58,8 @@ export default function CompanyInterviews() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow={companyWide ? "Hiring" : job.data?.title || "Role"}
-        title={companyWide ? <>All <em>interviews</em></> : <>Role <em>interviews</em></>}
+        context={companyWide ? "" : job.data?.title}
+        title="Interviews"
         subtitle={companyWide ? "Every screening and technical interview across your roles. Open one to read its transcript and insights." : "Every screening and technical interview sent for this role."}
         actions={companyWide ? null : <Link to={`/company/jobs/${id}/candidates`} className="btn-secondary"><ArrowLeft size={16} /> Applicants</Link>}
       />
@@ -90,7 +89,7 @@ export default function CompanyInterviews() {
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[860px] text-left text-[13px]">
-              <thead className="border-b border-[var(--line)] bg-stone-50/70 text-[11px] font-semibold uppercase text-stone-500">
+              <thead className="border-b border-[var(--line)] bg-stone-50/70 text-[12px] font-medium text-stone-500">
                 <tr>
                   <th className="px-4 py-3">Candidate</th>
                   {companyWide && <th className="px-4 py-3">Role</th>}
@@ -101,17 +100,17 @@ export default function CompanyInterviews() {
                 {rows.map((s) => (
                   <Fragment key={s.id}>
                     <tr className="hover:bg-stone-50">
-                      <td className="px-4 py-3"><p className="font-semibold text-ink">{s.application?.full_name}</p><p className="text-[11.5px] text-stone-500">{s.application?.reference}</p></td>
+                      <td className="px-4 py-3"><p className="font-semibold text-ink">{s.application?.full_name}</p><p className="text-[12px] text-stone-500">{s.application?.reference}</p></td>
                       {companyWide && <td className="px-4 py-3 text-stone-600">{s.job?.title || s.role_title}</td>}
                       <td className="px-4 py-3 text-stone-600">{label(s.kind)}</td>
-                      <td className="px-4 py-3"><Badge tone={tone(s.status)}>{label(s.status)}</Badge>{s.recommendation && <span className="ml-1.5 text-[11.5px] text-stone-500">{label(s.recommendation)}</span>}</td>
+                      <td className="px-4 py-3"><Badge tone={tone(s.status)}>{label(s.status)}</Badge>{s.recommendation && <span className="ml-1.5 text-[12px] text-stone-500">{label(s.recommendation)}</span>}</td>
                       <td className="px-4 py-3 tabular-nums text-stone-600">{s.overall_score ?? "—"}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-stone-600">{formatDate(s.invited_at)}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
-                        <button type="button" onClick={() => setOpenId(openId === s.id ? "" : s.id)} aria-expanded={openId === s.id} className="btn-secondary mr-2 !h-8 !px-2.5 text-[11.5px]">
+                        <button type="button" onClick={() => setOpenId(openId === s.id ? "" : s.id)} aria-expanded={openId === s.id} className="btn-secondary mr-2 !h-8 !px-2.5 text-[12px]">
                           {openId === s.id ? <ChevronUp size={13} /> : <ChevronDown size={13} />} {openId === s.id ? "Hide" : "View"}
                         </button>
-                        <Link to={`/company/candidates/${s.application?.id}`} className="btn-secondary !h-8 !px-2.5 text-[11.5px]">Open candidate</Link>
+                        <Link to={`/company/candidates/${s.application?.id}`} className="btn-secondary !h-8 !px-2.5 text-[12px]">Open candidate</Link>
                       </td>
                     </tr>
                     {openId === s.id && (
@@ -122,14 +121,7 @@ export default function CompanyInterviews() {
               </tbody>
             </table>
           </div>
-          <div className="flex items-center justify-between gap-3 border-t border-[var(--line)] px-4 py-3 text-[12.5px] text-stone-500">
-            <span>{list.data.count} interview{list.data.count === 1 ? "" : "s"}</span>
-            <div className="flex items-center gap-3">
-              <button type="button" aria-label="Previous page" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} className="icon-btn flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line)] disabled:opacity-40"><ChevronLeft size={16} /></button>
-              <span>Page {page}</span>
-              <button type="button" aria-label="Next page" onClick={() => setPage((p) => p + 1)} disabled={!list.data.hasNext} className="icon-btn flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line)] disabled:opacity-40"><ChevronRight size={16} /></button>
-            </div>
-          </div>
+          <Pager page={page} onPage={setPage} hasNext={!!list.data.hasNext} total={`${list.data.count} ${list.data.count === 1 ? "interview" : "interviews"}`} className="border-t border-[var(--line)] px-4 py-3" />
         </Card>
       )}
     </div>

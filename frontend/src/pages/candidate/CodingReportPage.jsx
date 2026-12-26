@@ -3,14 +3,24 @@
 // the AI review explains it but never changes it.
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, Clock, Cpu, Loader2, RefreshCw, Target, TrendingDown, TrendingUp } from "lucide-react";
-import { Badge, Card, CardHeader, PageHeader, StatTile } from "@/components/app/primitives";
+import { AlertTriangle, Loader2, RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
+import { Badge, Card, CardHeader, PageHeader, StatStrip, StatTile } from "@/components/app/primitives";
 import CodeEditor from "@/components/candidate/coding/CodeEditor";
 import { Busy, CaseCard, Err, HiddenCase, Pre, ScoreBadge, Spinner } from "@/components/candidate/coding/parts";
 import { codingApi as api } from "@/api/codingApi";
 import { useRemote } from "@/hooks/useRemote";
 import {
-  QUALITY_LABEL, RATING_LABEL, difficultyLabel, formatMemory, formatMs, formatScore, formatTaken, gradingMessage, languageLabel, qualityTone, ratingTone,
+  QUALITY_LABEL,
+  RATING_LABEL,
+  difficultyLabel,
+  formatMemory,
+  formatMs,
+  formatScore,
+  formatTaken,
+  gradingMessage,
+  languageLabel,
+  qualityTone,
+  ratingTone,
 } from "@/lib/coding";
 import { formatDate } from "@/lib/candidateStats";
 import { toast } from "@/store/toastStore";
@@ -20,7 +30,7 @@ const POLL_MS = 3000;
 const List = ({ title, items, tone }) =>
   items?.length ? (
     <div>
-      <p className={`text-[12px] font-semibold uppercase tracking-wide ${tone === "good" ? "text-emerald-700" : tone === "bad" ? "text-red-700" : "text-stone-500"}`}>{title}</p>
+      <p className={`text-[12px] font-medium ${tone === "good" ? "text-emerald-700" : tone === "bad" ? "text-red-700" : "text-stone-500"}`}>{title}</p>
       <ul className="mt-1.5 list-disc space-y-1 pl-5 text-[13.5px] leading-relaxed text-stone-700">
         {items.map((item, i) => <li key={i}>{item}</li>)}
       </ul>
@@ -75,7 +85,7 @@ export default function CodingReportPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow={`${languageLabel(r.language)} · ${difficultyLabel(r.difficulty)} · Attempt ${r.number}`}
+        context={`${languageLabel(r.language)} · ${difficultyLabel(r.difficulty)} · Attempt ${r.number}`}
         title={r.title}
         subtitle={`Submitted ${formatDate(r.submitted_at)}${r.auto_submitted ? " when the time ran out" : ""}`}
         actions={<><Link to="/candidate/coding" className="btn-secondary">All challenges</Link><Link to={`/candidate/coding/${r.challenge_id}`} className="btn-primary">Try again</Link></>}
@@ -100,12 +110,12 @@ export default function CodingReportPage() {
 
       {s && (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatTile icon={Target} label="Score" value={formatScore(s.percentage)} hint={`${s.tests_passed} of ${s.tests_total} tests passed`} />
-            <StatTile icon={CheckCircle2} label="Visible tests" value={`${s.visible_passed}/${s.visible_total}`} hint={`Hidden: ${s.hidden_passed}/${s.hidden_total}`} />
-            <StatTile icon={Clock} label="Time taken" value={formatTaken(r.time_taken_seconds)} hint={`of ${r.duration_minutes} min · ${r.runs_count} run${r.runs_count === 1 ? "" : "s"}`} />
-            <StatTile icon={Cpu} label="Performance" value={perf ? RATING_LABEL[perf.rating] : "—"} hint={perf ? `Slowest ${formatMs(perf.max_time_ms)} of ${formatMs(perf.time_limit_ms)}` : undefined} />
-          </div>
+          <StatStrip>
+            <StatTile label="Score" value={formatScore(s.percentage)} hint={`${s.tests_passed} of ${s.tests_total} tests passed`} />
+            <StatTile label="Visible tests" value={`${s.visible_passed}/${s.visible_total}`} hint={`Hidden: ${s.hidden_passed}/${s.hidden_total}`} />
+            <StatTile label="Time taken" value={formatTaken(r.time_taken_seconds)} hint={`of ${r.duration_minutes} min · ${r.runs_count} run${r.runs_count === 1 ? "" : "s"}`} />
+            <StatTile label="Performance" value={perf ? RATING_LABEL[perf.rating] : "—"} hint={perf ? `Slowest ${formatMs(perf.max_time_ms)} of ${formatMs(perf.time_limit_ms)}` : undefined} />
+          </StatStrip>
 
           <Card className="space-y-3 p-6">
             <CardHeader title="How it went" />
@@ -207,7 +217,7 @@ export default function CodingReportPage() {
           <List title="Best practices" items={ai.best_practices} />
           {ai.alternative_solutions.length > 0 && (
             <div>
-              <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-500">Other ways to solve it</p>
+              <p className="text-[12px] font-medium text-stone-500">Other ways to solve it</p>
               <ul className="mt-2 space-y-3">
                 {ai.alternative_solutions.map((alt, i) => (
                   <li key={i} className="rounded-xl border border-[var(--line)] p-3">

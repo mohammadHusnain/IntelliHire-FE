@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Briefcase, GraduationCap, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Card, CardHeader } from "@/components/app/primitives";
 import AuthField from "@/components/shared/AuthField";
 import { mapFieldErrors, profileApi } from "@/api/profileApi";
@@ -10,7 +10,6 @@ const MAX_ROWS = 50;
 const EDUCATION = {
   title: "Education",
   subtitle: "Schools, degrees and certificates.",
-  icon: GraduationCap,
   noun: "education",
   api: profileApi.education,
   empty: { institution: "", degree: "", field_of_study: "", start_year: "", end_year: "", grade: "" },
@@ -29,7 +28,6 @@ const EDUCATION = {
 const EXPERIENCE = {
   title: "Experience",
   subtitle: "Roles you have held.",
-  icon: Briefcase,
   noun: "experience",
   api: profileApi.experience,
   empty: { company: "", position: "", start_date: "", end_date: "", is_current: false, description: "" },
@@ -65,7 +63,6 @@ function RowsCard({ config, rows, onRowsChange }) {
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState(null);
-  const Icon = config.icon;
   const full = rows.length >= MAX_ROWS;
 
   const open = (row) => {
@@ -127,7 +124,6 @@ function RowsCard({ config, rows, onRowsChange }) {
   return (
     <Card className="p-6">
       <CardHeader
-        icon={Icon}
         title={config.title}
         subtitle={config.subtitle}
         action={

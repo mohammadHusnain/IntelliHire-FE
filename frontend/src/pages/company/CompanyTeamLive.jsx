@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { Check, Loader2, Mail, MailPlus, Pencil, RefreshCw, Send, UserRound, UsersRound, WifiOff, X, XCircle } from "lucide-react";
-import { Badge, Card, CardHeader, EmptyState, PageHeader, StatTile } from "@/components/app/primitives";
-import { ActionDialog } from "@/components/admin/primitives";
+import { Check, Loader2, Mail, MailPlus, Pencil, RefreshCw, Send, UserRound, WifiOff, X, XCircle } from "lucide-react";
+import { ActionDialog, Badge, Card, CardHeader, EmptyState, PageHeader, StatStrip, StatTile } from "@/components/app/primitives";
 import { Avatar } from "@/components/app/HeaderMenus";
 import AuthField from "@/components/shared/AuthField";
 import Reveal from "@/components/shared/Reveal";
@@ -139,17 +138,17 @@ export default function CompanyTeamLive() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Team" title={<>Who works on <em>hiring</em></>} subtitle={`${active.length} active ${active.length === 1 ? "person" : "people"}${admin ? ` · ${pendingCount} pending ${pendingCount === 1 ? "invitation" : "invitations"}` : ""}`} />
+      <PageHeader title="Team" subtitle={`${active.length} active ${active.length === 1 ? "person" : "people"}${admin ? ` · ${pendingCount} pending ${pendingCount === 1 ? "invitation" : "invitations"}` : ""}`} />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <StatTile icon={UsersRound} label="Active members" value={active.length} />
-        <StatTile icon={UserRound} label="Deactivated" value={list.length - active.length} delay={60} />
-        {admin && <StatTile icon={MailPlus} label="Pending invitations" value={pendingCount} delay={120} />}
-      </div>
+      <StatStrip>
+        <StatTile label="Active members" value={active.length} />
+        <StatTile label="Deactivated" value={list.length - active.length} />
+        {admin && <StatTile label="Pending invitations" value={pendingCount} />}
+      </StatStrip>
 
       <Reveal>
         <Card className="p-6">
-          <CardHeader icon={UsersRound} title="Team members" subtitle="Everyone with access to this workspace" />
+          <CardHeader title="Team members" subtitle="Everyone with access to this workspace" />
           {members.status === "error" ? (
             <LoadFailed error={members.error} onRetry={members.reload} />
           ) : members.status === "loading" && !members.data ? (
@@ -224,7 +223,7 @@ export default function CompanyTeamLive() {
         <>
           <Reveal delay={60}>
             <Card className="p-6">
-              <CardHeader icon={MailPlus} title="Invite a teammate" subtitle="They get an email with a link to set a password" />
+              <CardHeader title="Invite a teammate" subtitle="They get an email with a link to set a password" />
               <form onSubmit={submitInvite} noValidate className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <AuthField label="Full name" icon={UserRound} value={form.fullName} onChange={(e) => setField("fullName", e.target.value)} error={errors.fullName} autoComplete="off" />
                 <AuthField label="Work email" icon={Mail} type="email" value={form.email} onChange={(e) => setField("email", e.target.value)} error={errors.email} autoComplete="off" />
@@ -249,7 +248,6 @@ export default function CompanyTeamLive() {
           <Reveal delay={100}>
             <Card className="p-6">
               <CardHeader
-                icon={MailPlus}
                 title="Invitations"
                 subtitle="Links that were sent, and what happened to them"
                 action={

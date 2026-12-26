@@ -88,7 +88,7 @@ export default function CompanyOnboarding({ embedded = false }) {
   if (!canEdit) {
     return (
       <div className="mx-auto max-w-[640px]">
-        <PageHeader eyebrow="Set up" title={<>Company <em>profile</em></>} subtitle="Only a company admin can set up or change the company profile." />
+        <PageHeader title="Company profile" subtitle="Only a company admin can set up or change the company profile." />
         <Card className="p-6 sm:p-8">
           <p className="text-[14.5px] text-stone-600">Ask your company admin to complete it in Settings.</p>
           <button type="button" onClick={() => navigate(ROUTES.COMPANY.DASHBOARD)} className="btn-primary mt-5">Back to the dashboard</button>
@@ -101,7 +101,7 @@ export default function CompanyOnboarding({ embedded = false }) {
     <div className="mx-auto max-w-[640px]">
       {embedded
         ? <h2 className="display mb-4 text-[24px]">Complete your <em>company profile</em></h2>
-        : <PageHeader eyebrow="Set up" title={<>Tell us about <em>your company</em></>} subtitle="Candidates see this on every role you post. You can change it later in Settings." />}
+        : <PageHeader title="Tell us about your company" subtitle="Candidates see this on every role you post. You can change it later in Settings." />}
 
       <Reveal>
         <Card className="p-6 sm:p-8">

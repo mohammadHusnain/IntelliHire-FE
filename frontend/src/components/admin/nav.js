@@ -10,8 +10,8 @@ export const ADMIN_NAV = [
     group: "Manage",
     items: [
       { to: ROUTES.ADMIN.COMPANIES, label: "Companies", icon: Building2, badge: "companies" },
-      { to: ROUTES.ADMIN.USERS, label: "Accounts", icon: Users },
-      { to: ROUTES.ADMIN.COMMUNITIES, label: "Content", icon: Globe2 },
+      { to: ROUTES.ADMIN.USERS, label: "Users", icon: Users },
+      { to: ROUTES.ADMIN.COMMUNITIES, label: "Jobs and communities", icon: Globe2 },
       { to: ROUTES.ADMIN.MODERATION, label: "Moderation", icon: Flag },
     ],
   },
@@ -31,8 +31,8 @@ export const ADMIN_NAV = [
 export const ADMIN_PAGE_META = [
   { match: ROUTES.ADMIN.DASHBOARD, title: "Dashboard" },
   { match: ROUTES.ADMIN.COMPANIES, title: "Companies" },
-  { match: ROUTES.ADMIN.USERS, title: "Accounts" },
-  { match: ROUTES.ADMIN.COMMUNITIES, title: "Content" },
+  { match: ROUTES.ADMIN.USERS, title: "Users" },
+  { match: ROUTES.ADMIN.COMMUNITIES, title: "Jobs and communities" },
   { match: ROUTES.ADMIN.MODERATION, title: "Moderation" },
   { match: ROUTES.ADMIN.REPORTS, title: "Reports" },
   { match: ROUTES.ADMIN.MANAGEMENT, title: "Activity log" },

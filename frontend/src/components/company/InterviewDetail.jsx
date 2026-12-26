@@ -57,7 +57,7 @@ export default function InterviewDetail({ value }) {
         <p className="rounded-lg bg-stone-50 px-3 py-2.5 text-[13px] text-stone-600">{value.report_message}</p>
       ) : null}
       <div>
-        <h4 className="text-[12px] font-semibold uppercase text-stone-400">Interview transcript</h4>
+        <h4 className="text-[12px] font-medium text-stone-500">Interview transcript</h4>
         {!value.turns?.length ? <p className="mt-2 text-[13px] text-stone-500">No answers have been recorded yet.</p> : (
           <ol className="mt-2 space-y-3">
             {value.turns.map((turn) => (

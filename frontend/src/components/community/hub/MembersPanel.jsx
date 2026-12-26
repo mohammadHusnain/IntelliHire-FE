@@ -2,8 +2,7 @@
 import { useEffect, useState } from "react";
 import { Ban, Loader2, MessageSquare, ShieldAlert, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { Drawer, SearchField } from "@/components/admin/primitives";
-import { Badge, Card, EmptyState } from "@/components/app/primitives";
+import { Badge, Card, Drawer, EmptyState, SearchField } from "@/components/app/primitives";
 import { InlineError, Loading } from "@/components/community/communityParts";
 import { communityHubApi, directMessagesApi } from "@/api/communityHubApi";
 import { ago, hubErrorText } from "@/lib/communityHub";
@@ -67,7 +66,7 @@ export function MembersPanel() {
                 <div className="min-w-0 flex-1">
                   <PersonName person={p} />
                   <p className="truncate text-[12px] text-stone-500">{p.role === "team" ? p.label : p.headline || "Member"}</p>
-                  {p.joinedAt && <p className="text-[11px] text-stone-400">Joined {ago(p.joinedAt)}</p>}
+                  {p.joinedAt && <p className="text-[12px] text-stone-400">Joined {ago(p.joinedAt)}</p>}
                 </div>
                 <button type="button" onClick={() => openProfile(p.id)} className="btn-secondary !h-8 !px-3 text-[12px]" aria-label={`View ${p.fullName}`}>View</button>
               </Card>
@@ -200,7 +199,7 @@ export function ProfileDrawer({ userId, onClose }) {
               ) : (
                 <button type="button" onClick={() => setDialog("restrict")} className="btn-secondary !h-9 text-[13px]"><ShieldAlert size={14} /> Restrict this member</button>
               )}
-              <p className="mt-2 text-[11.5px] text-stone-400">A restricted member can read but not post, comment, react or chat.</p>
+              <p className="mt-2 text-[12px] text-stone-400">A restricted member can read but not post, comment, react or chat.</p>
             </div>
           )}
         </div>

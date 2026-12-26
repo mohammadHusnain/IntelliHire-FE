@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { AlertTriangle, ArrowLeft, Check, ChevronLeft, ChevronRight, CircleHelp, FileSearch, Loader2, Play, RefreshCw, SlidersHorizontal, Sparkles, Users } from "lucide-react";
-import { ActionDialog, Drawer } from "@/components/admin/primitives";
+import { AlertTriangle, ArrowLeft, Check, FileSearch, Loader2, Play, RefreshCw, Sparkles } from "lucide-react";
 import { Avatar } from "@/components/app/HeaderMenus";
-import { Badge, Card, CardHeader, EmptyState, PageHeader, ProgressBar, Segmented, StatTile, Toggle } from "@/components/app/primitives";
+import { ActionDialog, Badge, Card, CardHeader, Drawer, EmptyState, PageHeader, Pager, ProgressBar, Segmented, StatStrip, StatTile, Toggle } from "@/components/app/primitives";
 import CompanyBlocked from "@/components/company/CompanyBlocked";
 import {
   AiExplanation,
@@ -227,8 +226,7 @@ function LiveWorkspace({ jobId }) {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Hiring · CV screening"
-        title={<>CV <em>analysis</em></>}
+        title="CV analysis"
         subtitle={`${job.data.title} · Review ranked applications and the evidence behind each match.`}
         actions={
           <>
@@ -241,7 +239,7 @@ function LiveWorkspace({ jobId }) {
       {runner && (
         <Card className="p-5">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <CardHeader icon={Sparkles} title="Begin CV screening" subtitle={runMode(mode).description} />
+            <CardHeader title="Begin CV screening" subtitle={runMode(mode).description} />
             <div className="flex flex-wrap items-center gap-2">
               <Segmented ariaLabel="What to screen" value={mode} onChange={setMode} options={RUN_MODES.map((m) => ({ value: m.value, label: m.label }))} />
               <button type="button" onClick={() => setConfirmRun(mode)} disabled={runBusy || working} className="btn-primary disabled:opacity-50">
@@ -269,19 +267,19 @@ function LiveWorkspace({ jobId }) {
       )}
 
       <section aria-label="Screening progress" className="space-y-4">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatTile icon={Users} label="Applications" value={progressData?.total_applications ?? "—"} />
-          <StatTile icon={Check} label="Analysed" value={progressData?.completed ?? "—"} hint={progressData ? `${notAnalysed} never analysed` : undefined} />
-          <StatTile icon={Loader2} label="In queue" value={progressData ? progressData.queued + progressData.processing : "—"} hint={working ? "Processing is active" : "No active run"} />
-          <StatTile icon={AlertTriangle} label="Needs attention" value={progressData ? progressData.failed + progressData.manual_review : "—"} hint={progressData ? `${progressData.failed} failed · ${progressData.manual_review} manual review` : undefined} />
-        </div>
+        <StatStrip>
+          <StatTile label="Applications" value={progressData?.total_applications ?? "—"} />
+          <StatTile label="Analysed" value={progressData?.completed ?? "—"} hint={progressData ? `${notAnalysed} never analysed` : undefined} />
+          <StatTile label="In queue" value={progressData ? progressData.queued + progressData.processing : "—"} hint={working ? "Processing is active" : "No active run"} />
+          <StatTile label="Needs attention" value={progressData ? progressData.failed + progressData.manual_review : "—"} hint={progressData ? `${progressData.failed} failed · ${progressData.manual_review} manual review` : undefined} />
+        </StatStrip>
         <Card className="p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
             <span className="font-semibold text-ink">Screening progress</span>
             <span className="tabular-nums text-stone-500">{progressData ? `${progressData.percent_done}%` : "Loading"}</span>
           </div>
           <ProgressBar value={progressData?.percent_done ?? 0} className="mt-3" />
-          <p className="mt-2 text-[11.5px] text-stone-500">Of the CVs this role has started analysing. {notAnalysed > 0 && `${notAnalysed} ${notAnalysed === 1 ? "CV has" : "CVs have"} never been analysed.`}</p>
+          <p className="mt-2 text-[12px] text-stone-500">Of the CVs this role has started analysing. {notAnalysed > 0 && `${notAnalysed} ${notAnalysed === 1 ? "CV has" : "CVs have"} never been analysed.`}</p>
           {progressData?.paused > 0 && <p className="mt-2 text-[12.5px] text-stone-500">{progressData.paused} queued analysis item(s) are waiting for the company or the daily limit.</p>}
           {progress.status === "error" && <InlineError message={progress.error.message} onRetry={progress.reload} />}
         </Card>
@@ -289,7 +287,7 @@ function LiveWorkspace({ jobId }) {
 
       <section aria-label="Shortlist settings" className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)]">
         <Card className="p-5">
-          <CardHeader icon={SlidersHorizontal} title="Shortlist threshold" subtitle="Preview the effect before moving any applications." />
+          <CardHeader title="Shortlist threshold" subtitle="Preview the effect before moving any applications." />
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
             <label className="w-full max-w-[190px] text-[12.5px] font-semibold text-stone-600">
               Minimum CV match
@@ -325,7 +323,7 @@ function LiveWorkspace({ jobId }) {
       <section aria-label="Ranked applications" className="space-y-4">
         <Card className="p-5">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <CardHeader icon={FileSearch} title="CV match ranking" subtitle="Highest match first. Applications without a score remain visible at the end." />
+            <CardHeader title="CV match ranking" subtitle="Highest match first. Applications without a score remain visible at the end." />
             <div className="flex flex-wrap gap-2">
               <label className="sr-only" htmlFor="rank-status">Application stage</label>
               <select id="rank-status" aria-label="Application stage" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} className="h-10 rounded-xl border border-[var(--line)] bg-white px-3 text-[12.5px] text-stone-600">
@@ -349,7 +347,7 @@ function LiveWorkspace({ jobId }) {
           <Card className="overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[880px] text-left text-[13px]">
-                <thead className="border-b border-[var(--line)] bg-stone-50/70 text-[11px] font-semibold uppercase text-stone-500">
+                <thead className="border-b border-[var(--line)] bg-stone-50/70 text-[12px] font-medium text-stone-500">
                   <tr><th className="px-4 py-3">Rank</th><th className="px-4 py-3">Candidate</th><th className="px-4 py-3 text-center">Match</th><th className="px-4 py-3">Screening</th><th className="px-4 py-3">Application</th><th className="px-4 py-3">Applied</th><th className="px-4 py-3"></th></tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--line)]">
@@ -365,14 +363,7 @@ function LiveWorkspace({ jobId }) {
                 </tbody>
               </table>
             </div>
-            <div className="flex items-center justify-between gap-3 border-t border-[var(--line)] px-4 py-3 text-[12.5px] text-stone-500">
-              <span>{ranking.data.count} application{ranking.data.count === 1 ? "" : "s"}</span>
-              <div className="flex items-center gap-3">
-                <button type="button" aria-label="Previous page" onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={page <= 1 || ranking.status === "loading"} className="icon-btn flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line)] disabled:opacity-40"><ChevronLeft size={16} /></button>
-                <span>Page {page}</span>
-                <button type="button" aria-label="Next page" onClick={() => setPage((value) => value + 1)} disabled={!ranking.data.hasNext || ranking.status === "loading"} className="icon-btn flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line)] disabled:opacity-40"><ChevronRight size={16} /></button>
-              </div>
-            </div>
+            <Pager page={page} onPage={setPage} hasNext={!!ranking.data.hasNext} total={`${ranking.data.count} ${ranking.data.count === 1 ? "application" : "applications"}`} busy={ranking.status === "loading"} className="border-t border-[var(--line)] px-4 py-3" />
           </Card>
         ) : null}
       </section>
@@ -449,7 +440,7 @@ function ScreeningSettings({ jobId, config, manager, loading, loadError, onReloa
 
   return (
     <Card className="p-5">
-      <CardHeader icon={CircleHelp} title="How this role is screened" subtitle={manager ? "Changes take effect on the next analysis." : "Current server settings for this role."} />
+      <CardHeader title="How this role is screened" subtitle={manager ? "Changes take effect on the next analysis." : "Current server settings for this role."} />
       {loading ? <p className="mt-5 text-[13px] text-stone-500">Loading screening settings…</p> : loadError ? <InlineError message={loadError.message} onRetry={onReload} /> : config ? (
         <>
           <div className="mt-4 divide-y divide-[var(--line)] text-[13px]">
@@ -493,7 +484,7 @@ function ScreeningSettings({ jobId, config, manager, loading, loadError, onReloa
                 <label key={field.key} className="flex items-center justify-between gap-3 text-[12.5px]">
                   <span className="min-w-0">
                     <span className="font-medium text-stone-700">{field.label}</span>
-                    <span className="block text-[11.5px] text-stone-400">{field.hint}</span>
+                    <span className="block text-[12px] text-stone-400">{field.hint}</span>
                   </span>
                   {manager ? (
                     <span className="relative shrink-0">
@@ -515,7 +506,7 @@ function ScreeningSettings({ jobId, config, manager, loading, loadError, onReloa
             <label className="mt-4 flex items-center justify-between gap-3 border-t border-[var(--line)] pt-3 text-[12.5px]">
               <span className="min-w-0">
                 <span className="font-medium text-stone-700">AI review share of the final score</span>
-                <span className="block text-[11.5px] text-stone-400">The final CV score blends the rule-based score above with an AI review of the whole CV against the whole job. 0 turns the AI review off.</span>
+                <span className="block text-[12px] text-stone-400">The final CV score blends the rule-based score above with an AI review of the whole CV against the whole job. 0 turns the AI review off.</span>
               </span>
               {manager ? (
                 <span className="relative shrink-0">
@@ -540,7 +531,7 @@ function ScreeningSettings({ jobId, config, manager, loading, loadError, onReloa
               </div>
             )}
             {localError && <p role="alert" className="mt-2 text-[12px] text-amber-800">{localError}</p>}
-            {manager && changed && !localError && <p className="mt-2 text-[11.5px] text-stone-500">Saving re-scores every analysed CV of this role in the background.</p>}
+            {manager && changed && !localError && <p className="mt-2 text-[12px] text-stone-500">Saving re-scores every analysed CV of this role in the background.</p>}
           </div>
 
           {error && <p role="alert" className="mt-3 text-[12.5px] text-red-700">{error}</p>}
@@ -561,7 +552,7 @@ function SettingRow({ label, hint, control }) {
     <div className="flex items-start justify-between gap-3 py-3">
       <span className="min-w-0">
         <span className="font-medium text-stone-700">{label}</span>
-        <span className="mt-0.5 block text-[11.5px] leading-relaxed text-stone-400">{hint}</span>
+        <span className="mt-0.5 block text-[12px] leading-relaxed text-stone-400">{hint}</span>
       </span>
       <span className="shrink-0 pt-0.5">{control}</span>
     </div>
@@ -573,23 +564,23 @@ function RankingRow({ row, onOpen, onRetry, retrying }) {
     <tr className="transition-colors hover:bg-stone-50">
       <td className="px-4 py-3.5 font-semibold tabular-nums text-stone-500">{row.rank}</td>
       <td className="px-4 py-3.5">
-        <div className="flex min-w-0 items-center gap-3"><Avatar name={row.full_name} size={34} /><div className="min-w-0"><p className="truncate font-semibold text-ink">{row.full_name}</p><p className="truncate text-[11.5px] text-stone-500">{row.reference} · {row.email}</p></div></div>
+        <div className="flex min-w-0 items-center gap-3"><Avatar name={row.full_name} size={34} /><div className="min-w-0"><p className="truncate font-semibold text-ink">{row.full_name}</p><p className="truncate text-[12px] text-stone-500">{row.reference} · {row.email}</p></div></div>
       </td>
       <td className="px-4 py-3.5 text-center">{row.score == null ? <span className="text-stone-400">—</span> : <Badge tone={scoreTone(row.score)}>{scoreText(row.score)} / 100</Badge>}</td>
       <td className="px-4 py-3.5">
         {row.cv_label ? <Badge tone={cvLabelTone(row.cv_label)}>{cvLabel(row.cv_label)}</Badge> : <AnalysisStateBadge status={row.analysis_status} />}
-        {row.stale && <span className="ml-1.5 text-[11px] text-amber-700">Out of date</span>}
+        {row.stale && <span className="ml-1.5 text-[12px] text-amber-700">Out of date</span>}
       </td>
       <td className="px-4 py-3.5"><Badge tone={statusTone(row.status)}>{statusLabel(row.status)}</Badge></td>
       <td className="px-4 py-3.5 whitespace-nowrap text-stone-600">{row.submitted_at ? formatDate(row.submitted_at) : "—"}</td>
       <td className="px-4 py-3.5">
         <div className="flex items-center justify-end gap-2">
           {onRetry && (
-            <button type="button" onClick={(event) => { event.stopPropagation(); onRetry(); }} disabled={retrying} aria-label={`Analyse ${row.full_name}'s CV again`} className="btn-secondary !h-8 !px-2.5 text-[11.5px] disabled:opacity-50">
+            <button type="button" onClick={(event) => { event.stopPropagation(); onRetry(); }} disabled={retrying} aria-label={`Analyse ${row.full_name}'s CV again`} className="btn-secondary !h-8 !px-2.5 text-[12px] disabled:opacity-50">
               {retrying ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} Retry
             </button>
           )}
-          <button type="button" onClick={(event) => { event.stopPropagation(); onOpen(); }} className="btn-secondary !h-8 !px-2.5 text-[11.5px]">Details</button>
+          <button type="button" onClick={(event) => { event.stopPropagation(); onOpen(); }} className="btn-secondary !h-8 !px-2.5 text-[12px]">Details</button>
         </div>
       </td>
     </tr>
@@ -631,7 +622,7 @@ function AnalysisDrawer({ row, onClose, onRetry, retrying }) {
           )}
           <ReviewFlags flags={body.flags} />
           <ParsedCv parsed={body.parsed} />
-          {body.notice && <p className="border-t border-[var(--line)] pt-4 text-[11.5px] leading-relaxed text-stone-500">{body.notice}</p>}
+          {body.notice && <p className="border-t border-[var(--line)] pt-4 text-[12px] leading-relaxed text-stone-500">{body.notice}</p>}
         </div>
       )}
     </Drawer>
@@ -678,17 +669,17 @@ function DemoWorkspace({ jobId }) {
   const complete = record.applicants.filter((item) => item.jobId === jobId).length;
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Hiring · CV screening · Demo" title={<>CV <em>analysis</em></>} subtitle={`${job.title} · Ranked sample applicants and threshold preview.`} actions={<Link to={`/company/jobs/${jobId}/candidates`} className="btn-secondary"><ArrowLeft size={16} /> Applicants</Link>} />
+      <PageHeader title="CV analysis" subtitle={`${job.title} · Ranked sample applicants and threshold preview.`} actions={<Link to={`/company/jobs/${jobId}/candidates`} className="btn-secondary"><ArrowLeft size={16} /> Applicants</Link>} />
       <section className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-[13px] text-amber-900"><Sparkles size={17} className="mt-0.5 shrink-0" /><p>Demo scores are seeded sample data. CV extraction, AI explanations, and re-analysis are not simulated.</p></section>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Users} label="Applications" value={complete} />
-        <StatTile icon={Check} label="Analysed" value={complete} hint="Sample data" />
-        <StatTile icon={Loader2} label="In queue" value={0} />
-        <StatTile icon={AlertTriangle} label="Needs attention" value={0} />
-      </div>
+      <StatStrip>
+        <StatTile label="Applications" value={complete} />
+        <StatTile label="Analysed" value={complete} hint="Sample data" />
+        <StatTile label="In queue" value={0} />
+        <StatTile label="Needs attention" value={0} />
+      </StatStrip>
       <Card className="p-5"><div className="flex justify-between text-[13px]"><span className="font-semibold">Screening progress</span><span>{complete ? "100%" : "0%"}</span></div><ProgressBar value={complete ? 100 : 0} className="mt-3" /></Card>
       <Card className="p-5">
-        <CardHeader icon={SlidersHorizontal} title="Shortlist threshold" subtitle="Preview before moving demo applicants." />
+        <CardHeader title="Shortlist threshold" subtitle="Preview before moving demo applicants." />
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <label className="text-[12.5px] font-semibold text-stone-600">Minimum CV match<input aria-label="Shortlist threshold" type="number" min="0" max="100" value={threshold} onChange={(event) => { setThreshold(event.target.value); setPreview(null); setThresholdError(""); }} className="field mt-1.5 !h-11 w-32" /></label>
           <button type="button" onClick={() => { if (!validThreshold(threshold)) return setThresholdError("Enter a whole-number threshold from 0 to 100."); setThresholdError(""); setPreview({ count: eligible.length, scored: allRows.length }); }} className="btn-primary">Preview</button>
@@ -696,9 +687,9 @@ function DemoWorkspace({ jobId }) {
         {thresholdError && <p role="alert" className="mt-3 text-[12.5px] text-red-700">{thresholdError}</p>}
         {preview && <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3"><p role="status" className="flex-1 text-[13px] text-emerald-900">{preview.count} of {preview.scored} candidates would be shortlisted. No changes have been made.</p><button type="button" disabled={!preview.count} onClick={() => setConfirmApply(true)} className="btn-primary disabled:opacity-50">Shortlist {preview.count}</button></div>}
       </Card>
-      <Card className="p-5"><div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><CardHeader icon={FileSearch} title="CV match ranking" subtitle="Sample records sorted by seeded match score." /><select aria-label="Application stage" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} className="h-10 rounded-xl border border-[var(--line)] bg-white px-3 text-[12.5px] text-stone-600">{FILTER_STATUSES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
-        {pageRows.length === 0 ? <EmptyState icon={FileSearch} title="No applications match these filters" /> : <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[700px] text-left text-[13px]"><thead className="border-b border-[var(--line)] bg-stone-50 text-[11px] uppercase text-stone-500"><tr><th className="p-3">Rank</th><th className="p-3">Candidate</th><th className="p-3">Match</th><th className="p-3">Screening</th><th className="p-3">Stage</th><th className="p-3">Applied</th><th className="p-3"></th></tr></thead><tbody className="divide-y divide-[var(--line)]">{pageRows.map((row, index) => <RankingRow key={row.id} row={{ ...row, rank: (page - 1) * 20 + index + 1 }} onOpen={() => setSelected(row)} onRetry={null} retrying={false} />)}</tbody></table></div>}
-        <div className="mt-4 flex items-center justify-between text-[12.5px] text-stone-500"><span>{total} applications</span><div className="flex items-center gap-3"><button type="button" aria-label="Previous page" onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={page <= 1} className="icon-btn flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line)] disabled:opacity-40"><ChevronLeft size={16} /></button><span>Page {page}</span><button type="button" aria-label="Next page" onClick={() => setPage((value) => value + 1)} disabled={page * 20 >= total} className="icon-btn flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line)] disabled:opacity-40"><ChevronRight size={16} /></button></div></div>
+      <Card className="p-5"><div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><CardHeader title="CV match ranking" subtitle="Sample records sorted by seeded match score." /><select aria-label="Application stage" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} className="h-10 rounded-xl border border-[var(--line)] bg-white px-3 text-[12.5px] text-stone-600">{FILTER_STATUSES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
+        {pageRows.length === 0 ? <EmptyState icon={FileSearch} title="No applications match these filters" /> : <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[700px] text-left text-[13px]"><thead className="border-b border-[var(--line)] bg-stone-50 text-[12px] text-stone-500"><tr><th className="p-3">Rank</th><th className="p-3">Candidate</th><th className="p-3">Match</th><th className="p-3">Screening</th><th className="p-3">Stage</th><th className="p-3">Applied</th><th className="p-3"></th></tr></thead><tbody className="divide-y divide-[var(--line)]">{pageRows.map((row, index) => <RankingRow key={row.id} row={{ ...row, rank: (page - 1) * 20 + index + 1 }} onOpen={() => setSelected(row)} onRetry={null} retrying={false} />)}</tbody></table></div>}
+        <Pager page={page} onPage={setPage} hasNext={page * 20 < total} total={`${total} applications`} className="mt-4" />
       </Card>
       {selected && <DemoDetailDrawer applicant={selected.demo} onClose={() => setSelected(null)} />}
       {confirmApply && <ActionDialog title="Apply demo threshold?" message={`This will move ${eligible.length} sample application${eligible.length === 1 ? "" : "s"} at or above ${threshold}% to Shortlisted.`} confirmLabel={`Shortlist ${eligible.length}`} onConfirm={apply} onClose={() => setConfirmApply(false)} />}
@@ -710,12 +701,12 @@ function DemoDetailDrawer({ applicant, onClose }) {
   return (
     <Drawer title={applicant.name} subtitle="Seeded demo CV match details" onClose={onClose} accent={<span className="mt-1 flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand"><FileSearch size={17} /></span>}>
       <div className="space-y-5">
-        <section className="rounded-xl bg-stone-50 p-4"><p className="text-[11px] font-semibold uppercase text-stone-400">CV match</p><p className="mt-1 text-[28px] font-semibold">{applicant.cvScore}%</p></section>
+        <section className="rounded-xl bg-stone-50 p-4"><p className="text-[12px] font-medium text-stone-500">CV match</p><p className="mt-1 text-[28px] font-semibold">{applicant.cvScore}%</p></section>
         <SkillChips title="Matched skills" values={applicant.matchedSkills} tone="success" />
         <SkillChips title="Skills to review" values={applicant.unmatchedSkills} tone="warning" />
         <ParsedEntries title="Education" values={applicant.education} render={(item) => [item.degree, item.institution, item.year].filter(Boolean).join(" · ")} />
         <ParsedEntries title="Experience" values={applicant.work} render={(item) => [item.role, item.company, item.duration].filter(Boolean).join(" · ")} />
-        <p className="border-t border-[var(--line)] pt-4 text-[11.5px] text-stone-500">This is sample profile data; no analysis request was sent.</p>
+        <p className="border-t border-[var(--line)] pt-4 text-[12px] text-stone-500">This is sample profile data; no analysis request was sent.</p>
       </div>
     </Drawer>
   );

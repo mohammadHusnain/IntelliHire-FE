@@ -2,8 +2,8 @@
 // over time. Nothing is computed here: the scores, the trend and each skill's change come from the server.
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Award, ClipboardCheck, Plus, Target, Trash2, TrendingUp } from "lucide-react";
-import { Badge, Card, CardHeader, EmptyState, PageHeader, StatTile, TrendChart } from "@/components/app/primitives";
+import { ClipboardCheck, Plus, Trash2 } from "lucide-react";
+import { Badge, Card, CardHeader, EmptyState, PageHeader, StatStrip, StatTile, TrendChart } from "@/components/app/primitives";
 import ConfirmDialog from "@/components/shared/ConfirmDialog";
 import { Busy, Err, ScoreBadge, SkillBar, StatusBadge } from "@/components/candidate/assessments/parts";
 import { assessmentsApi as api } from "@/api/assessmentsApi";
@@ -53,18 +53,17 @@ export default function AssessmentsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Practice"
-        title={<>Skill <em>assessments</em></>}
+        title="Assessments"
         subtitle="Build a multiple-choice test for any role and technology, sit it against the clock and see exactly where to improve."
         actions={<Link to="/candidate/assessments/new" className="btn-primary"><Plus size={15} /> New assessment</Link>}
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={ClipboardCheck} label="Tests taken" value={p?.attempts ?? "—"} />
-        <StatTile icon={Target} label="Best score" value={p?.best_score != null ? formatScore(p.best_score) : "—"} />
-        <StatTile icon={Award} label="Average" value={p?.average_score != null ? formatScore(p.average_score) : "—"} />
-        <StatTile icon={TrendingUp} label="Trend" value={p?.trend ? TREND_TEXT[p.trend] : "—"} hint={p?.trend ? undefined : "Needs 4 finished tests"} />
-      </div>
+      <StatStrip>
+        <StatTile label="Tests taken" value={p?.attempts ?? "—"} />
+        <StatTile label="Best score" value={p?.best_score != null ? formatScore(p.best_score) : "—"} />
+        <StatTile label="Average" value={p?.average_score != null ? formatScore(p.average_score) : "—"} />
+        <StatTile label="Trend" value={p?.trend ? TREND_TEXT[p.trend] : "—"} hint={p?.trend ? undefined : "Needs 4 finished tests"} />
+      </StatStrip>
 
       {points.length > 1 && (
         <Card className="p-5">
@@ -109,7 +108,7 @@ export default function AssessmentsPage() {
                 <p className="mt-0.5 truncate text-[12px] text-stone-500">
                   {row.job_role} · {row.skills.slice(0, 4).join(", ")}{row.skills.length > 4 ? ` +${row.skills.length - 4}` : ""}
                 </p>
-                <p className="mt-0.5 text-[11.5px] text-stone-400">
+                <p className="mt-0.5 text-[12px] text-stone-400">
                   {formatDate(row.created_at)} · {difficultyLabel(row.difficulty)} · {row.question_count} questions · {row.duration_minutes} min
                   {row.attempts_count > 0 ? ` · ${row.attempts_count} attempt${row.attempts_count === 1 ? "" : "s"}` : ""}
                 </p>

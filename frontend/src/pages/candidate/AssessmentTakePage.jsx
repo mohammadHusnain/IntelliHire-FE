@@ -204,8 +204,8 @@ export default function AssessmentTakePage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg,#faf9f7)]">
-      <header className="sticky top-0 z-20 border-b border-[var(--line)] bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
+      <header className="sticky top-0 z-20 border-b border-[var(--line)] bg-white/95">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-[14px] font-semibold text-ink">{attempt.title}</p>
             <p className="text-[12px] text-stone-500" aria-live="polite">
@@ -215,7 +215,8 @@ export default function AssessmentTakePage() {
           <span className="flex items-center gap-1.5 text-[12px] text-stone-500" aria-live="polite">
             {saveState === "error" ? <><CloudOff size={14} className="text-red-600" /> Not saved, retrying</> : saveState === "saving" ? <><Loader2 size={14} className="animate-spin" /> Saving</> : <><Check size={14} className="text-emerald-600" /> Saved</>}
           </span>
-          <span role="timer" aria-label="Time left" className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[15px] font-semibold tabular-nums ${low ? "bg-red-50 text-red-700" : "bg-stone-100 text-ink"}`}>
+          <span aria-hidden="true" className="basis-full sm:hidden" />
+          <span role="timer" aria-label="Time left" className={`mr-auto flex items-center gap-1.5 sm:mr-0 rounded-full px-3.5 py-1.5 text-[15px] font-semibold tabular-nums ${low ? "bg-red-50 text-red-700" : "bg-stone-100 text-ink"}`}>
             <Timer size={15} /> {formatClock(left)}
           </span>
           <button type="button" onClick={() => setConfirm(true)} disabled={submitting} className="btn-primary !h-10">
@@ -229,7 +230,7 @@ export default function AssessmentTakePage() {
 
       <main className="mx-auto grid w-full max-w-6xl flex-1 gap-6 px-4 py-6 lg:grid-cols-[1fr_260px]">
         <section aria-labelledby="question-text" className="rounded-[20px] border border-[var(--line)] bg-white p-6 shadow-sm sm:p-8">
-          <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">{question.topic}</p>
+          <p className="text-[12px] font-medium text-stone-500">{question.topic}</p>
           <h1 id="question-text" className="mt-2 whitespace-pre-line text-[19px] font-semibold leading-snug text-ink">{question.text}</h1>
           <div role="radiogroup" aria-labelledby="question-text" className="mt-6 space-y-3">
             {question.options.map((option, index) => {
@@ -266,7 +267,7 @@ export default function AssessmentTakePage() {
               );
             })}
           </div>
-          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] text-stone-500">
+          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-stone-500">
             <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-emerald-200" /> Answered</span>
             <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm border border-stone-300" /> Not answered</span>
           </div>

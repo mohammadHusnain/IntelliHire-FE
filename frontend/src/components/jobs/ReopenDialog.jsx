@@ -29,7 +29,7 @@ export default function ReopenDialog({ title, busy, error, onConfirm, onClose })
   const message = local || error;
   return createPortal(
     <div className="fixed inset-0 z-[150] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={`Reopen ${title}`}>
-      <button type="button" aria-label="Close" onClick={() => !busy && onClose()} className="animate-backdrop-in absolute inset-0 bg-ink/40 backdrop-blur-sm" />
+      <button type="button" aria-label="Close" onClick={() => !busy && onClose()} className="animate-backdrop-in absolute inset-0 bg-ink/40" />
       <form onSubmit={submit} noValidate className="animate-modal-in relative w-full max-w-[460px] rounded-3xl bg-white p-6 shadow-[0_40px_80px_-30px_rgba(13,13,13,0.5)] sm:p-7">
         <h2 className="display text-[24px]">Reopen {title}?</h2>
         <p className="mt-2 text-[14px] leading-relaxed text-stone-500">It keeps the same application link and accepts applications again until the new deadline (between 1 hour and about 6 months from now).</p>

@@ -1,10 +1,9 @@
 // Platform reports (Module 13 §13.2): the analytics (interview outcomes, KPI averages, practice demand, growth)
 // and the AI usage report (calls, failures, tokens and average latency per feature per day, from the request log).
 import { useState } from "react";
-import { Tabs } from "@/components/admin/primitives";
 import AnalyticsPanel from "@/components/admin/AnalyticsPanel";
-import { BarChart3, RefreshCw, TrendingUp } from "lucide-react";
-import { Card, CardHeader, EmptyState, PageHeader, StatTile } from "@/components/app/primitives";
+import { BarChart3, RefreshCw } from "lucide-react";
+import { Card, CardHeader, EmptyState, PageHeader, StatStrip, StatTile, Tabs } from "@/components/app/primitives";
 import { ErrorPanel, InlineError, Loading } from "@/components/admin/platformParts";
 import { platformAdminApi } from "@/api/platformAdminApi";
 import { useRemote } from "@/hooks/useRemote";
@@ -17,7 +16,7 @@ export default function AdminReportsLive() {
   const [tab, setTab] = useState("analytics");
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Platform" title={<>Platform <em>reports</em></>} subtitle="How the platform is used, and what the AI models were asked to do." />
+      <PageHeader title="Reports" subtitle="How the platform is used, and what the AI models were asked to do." />
       <Tabs value={tab} onChange={setTab} options={[{ value: "analytics", label: "Analytics" }, { value: "ai", label: "AI usage" }]} />
       {tab === "analytics" ? <AnalyticsPanel /> : <AIUsage />}
     </div>
@@ -64,12 +63,12 @@ function AIUsage() {
       </div>
       {from > to && <p role="alert" className="text-[12.5px] text-amber-700">The start date is after the end date, so nothing can match.</p>}
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={BarChart3} label="Calls" value={totals.calls} />
-        <StatTile icon={TrendingUp} label="Failures" value={totals.failures} hint={totals.calls ? `${Math.round((totals.failures / totals.calls) * 100)}% of calls` : undefined} delay={60} />
-        <StatTile icon={BarChart3} label="Tokens" value={totals.tokens} delay={120} />
-        <StatTile icon={TrendingUp} label="Average latency" value={averageLatency} suffix=" ms" delay={180} />
-      </div>
+      <StatStrip>
+        <StatTile label="Calls" value={totals.calls} />
+        <StatTile label="Failures" value={totals.failures} hint={totals.calls ? `${Math.round((totals.failures / totals.calls) * 100)}% of calls` : undefined} />
+        <StatTile label="Tokens" value={totals.tokens} />
+        <StatTile label="Average latency" value={averageLatency} suffix=" ms" />
+      </StatStrip>
 
       {report.status === "loading" && !report.data ? (
         <Loading label="Loading the AI usage report" />
@@ -78,11 +77,11 @@ function AIUsage() {
       ) : (
         <Card className="overflow-hidden">
           <div className="p-5 pb-0">
-            <CardHeader icon={BarChart3} title="Per feature, per day" subtitle="Straight from the request log." />
+            <CardHeader title="Per feature, per day" subtitle="Straight from the request log." />
           </div>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[700px] text-left text-[13px]">
-              <thead className="border-y border-[var(--line)] bg-stone-50/70 text-[11px] font-semibold uppercase text-stone-500">
+              <thead className="border-y border-[var(--line)] bg-stone-50/70 text-[12px] font-medium text-stone-500">
                 <tr>
                   <th className="px-4 py-3">Day</th><th className="px-4 py-3">Feature</th>
                   <th className="px-4 py-3 text-right">Calls</th><th className="px-4 py-3 text-right">Failures</th>

@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { Building2, Download, Globe2, ScrollText, SearchX, Settings, UserRound } from "lucide-react";
-import { Badge, Card, EmptyState, PageHeader, StatTile } from "@/components/app/primitives";
-import { DataTable, Drawer, Field, SearchField, SelectField } from "@/components/admin/primitives";
+import { Badge, Card, DataTable, Drawer, EmptyState, Field, PageHeader, SearchField, Select, StatStrip, StatTile } from "@/components/app/primitives";
 import Reveal from "@/components/shared/Reveal";
 import { AUDIT_ACTIONS, useAuditStore } from "@/store/auditStore";
 import { formatDate, relativeTime } from "@/lib/candidateStats";
@@ -111,8 +110,7 @@ export default function AdminManagement() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Audit log"
-        title={<>Every <em>admin action</em></>}
+        title="Activity log"
         subtitle="Approvals, suspensions, deletions and settings changes, with the reason given at the time."
         actions={
           <button type="button" onClick={exportCsv} disabled={!rows.length} className="btn-secondary disabled:opacity-50">
@@ -121,19 +119,19 @@ export default function AdminManagement() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={ScrollText} label="Entries" value={counts.total} hint="recorded" />
-        <StatTile icon={Settings} label="This week" value={counts.week} delay={60} />
-        <StatTile icon={Building2} label="Approvals" value={counts.approvals} delay={120} />
-        <StatTile icon={UserRound} label="Restrictions" value={counts.removals} delay={180} />
-      </div>
+      <StatStrip>
+        <StatTile label="Entries" value={counts.total} hint="recorded" />
+        <StatTile label="This week" value={counts.week} />
+        <StatTile label="Approvals" value={counts.approvals} />
+        <StatTile label="Restrictions" value={counts.removals} />
+      </StatStrip>
 
       {entries.length > 0 && (
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <SearchField value={query} onChange={setQuery} placeholder="Search target, reason or detail" className="flex-1" />
-          <SelectField label="Action" value={action} onChange={setAction} options={[{ value: "all", label: "All actions" }, ...usedActions.map((a) => ({ value: a, label: AUDIT_ACTIONS[a]?.label || a }))]} />
-          <SelectField label="Target" value={target} onChange={setTarget} options={[{ value: "all", label: "All targets" }, ...usedTargets.map((t) => ({ value: t, label: t[0].toUpperCase() + t.slice(1) }))]} />
-          <SelectField label="Range" value={range} onChange={setRange} options={RANGES} />
+          <Select label="Action" value={action} onChange={setAction} options={[{ value: "all", label: "All actions" }, ...usedActions.map((a) => ({ value: a, label: AUDIT_ACTIONS[a]?.label || a }))]} />
+          <Select label="Target" value={target} onChange={setTarget} options={[{ value: "all", label: "All targets" }, ...usedTargets.map((t) => ({ value: t, label: t[0].toUpperCase() + t.slice(1) }))]} />
+          <Select label="Range" value={range} onChange={setRange} options={RANGES} />
         </div>
       )}
 

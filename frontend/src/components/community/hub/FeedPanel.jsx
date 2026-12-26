@@ -1,8 +1,7 @@
 // The feed of a community: write a post, search, filter by kind, sort, and read what everyone shares.
 import { useCallback, useEffect, useState } from "react";
 import { Newspaper } from "lucide-react";
-import { SearchField } from "@/components/admin/primitives";
-import { EmptyState } from "@/components/app/primitives";
+import { EmptyState, SearchField } from "@/components/app/primitives";
 import { InlineError, Loading } from "@/components/community/communityParts";
 import { communityHubApi } from "@/api/communityHubApi";
 import { FEED_VIEWS, SORTS, hubErrorText, upsert, withoutId } from "@/lib/communityHub";
@@ -126,7 +125,7 @@ export default function FeedPanel({ focusPostId = "" }) {
 
       {focused && (
         <div aria-label="Linked post" className="space-y-1">
-          <p className="text-[11.5px] font-semibold uppercase tracking-wide text-stone-400">Linked post</p>
+          <p className="text-[12px] font-medium text-stone-500">Linked post</p>
           <PostItem key={`focus-${focused.id}`} post={focused} onChange={change} onGone={gone} autoOpenComments />
         </div>
       )}

@@ -99,7 +99,7 @@ function CvPreview({ url, name, onClose }) {
   }, [onClose]);
   return createPortal(
     <div className="fixed inset-0 z-[150] flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-label={`Preview of ${name}`}>
-      <button type="button" aria-label="Close" onClick={onClose} className="animate-backdrop-in absolute inset-0 bg-ink/50 backdrop-blur-sm" />
+      <button type="button" aria-label="Close" onClick={onClose} className="animate-backdrop-in absolute inset-0 bg-ink/50" />
       <div className="animate-modal-in relative flex h-[min(90dvh,900px)] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
         <div className="flex items-center justify-between gap-3 border-b border-[var(--line)] px-5 py-3.5">
           <p className="flex min-w-0 items-center gap-2 text-[14px] font-semibold text-ink">
@@ -331,7 +331,7 @@ export default function CandidateProfile() {
             <div aria-hidden className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/15 blur-2xl" />
           </div>
           <div className="relative flex flex-col gap-5 px-5 pb-6 sm:flex-row sm:items-end sm:px-8">
-            <div className="relative -mt-14 shrink-0 sm:-mt-16">
+            <div className="relative -mt-14 shrink-0 self-start sm:-mt-16 sm:self-auto">
               <div className="rounded-full bg-white p-1.5 shadow-[0_12px_30px_-12px_rgba(13,13,13,0.35)]">
                 <Avatar name={profile.fullName} photo={profile.photo} size={104} />
               </div>
@@ -360,7 +360,7 @@ export default function CandidateProfile() {
               </div>
             </div>
             <div className="flex items-center gap-3 rounded-2xl border border-[var(--line)] bg-stone-50/70 p-3 pr-5">
-              <ScoreRing score={completion.percent} size={56} stroke={6} label="" color="#F04E23" />
+              <ScoreRing score={completion.percent} size={56} stroke={6} label="" color="#FF5A1F" />
               <div>
                 <p className="text-[14px] font-semibold text-ink">{completion.percent}% complete</p>
                 <p className="text-[12.5px] text-stone-500">{completion.items.filter((i) => i.done).length} of {completion.items.length} steps</p>
@@ -374,7 +374,7 @@ export default function CandidateProfile() {
         <div className="min-w-0 space-y-6">
           <Reveal>
             <Card id="section-basics" className="scroll-mt-24 p-6">
-              <CardHeader icon={UserRound} title="Basics" subtitle="How you appear to recruiters and communities." />
+              <CardHeader title="Basics" subtitle="How you appear to recruiters and communities." />
               <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <AuthField label="Full name" icon={UserRound} value={draft.fullName} onChange={(e) => set("fullName", e.target.value)} error={errors.fullName} autoComplete="name" />
                 <AuthField label="Email" icon={Mail} value={profile.email} readOnly hint="Used to sign in. Contact support to change it." trailing={<Lock size={13} className="text-stone-400" />} className="[&_input]:bg-stone-50 [&_input]:text-stone-500" />
@@ -399,7 +399,6 @@ export default function CandidateProfile() {
           <Reveal>
             <Card id="section-about" className="scroll-mt-24 p-6">
               <CardHeader
-                icon={Sparkles}
                 title="About"
                 subtitle="A few lines on your experience and what you're looking for."
                 action={<span className={`text-[12px] tabular-nums ${draft.bio.length > BIO_MAX - 40 ? "text-amber-600" : "text-stone-400"}`}>{draft.bio.length}/{BIO_MAX}</span>}
@@ -417,7 +416,7 @@ export default function CandidateProfile() {
 
           <Reveal>
             <Card id="section-role" className="scroll-mt-24 p-6">
-              <CardHeader icon={Briefcase} title="Target role and skills" subtitle="Interviews default to this role, and skills shape the questions." />
+              <CardHeader title="Target role and skills" subtitle="Interviews default to this role, and skills shape the questions." />
               <div className="mt-6">
                 <p className="mb-1.5 text-[13px] font-medium text-stone-700">Target role</p>
                 <RolePicker value={draft.targetRole} onChange={(r) => set("targetRole", r)} />
@@ -458,14 +457,14 @@ export default function CandidateProfile() {
                 </div>
                 {suggestions.length > 0 && (
                   <div className="mt-4">
-                    <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-stone-400">Suggested for {draft.targetRole}</p>
+                    <p className="mb-2 text-[12px] font-medium text-stone-500">Suggested for {draft.targetRole}</p>
                     <div className="flex flex-wrap gap-1.5">
                       {suggestions.map((s) => (
                         <button
                           key={s}
                           type="button"
                           onClick={() => addSkill(s)}
-                          className="rounded-full border border-[var(--line)] bg-white px-3 py-1.5 text-[12.5px] font-medium text-stone-600 transition-all duration-200 hover:-translate-y-px hover:border-brand/50 hover:bg-brand-soft hover:text-brand"
+                          className="rounded-full border border-[var(--line)] bg-white px-3 py-1.5 text-[12.5px] font-medium text-stone-600 transition-colors duration-200 hover:border-brand/50 hover:bg-brand-soft hover:text-brand"
                         >
                           + {s}
                         </button>
@@ -479,7 +478,7 @@ export default function CandidateProfile() {
 
           <Reveal>
             <Card id="section-links" className="scroll-mt-24 p-6">
-              <CardHeader icon={Globe} title="Links" subtitle="Help companies see your work." />
+              <CardHeader title="Links" subtitle="Help companies see your work." />
               <div className="mt-6 grid grid-cols-1 gap-5">
                 <AuthField label="LinkedIn" icon={LinkedinIcon} type="url" value={draft.links.linkedin} onChange={(e) => setLink("linkedin", e.target.value)} error={errors.linkedin} placeholder="https://linkedin.com/in/your-profile" />
                 <AuthField label="GitHub" icon={GithubIcon} type="url" value={draft.links.github} onChange={(e) => setLink("github", e.target.value)} error={errors.github} placeholder="https://github.com/your-username" />
@@ -502,11 +501,11 @@ export default function CandidateProfile() {
         <div className="min-w-0 space-y-6">
           <Reveal delay={60}>
             <Card id="section-cv" className="scroll-mt-24 p-6">
-              <CardHeader icon={FileText} title="CV" subtitle="Used to tailor interview questions." />
+              <CardHeader title="CV" subtitle="Used to tailor interview questions." />
               {cvProgress !== null && (
                 <div role="status" className="mt-5 rounded-2xl border border-[var(--line)] bg-stone-50/60 p-3.5">
                   <div className="h-2 overflow-hidden rounded-full bg-stone-200">
-                    <div className="h-2 rounded-full bg-brand transition-all" style={{ width: `${cvProgress}%` }} />
+                    <div className="h-2 rounded-full bg-brand transition-colors" style={{ width: `${cvProgress}%` }} />
                   </div>
                   <div className="mt-2 flex items-center justify-between text-[12.5px] text-stone-600">
                     <span>Uploading… {cvProgress}%</span>
@@ -546,7 +545,7 @@ export default function CandidateProfile() {
                       <p className="text-[13px] text-red-800">Remove your CV? Interviews will stop matching it.</p>
                       <div className="mt-3 flex gap-2">
                         <button type="button" onClick={() => setConfirmCv(false)} className="btn-secondary !h-9 flex-1">Keep</button>
-                        <button type="button" onClick={removeCv} className="btn-dark !h-9 flex-1 !bg-red-600 hover:!bg-red-700">Remove</button>
+                        <button type="button" onClick={removeCv} className="btn-danger !h-9 flex-1">Remove</button>
                       </div>
                     </div>
                   )}
@@ -558,11 +557,11 @@ export default function CandidateProfile() {
                   onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
                   onDragLeave={() => setDragging(false)}
                   onDrop={(e) => { e.preventDefault(); setDragging(false); onCv(e.dataTransfer.files[0]); }}
-                  className={`group mt-5 flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-5 py-8 text-center transition-all duration-300 ${
+                  className={`group mt-5 flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-5 py-8 text-center transition-colors duration-300 ${
                     dragging ? "scale-[1.01] border-brand bg-brand-soft" : "border-stone-300 bg-stone-50/60 hover:border-brand/60 hover:bg-brand-soft/60"
                   }`}
                 >
-                  <span className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-all duration-300 ${dragging ? "-translate-y-1 bg-brand text-white" : "bg-white text-stone-400 shadow-sm group-hover:-translate-y-1 group-hover:text-brand"}`}>
+                  <span className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-colors duration-300 ${dragging ? "-translate-y-1 bg-brand text-white" : "bg-white text-stone-400 shadow-sm group-hover:text-brand"}`}>
                     <CloudUpload size={22} />
                   </span>
                   <span className="text-[14px] font-semibold text-ink">{dragging ? "Drop to upload" : "Upload your CV"}</span>
@@ -575,7 +574,7 @@ export default function CandidateProfile() {
 
           <Reveal delay={120}>
             <Card className="p-6 lg:sticky lg:top-24">
-              <CardHeader icon={CheckCircle2} title="Profile strength" subtitle={completion.percent === 100 ? "Everything is in place." : "Finish these to get better questions."} />
+              <CardHeader title="Profile strength" subtitle={completion.percent === 100 ? "Everything is in place." : "Finish these to get better questions."} />
               <ul className="mt-4 space-y-0.5">
                 {completion.items.map((it) => (
                   <li key={it.key}>
@@ -602,7 +601,7 @@ export default function CandidateProfile() {
                     <Link key={s.label} to="/candidate/reports" className="rounded-xl p-2 transition-colors hover:bg-stone-50">
                       <Icon size={15} className="mx-auto text-stone-400" />
                       <p className="mt-1 font-display text-[20px] font-medium tabular-nums text-ink">{s.value}</p>
-                      <p className="text-[11.5px] text-stone-500">{s.label}</p>
+                      <p className="text-[12px] text-stone-500">{s.label}</p>
                     </Link>
                   );
                 })}
@@ -614,7 +613,7 @@ export default function CandidateProfile() {
 
       {/* Sticky save bar */}
       <div
-        className={`fixed inset-x-0 bottom-0 z-40 px-4 pb-4 transition-all duration-500 ease-[var(--ease-premium)] lg:left-[256px] ${
+        className={`fixed inset-x-0 bottom-0 z-40 px-4 pb-4 transition-colors duration-500 ease-[var(--ease-premium)] lg:left-[256px] ${
           dirty ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-full opacity-0"
         }`}
         aria-hidden={!dirty}

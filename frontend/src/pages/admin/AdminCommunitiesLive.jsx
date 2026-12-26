@@ -1,9 +1,8 @@
 // Content monitor (Module 13, FR-74): every company's jobs and communities, read-only, with
 // "flag for review" from a detail. A platform admin never edits a company's content here.
 import { useState } from "react";
-import { Briefcase, ChevronLeft, ChevronRight, Globe2, RefreshCw, SearchX } from "lucide-react";
-import { Badge, Card, EmptyState, PageHeader, StatTile } from "@/components/app/primitives";
-import { Drawer, SearchField, Tabs } from "@/components/admin/primitives";
+import { RefreshCw, SearchX } from "lucide-react";
+import { Badge, Card, Drawer, EmptyState, PageHeader, Pager, SearchField, StatStrip, StatTile, Tabs } from "@/components/app/primitives";
 import { ErrorPanel, FlagForReviewButton, InlineError, Loading, OpenFlags } from "@/components/admin/platformParts";
 import { platformAdminApi } from "@/api/platformAdminApi";
 import { useDebounced } from "@/hooks/useDebounced";
@@ -23,8 +22,7 @@ export default function AdminCommunitiesLive() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Platform"
-        title={<>Content <em>monitor</em></>}
+        title="Jobs and communities"
         subtitle="Jobs and communities across every company. Read-only: flag anything that needs a decision."
       />
       <Tabs value={tab} onChange={setTab} options={[{ value: "jobs", label: "Jobs" }, { value: "communities", label: "Communities" }]} />
@@ -50,9 +48,9 @@ function JobsMonitor() {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={Briefcase} label="Jobs matching" value={list.data?.count ?? "—"} />
-      </div>
+      <StatStrip>
+        <StatTile label="Jobs matching" value={list.data?.count ?? "—"} />
+      </StatStrip>
       <div className="flex flex-col gap-2 lg:flex-row">
         <SearchField value={query} onChange={reset(setQuery)} placeholder="Search by title" className="flex-1" />
         <select aria-label="Job status" value={status} onChange={(e) => reset(setStatus)(e.target.value)} className="h-11 cursor-pointer rounded-xl border border-[var(--line)] bg-white px-3 text-[13px] font-semibold text-stone-600">
@@ -71,7 +69,7 @@ function JobsMonitor() {
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-[13px]">
-              <thead className="border-b border-[var(--line)] bg-stone-50/70 text-[11px] font-semibold uppercase text-stone-500">
+              <thead className="border-b border-[var(--line)] bg-stone-50/70 text-[12px] font-medium text-stone-500">
                 <tr><th className="px-4 py-3">Role</th><th className="px-4 py-3">Company</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Applications</th><th className="px-4 py-3">Created</th><th className="px-4 py-3"></th></tr>
               </thead>
               <tbody className="divide-y divide-[var(--line)]">
@@ -79,19 +77,19 @@ function JobsMonitor() {
                   <tr key={job.id} className="transition-colors hover:bg-stone-50">
                     <td className="px-4 py-3">
                       <p className="font-semibold text-ink">{job.title}</p>
-                      <p className="text-[11.5px] text-stone-500">{job.department || "No department"}</p>
+                      <p className="text-[12px] text-stone-500">{job.department || "No department"}</p>
                     </td>
                     <td className="px-4 py-3 text-stone-600">{job.company?.name}</td>
                     <td className="px-4 py-3"><Badge tone={JOB_STATUS[job.status]?.tone || "neutral"}>{JOB_STATUS[job.status]?.label || job.status}</Badge></td>
                     <td className="px-4 py-3 tabular-nums text-stone-600">{job.applications ?? 0}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-stone-600">{formatDate(job.created_at)}</td>
-                    <td className="px-4 py-3 text-right"><button type="button" onClick={() => setOpenId(job.id)} className="btn-secondary !h-8 !px-2.5 text-[11.5px]">Open</button></td>
+                    <td className="px-4 py-3 text-right"><button type="button" onClick={() => setOpenId(job.id)} className="btn-secondary !h-8 !px-2.5 text-[12px]">Open</button></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <Pager page={page} setPage={setPage} data={list.data} />
+          <Pager page={page} onPage={setPage} hasNext={list.data.hasNext} total={`${list.data.count} in total`} className="border-t border-[var(--line)] px-4 py-3" />
         </Card>
       )}
       {list.status === "error" && <InlineError message={list.error.message} onRetry={list.reload} />}
@@ -166,9 +164,9 @@ function CommunitiesMonitor() {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={Globe2} label="Communities matching" value={list.data?.count ?? "—"} />
-      </div>
+      <StatStrip>
+        <StatTile label="Communities matching" value={list.data?.count ?? "—"} />
+      </StatStrip>
       <div className="flex flex-col gap-2 sm:flex-row">
         <SearchField value={query} onChange={reset(setQuery)} placeholder="Search by name" className="flex-1" />
         <select aria-label="Community status" value={status} onChange={(e) => reset(setStatus)(e.target.value)} className="h-11 cursor-pointer rounded-xl border border-[var(--line)] bg-white px-3 text-[13px] font-semibold text-stone-600">
@@ -185,7 +183,7 @@ function CommunitiesMonitor() {
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[700px] text-left text-[13px]">
-              <thead className="border-b border-[var(--line)] bg-stone-50/70 text-[11px] font-semibold uppercase text-stone-500">
+              <thead className="border-b border-[var(--line)] bg-stone-50/70 text-[12px] font-medium text-stone-500">
                 <tr><th className="px-4 py-3">Community</th><th className="px-4 py-3">Company</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Members</th><th className="px-4 py-3">Created</th><th className="px-4 py-3"></th></tr>
               </thead>
               <tbody className="divide-y divide-[var(--line)]">
@@ -193,19 +191,19 @@ function CommunitiesMonitor() {
                   <tr key={community.id} className="transition-colors hover:bg-stone-50">
                     <td className="px-4 py-3">
                       <p className="font-semibold text-ink">{community.name}</p>
-                      <p className="text-[11.5px] text-stone-500">{joinModeShort(community.join_mode)}</p>
+                      <p className="text-[12px] text-stone-500">{joinModeShort(community.join_mode)}</p>
                     </td>
                     <td className="px-4 py-3 text-stone-600">{community.company?.name}</td>
                     <td className="px-4 py-3"><Badge tone={communityStatusTone(community.status)}>{communityStatusLabel(community.status)}</Badge></td>
                     <td className="px-4 py-3 tabular-nums text-stone-600">{community.member_count ?? 0}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-stone-600">{formatDate(community.created_at)}</td>
-                    <td className="px-4 py-3 text-right"><button type="button" onClick={() => setOpenId(community.id)} className="btn-secondary !h-8 !px-2.5 text-[11.5px]">Open</button></td>
+                    <td className="px-4 py-3 text-right"><button type="button" onClick={() => setOpenId(community.id)} className="btn-secondary !h-8 !px-2.5 text-[12px]">Open</button></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <Pager page={page} setPage={setPage} data={list.data} />
+          <Pager page={page} onPage={setPage} hasNext={list.data.hasNext} total={`${list.data.count} in total`} className="border-t border-[var(--line)] px-4 py-3" />
         </Card>
       )}
       {list.status === "error" && <InlineError message={list.error.message} onRetry={list.reload} />}
@@ -243,7 +241,7 @@ function CommunityDrawer({ communityId, onClose, onFlagged }) {
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Badge tone="brand">{postKindLabel(post.kind)}</Badge>
                       {post.status === "archived" && <Badge tone="neutral">Archived</Badge>}
-                      <span className="text-[11px] text-stone-400">{relativeTime(post.created_at)}</span>
+                      <span className="text-[12px] text-stone-400">{relativeTime(post.created_at)}</span>
                     </div>
                     <p className="mt-1 text-[12.5px] text-stone-700">{post.title}</p>
                     <div className="mt-1.5"><FlagTarget targetType="community_post" targetId={post.id} onFlagged={onFlagged} compact /></div>
@@ -290,7 +288,7 @@ function FlagTarget({ targetType, targetId, onFlagged, compact = false }) {
 
   if (!open) {
     return compact
-      ? <button type="button" onClick={() => setOpen(true)} className="text-[11.5px] font-semibold text-brand hover:underline">Flag this post</button>
+      ? <button type="button" onClick={() => setOpen(true)} className="text-[12px] font-semibold text-brand hover:underline">Flag this post</button>
       : <FlagForReviewButton onClick={() => setOpen(true)} />;
   }
 
@@ -304,19 +302,6 @@ function FlagTarget({ targetType, targetId, onFlagged, compact = false }) {
       <div className="mt-2 flex gap-2">
         <button type="button" onClick={send} disabled={busy} className="btn-primary !h-9 text-[12.5px] disabled:opacity-50">Raise flag</button>
         <button type="button" onClick={() => { setOpen(false); setError(""); }} className="btn-secondary !h-9 text-[12.5px]">Cancel</button>
-      </div>
-    </div>
-  );
-}
-
-function Pager({ page, setPage, data }) {
-  return (
-    <div className="flex items-center justify-between gap-3 border-t border-[var(--line)] px-4 py-3 text-[12.5px] text-stone-500">
-      <span>{data.count} in total</span>
-      <div className="flex items-center gap-3">
-        <button type="button" aria-label="Previous page" onClick={() => setPage((v) => Math.max(1, v - 1))} disabled={page <= 1} className="icon-btn flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line)] disabled:opacity-40"><ChevronLeft size={16} /></button>
-        <span>Page {page}</span>
-        <button type="button" aria-label="Next page" onClick={() => setPage((v) => v + 1)} disabled={!data.hasNext} className="icon-btn flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line)] disabled:opacity-40"><ChevronRight size={16} /></button>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { server } from "@/test/server";
@@ -41,7 +41,7 @@ describe("AdminReportsLive: the AI usage report", () => {
     await mount();
     expect((await screen.findAllByText("Cv extract")).length).toBeGreaterThan(0);
     expect(screen.getByText("910 ms")).toBeInTheDocument();
-    expect(screen.getByText("1000")).toBeInTheDocument(); // prompt + completion tokens
+    expect(within(screen.getByRole("table")).getByText("1000")).toBeInTheDocument(); // prompt + completion tokens
   });
 
   it("says plainly when there were no AI calls, rather than erroring", async () => {

@@ -38,7 +38,7 @@ export function ScoreSummary({ match, label }) {
   return (
     <section className="flex items-center justify-between gap-4 rounded-xl bg-stone-50 p-4">
       <div>
-        <p className="text-[11px] font-semibold uppercase text-stone-400">CV match</p>
+        <p className="text-[12px] font-medium text-stone-500">CV match</p>
         <p className="mt-1 text-[28px] font-semibold tabular-nums text-ink">{match ? `${scoreText(match.score)}%` : "—"}</p>
       </div>
       {label && <Badge tone={cvLabelTone(label)}>{cvLabel(label)}</Badge>}
@@ -60,14 +60,14 @@ export function ScoreBreakdown({ match }) {
         <h3 className="text-[13px] font-semibold text-ink">How the score is made</h3>
         <div className="mt-3 grid grid-cols-2 gap-3">
           <div className="rounded-xl border border-[var(--line)] p-3">
-            <p className="text-[11px] font-semibold uppercase text-stone-400">Rule-based + embeddings</p>
+            <p className="text-[12px] font-medium text-stone-500">Rule-based + embeddings</p>
             <p className="mt-1 text-[20px] font-semibold tabular-nums text-ink">{scoreText(match.rule_score ?? match.score)}</p>
-            <p className="text-[11.5px] text-stone-500">{100 - aiWeight}% of the final score</p>
+            <p className="text-[12px] text-stone-500">{100 - aiWeight}% of the final score</p>
           </div>
           <div className="rounded-xl border border-[var(--line)] p-3">
-            <p className="text-[11px] font-semibold uppercase text-stone-400">AI review</p>
+            <p className="text-[12px] font-medium text-stone-500">AI review</p>
             <p className="mt-1 text-[20px] font-semibold tabular-nums text-ink">{scoreText(match.ai_score)}</p>
-            <p className="text-[11.5px] text-stone-500">{match.ai_score != null ? `${aiWeight}% of the final score` : "Did not run for this CV"}</p>
+            <p className="text-[12px] text-stone-500">{match.ai_score != null ? `${aiWeight}% of the final score` : "Did not run for this CV"}</p>
           </div>
         </div>
       </div>
@@ -77,7 +77,7 @@ export function ScoreBreakdown({ match }) {
           {SCORE_PARTS.map(([label, key]) => <ScoreLine key={key} label={label} value={match[key]} />)}
         </div>
         {weights.skills != null && (
-          <p className="mt-2 text-[11.5px] text-stone-400">Weighted {weights.skills}/{weights.experience}/{weights.education}/{weights.semantic}</p>
+          <p className="mt-2 text-[12px] text-stone-400">Weighted {weights.skills}/{weights.experience}/{weights.education}/{weights.semantic}</p>
         )}
       </div>
       <AiReview match={match} />
@@ -100,7 +100,7 @@ export function AiReview({ match }) {
         {REVIEW_CRITERIA.filter(([, key]) => review.criteria[key]).map(([label, key]) => (
           <div key={key}>
             <ScoreLine label={label} value={review.criteria[key].score} />
-            <p className="mt-1 text-[11.5px] leading-relaxed text-stone-500">{review.criteria[key].evidence}</p>
+            <p className="mt-1 text-[12px] leading-relaxed text-stone-500">{review.criteria[key].evidence}</p>
           </div>
         ))}
       </div>
@@ -113,7 +113,7 @@ export function AiReview({ match }) {
 function ReviewList({ title, items }) {
   return (
     <div className="mt-3">
-      <p className="text-[11.5px] font-semibold uppercase text-stone-400">{title}</p>
+      <p className="text-[12px] font-medium text-stone-500">{title}</p>
       <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[12px] leading-relaxed text-stone-600">
         {items.map((item) => <li key={item}>{item}</li>)}
       </ul>

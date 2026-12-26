@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Banknote, Briefcase, CalendarClock, FileText, Loader2, Lock, SearchX, WifiOff } from "lucide-react";
+import { ArrowLeft, Loader2, Lock, SearchX, WifiOff } from "lucide-react";
 import { Card, CardHeader, EmptyState, PageHeader } from "@/components/app/primitives";
 import AuthField from "@/components/shared/AuthField";
 import Reveal from "@/components/shared/Reveal";
@@ -17,8 +17,21 @@ import { useJobActions } from "@/hooks/useJobActions";
 import { useRemote } from "@/hooks/useRemote";
 import { skillsForRole } from "@/lib/interview/questionBank";
 import {
-  EDUCATION_LEVELS, EMPLOYMENT_TYPES, LIMITS, WORK_MODES, blankJobForm, canEditJobs, canManageJobs, changedJobFields, draftProblems,
-  fieldBody, formFromField, formFromJob, jobBody, mapJobErrors, publishProblems,
+  EDUCATION_LEVELS,
+  EMPLOYMENT_TYPES,
+  LIMITS,
+  WORK_MODES,
+  blankJobForm,
+  canEditJobs,
+  canManageJobs,
+  changedJobFields,
+  draftProblems,
+  fieldBody,
+  formFromField,
+  formFromJob,
+  jobBody,
+  mapJobErrors,
+  publishProblems,
 } from "@/lib/jobMap";
 import { validThreshold } from "@/lib/cvMap";
 import { useAuthStore } from "@/store/authStore";
@@ -268,8 +281,8 @@ function JobForm({ job, departments, reload, screening, screeningLoading, onScre
   return (
     <div className="pb-28">
       <PageHeader
-        eyebrow={job ? "Edit role" : "New role"}
-        title={job ? <>Edit <em>{job.title}</em></> : <>Post a <em>new role</em></>}
+        context={job?.title}
+        title={job ? "Edit role" : "New role"}
         subtitle="Candidates see this page, and the skills you list are what CVs are matched against."
         actions={<Link to={ROUTES.COMPANY.JOBS} className="btn-secondary"><ArrowLeft size={16} /> Back to roles</Link>}
       />
@@ -291,7 +304,7 @@ function JobForm({ job, departments, reload, screening, screeningLoading, onScre
         <form ref={formRef} noValidate onSubmit={(e) => e.preventDefault()} className="space-y-5">
           <Reveal>
             <Card className="p-6">
-              <CardHeader icon={Briefcase} title="The basics" subtitle="What the job is and where it sits" />
+              <CardHeader title="The basics" subtitle="What the job is and where it sits" />
               <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <AuthField className="sm:col-span-2" label="Role title" value={form.title} maxLength={LIMITS.title} onChange={(e) => set("title", e.target.value)} error={errors.title} disabled={readOnly} placeholder="e.g. Senior Django Engineer" />
                 <div>
@@ -308,7 +321,7 @@ function JobForm({ job, departments, reload, screening, screeningLoading, onScre
 
           <Reveal delay={40}>
             <Card className="p-6">
-              <CardHeader icon={FileText} title="About the role" subtitle="Shown to candidates on the application page" />
+              <CardHeader title="About the role" subtitle="Shown to candidates on the application page" />
               <div className="mt-6 space-y-5">
                 <TextArea id="job-description" label="Description" value={form.description} onChange={(v) => set("description", v)} error={errors.description} disabled={readOnly} />
                 <TextArea id="job-responsibilities" label="Responsibilities" rows={5} value={form.responsibilities} onChange={(v) => set("responsibilities", v)} error={errors.responsibilities} disabled={readOnly} hint="One per line." />
@@ -318,7 +331,7 @@ function JobForm({ job, departments, reload, screening, screeningLoading, onScre
 
           <Reveal delay={80}>
             <Card className="p-6">
-              <CardHeader icon={Briefcase} title="Who you're looking for" subtitle="CVs are matched against the required skills" />
+              <CardHeader title="Who you're looking for" subtitle="CVs are matched against the required skills" />
               <div className="mt-6 space-y-5">
                 <SkillsInput id="job-skills" label="Required skills" value={form.requiredSkills} onChange={(v) => set("requiredSkills", v)} suggestions={suggestions} error={errors.requiredSkills} disabled={readOnly} />
                 <SkillsInput id="job-soft-skills" label="Soft skills" tone="light" value={form.softSkills} onChange={(v) => set("softSkills", v)} error={errors.softSkills} disabled={readOnly} hint="Optional, for example communication or leadership." />
@@ -332,7 +345,7 @@ function JobForm({ job, departments, reload, screening, screeningLoading, onScre
 
           <Reveal delay={120}>
             <Card className="p-6">
-              <CardHeader icon={Banknote} title="Pay" subtitle="Optional. Whole numbers per year or per month, as you prefer; the currency is required with an amount" />
+              <CardHeader title="Pay" subtitle="Optional. Whole numbers per year or per month, as you prefer; the currency is required with an amount" />
               <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-3">
                 <AuthField label="Salary from" type="number" min="0" value={form.salaryMin} onChange={(e) => set("salaryMin", e.target.value)} error={errors.salaryMin} disabled={readOnly} />
                 <AuthField label="Salary to" type="number" min="0" value={form.salaryMax} onChange={(e) => set("salaryMax", e.target.value)} error={errors.salaryMax} disabled={readOnly} />
@@ -349,7 +362,7 @@ function JobForm({ job, departments, reload, screening, screeningLoading, onScre
 
           <Reveal delay={160}>
             <Card className="p-6">
-              <CardHeader icon={CalendarClock} title="Deadline" subtitle="Applications stop at this time (your time zone). Required to publish." />
+              <CardHeader title="Deadline" subtitle="Applications stop at this time (your time zone). Required to publish." />
               <div className="mt-6 max-w-sm">
                 <label htmlFor="job-deadline" className="mb-1.5 block text-[13px] font-medium text-stone-700">Applications close</label>
                 <input id="job-deadline" type="datetime-local" value={form.deadline} onChange={(e) => set("deadline", e.target.value)} disabled={readOnly} aria-invalid={errors.deadline ? "true" : undefined} className="field" />
@@ -385,7 +398,7 @@ function JobForm({ job, departments, reload, screening, screeningLoading, onScre
       </div>
 
       {!readOnly && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--line)] bg-white/95 px-4 py-3 backdrop-blur lg:left-[256px]">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--line)] bg-white/95 px-4 py-3 lg:left-[256px]">
           {/* Buttons sit on the left: notifications appear bottom-right and must never cover them. */}
           <div className="mx-auto flex max-w-[1100px] flex-col gap-2 sm:flex-row sm:items-center sm:justify-start">
             {isOpen ? (

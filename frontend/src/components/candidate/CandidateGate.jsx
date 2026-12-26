@@ -7,7 +7,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useCandidateActions, useCandidateRecord } from "@/store/candidateStore";
 
 const Centered = ({ children }) => (
-  <div className="flex min-h-dvh items-center justify-center bg-[#FAFAF9] px-6 text-center">{children}</div>
+  <div className="flex min-h-dvh items-center justify-center bg-[var(--page)] px-6 text-center">{children}</div>
 );
 
 /**

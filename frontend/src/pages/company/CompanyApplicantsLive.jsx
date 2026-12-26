@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowRight, ChevronLeft, ChevronRight, Download, FileSearch, LayoutGrid, List, Loader2, SearchX, UserX, Users, WifiOff } from "lucide-react";
-import { Badge, Card, EmptyState, PageHeader, Segmented, StatTile } from "@/components/app/primitives";
-import { DataTable, SearchField, Tabs } from "@/components/admin/primitives";
+import { ArrowRight, ChevronRight, Download, FileSearch, LayoutGrid, List, Loader2, SearchX, UserX, Users, WifiOff } from "lucide-react";
+import { Badge, Card, DataTable, EmptyState, PageHeader, Pager, SearchField, Segmented, StatStrip, StatTile, Tabs } from "@/components/app/primitives";
 import { Avatar } from "@/components/app/HeaderMenus";
 import Reveal from "@/components/shared/Reveal";
 import CompanyBlocked from "@/components/company/CompanyBlocked";
@@ -32,16 +31,19 @@ function CvScore({ a }) {
 
 function BoardCard({ a, showJob }) {
   return (
-    <Link to={`/company/candidates/${a.id}`} className="group block rounded-xl border border-[var(--line)] bg-white p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-sm">
+    <Link to={`/company/candidates/${a.id}`} className="group block rounded-xl border border-[var(--line)] bg-white p-3 transition-colors duration-200 hover:border-brand/40">
       <div className="flex items-center gap-2.5">
         <Avatar name={a.name} size={32} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13.5px] font-semibold text-ink">{a.name}</p>
-          <p className="truncate text-[11.5px] text-stone-500">{showJob ? a.job?.title || "—" : a.institution}</p>
+          <p className="truncate text-[12px] text-stone-500">{showJob ? a.job?.title || "—" : a.institution}</p>
         </div>
-        <CvScore a={a} />
       </div>
-      <p className="mt-2 text-[11.5px] text-stone-400">{relativeTime(a.submittedAt)} · {a.reference}</p>
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+        <CvScore a={a} />
+        <p className="text-[12px] text-stone-500">{relativeTime(a.submittedAt)}</p>
+      </div>
+      <p className="mt-1 text-[12px] text-stone-400">{a.reference}</p>
     </Link>
   );
 }
@@ -56,7 +58,7 @@ function BoardColumn({ status, filters, version }) {
     <section className="flex min-w-0 flex-col rounded-2xl bg-stone-100/70 p-2.5" aria-label={status.label}>
       <header className="flex items-center justify-between px-1.5 pb-2.5">
         <h2 className="truncate text-[12.5px] font-semibold text-stone-600">{status.label}</h2>
-        <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[11.5px] font-semibold tabular-nums text-stone-500">{column.data ? total : "…"}</span>
+        <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[12px] font-semibold tabular-nums text-stone-500">{column.data ? total : "…"}</span>
       </header>
       <div className="flex flex-col gap-2">
         {column.status === "error" && <p role="alert" className="rounded-xl bg-red-50 p-2 text-[12px] text-red-700">{column.error.message} <button type="button" onClick={column.reload} className="font-semibold underline">Retry</button></p>}
@@ -67,7 +69,7 @@ function BoardColumn({ status, filters, version }) {
             Show more ({total - items.length})
           </button>
         )}
-        {total > items.length && size >= LIMITS.boardMax && <p className="px-1 text-[11.5px] text-stone-500">{total - items.length} more: use the list view.</p>}
+        {total > items.length && size >= LIMITS.boardMax && <p className="px-1 text-[12px] text-stone-500">{total - items.length} more: use the list view.</p>}
       </div>
     </section>
   );
@@ -204,7 +206,7 @@ function Applicants({ routeJobId }) {
               ) : (
                 <Badge tone={scoreTone(a.cvScore)}>{scoreText(a.cvScore)}%</Badge>
               ))}
-            {a.cvLabel && <span className="text-[11.5px] text-stone-500">{cvLabel(a.cvLabel)}</span>}
+            {a.cvLabel && <span className="text-[12px] text-stone-500">{cvLabel(a.cvLabel)}</span>}
           </div>
         ),
     },
@@ -234,7 +236,7 @@ function Applicants({ routeJobId }) {
   if (nothingYet) {
     return (
       <div>
-        <PageHeader eyebrow={job ? job.title : "Candidates"} title={<>Your <em>candidates</em></>} subtitle="Everyone who has applied to your roles." />
+        <PageHeader context={job?.title} title="Candidates" subtitle="Everyone who has applied to your roles." />
         <EmptyState icon={Users} title="No applicants yet" message="Share a role's application link and candidates will appear here." action={<div className="flex flex-wrap justify-center gap-2"><Link to={ROUTES.COMPANY.JOBS} className="btn-primary">Go to roles <ArrowRight size={15} className="btn-arrow" /></Link>{jobId && <Link to={ROUTES.COMPANY.JOB_CV_ANALYSIS.replace(":id", jobId)} className="btn-secondary"><FileSearch size={15} /> CV analysis</Link>}</div>} />
       </div>
     );
@@ -245,8 +247,8 @@ function Applicants({ routeJobId }) {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow={job ? job.title : "Candidates"}
-        title={job ? <>Pipeline for <em>{job.title}</em></> : <>Your <em>candidates</em></>}
+        context={job?.title}
+        title="Candidates"
         subtitle={counts.data ? `${c.total} ${c.total === 1 ? "application" : "applications"} · ${c.submitted} awaiting first review` : "Loading…"}
         actions={
           <>
@@ -264,12 +266,12 @@ function Applicants({ routeJobId }) {
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={Users} label="Applicants" value={c.total ?? 0} />
-        <StatTile icon={Users} label="Awaiting review" value={c.submitted ?? 0} delay={60} />
-        <StatTile icon={Users} label="Shortlisted" value={c.shortlisted ?? 0} delay={120} />
-        <StatTile icon={Users} label="Selected" value={c.selected ?? 0} delay={180} />
-      </div>
+      <StatStrip>
+        <StatTile label="Applicants" value={c.total ?? 0} />
+        <StatTile label="Awaiting review" value={c.submitted ?? 0} />
+        <StatTile label="Shortlisted" value={c.shortlisted ?? 0} />
+        <StatTile label="Selected" value={c.selected ?? 0} />
+      </StatStrip>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         {view === "list" && <Tabs value={tab} onChange={reset(setTab)} options={tabOptions} />}
@@ -369,13 +371,7 @@ function Applicants({ routeJobId }) {
         </Reveal>
       )}
 
-      {view === "list" && pages > 1 && (
-        <nav aria-label="Pages" className="flex items-center justify-between gap-3">
-          <button type="button" onClick={() => { setPage((p) => Math.max(1, p - 1)); setSelected([]); }} disabled={page <= 1} className="btn-secondary disabled:opacity-50"><ChevronLeft size={16} /> Previous</button>
-          <span className="text-[13px] text-stone-500">Page {page} of {pages}</span>
-          <button type="button" onClick={() => { setPage((p) => p + 1); setSelected([]); }} disabled={!list.data?.hasNext} className="btn-secondary disabled:opacity-50">Next <ChevronRight size={16} /></button>
-        </nav>
-      )}
+      {view === "list" && pages > 1 && <Pager page={page} onPage={(next) => { setPage(next); setSelected([]); }} pages={pages} hasNext={!!list.data?.hasNext} />}
 
       {moving && <StatusDialog title={`Change status of ${selected.length} ${selected.length === 1 ? "candidate" : "candidates"}`} count={selected.length} busy={busy} onConfirm={moveSelected} onClose={() => setMoving(false)} />}
     </div>

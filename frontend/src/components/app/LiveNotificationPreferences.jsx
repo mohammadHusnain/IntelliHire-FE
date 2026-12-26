@@ -67,7 +67,7 @@ export default function LiveNotificationPreferences({ fields, sections }) {
       {saved && <p role="status" className="mb-3 text-[12px] font-medium text-emerald-700">Saved</p>}
       {(sections || [{ fields }]).map((section, index) => (
         <div key={section.label || index} className={index ? "mt-6" : ""}>
-          {section.label && <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-stone-400">{section.label}</p>}
+          {section.label && <p className="mb-2 text-[12px] font-medium text-stone-500">{section.label}</p>}
           <ul className="divide-y divide-[var(--line)] rounded-xl border border-[var(--line)]">
             {section.fields.map((field) => (
               <li key={field.key} className="flex items-center justify-between gap-4 px-4 py-4 sm:px-5">

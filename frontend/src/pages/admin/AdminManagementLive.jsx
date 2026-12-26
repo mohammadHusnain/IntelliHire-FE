@@ -1,9 +1,8 @@
 // The activity log (Module 13, FR-76 / TC-46). Read-only by design: it can be filtered, read and
 // exported, never written to. An entry can be flagged, which points a moderation flag at its target.
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Download, Loader2, RefreshCw, ScrollText, SearchX } from "lucide-react";
-import { Badge, Card, EmptyState, PageHeader, StatTile } from "@/components/app/primitives";
-import { Drawer, SearchField } from "@/components/admin/primitives";
+import { Download, Loader2, RefreshCw, SearchX } from "lucide-react";
+import { Badge, Card, Drawer, EmptyState, PageHeader, Pager, SearchField, StatStrip, StatTile } from "@/components/app/primitives";
 import { ActivityRow, ErrorPanel, InlineError, Loading } from "@/components/admin/platformParts";
 import { platformAdminApi } from "@/api/platformAdminApi";
 import { useDebounced } from "@/hooks/useDebounced";
@@ -47,8 +46,7 @@ export default function AdminManagementLive() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Platform"
-        title={<>Activity <em>log</em></>}
+        title="Activity log"
         subtitle="Everything that happened, with the actor and the time. Read-only."
         actions={
           <>
@@ -60,9 +58,9 @@ export default function AdminManagementLive() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={ScrollText} label="Entries matching" value={list.data?.count ?? "—"} />
-      </div>
+      <StatStrip>
+        <StatTile label="Entries matching" value={list.data?.count ?? "—"} />
+      </StatStrip>
 
       <div className="flex flex-col gap-2 lg:flex-row">
         <SearchField value={eventType} onChange={reset(setEventType)} placeholder="Event type, e.g. company.approved" className="flex-1" />
@@ -78,7 +76,7 @@ export default function AdminManagementLive() {
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-left text-[13px]">
-              <thead className="border-b border-[var(--line)] bg-stone-50/70 text-[11px] font-semibold uppercase text-stone-500">
+              <thead className="border-b border-[var(--line)] bg-stone-50/70 text-[12px] font-medium text-stone-500">
                 <tr><th className="px-4 py-3">Event</th><th className="px-4 py-3">Actor</th><th className="px-4 py-3">Target</th><th className="px-4 py-3">When</th><th className="px-4 py-3"></th></tr>
               </thead>
               <tbody className="divide-y divide-[var(--line)]">
@@ -86,14 +84,7 @@ export default function AdminManagementLive() {
               </tbody>
             </table>
           </div>
-          <div className="flex items-center justify-between gap-3 border-t border-[var(--line)] px-4 py-3 text-[12.5px] text-stone-500">
-            <span>{list.data.count} entr{list.data.count === 1 ? "y" : "ies"}</span>
-            <div className="flex items-center gap-3">
-              <button type="button" aria-label="Previous page" onClick={() => setPage((v) => Math.max(1, v - 1))} disabled={page <= 1} className="icon-btn flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line)] disabled:opacity-40"><ChevronLeft size={16} /></button>
-              <span>Page {page}</span>
-              <button type="button" aria-label="Next page" onClick={() => setPage((v) => v + 1)} disabled={!list.data.hasNext} className="icon-btn flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line)] disabled:opacity-40"><ChevronRight size={16} /></button>
-            </div>
-          </div>
+          <Pager page={page} onPage={setPage} hasNext={!!list.data.hasNext} total={`${list.data.count} ${list.data.count === 1 ? "entry" : "entries"}`} className="border-t border-[var(--line)] px-4 py-3" />
         </Card>
       )}
       {list.status === "error" && <InlineError message={list.error.message} onRetry={list.reload} />}
@@ -144,10 +135,10 @@ function EventDrawer({ eventId, onClose, onFlagged }) {
           {event.metadata && Object.keys(event.metadata).length > 0 && (
             <section>
               <h3 className="text-[12.5px] font-semibold text-ink">Metadata</h3>
-              <pre className="mt-2 overflow-x-auto rounded-xl bg-stone-50 p-3 text-[11.5px] leading-relaxed text-stone-600">{JSON.stringify(event.metadata, null, 2)}</pre>
+              <pre className="mt-2 overflow-x-auto rounded-xl bg-stone-50 p-3 text-[12px] leading-relaxed text-stone-600">{JSON.stringify(event.metadata, null, 2)}</pre>
             </section>
           )}
-          <p className="text-[11.5px] text-stone-500">The log is append-only: nothing here can be edited or deleted.</p>
+          <p className="text-[12px] text-stone-500">The log is append-only: nothing here can be edited or deleted.</p>
           {event.targetType ? (
             open ? (
               <div className="rounded-xl border border-[var(--line)] p-3">

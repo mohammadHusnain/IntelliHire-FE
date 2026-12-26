@@ -1,7 +1,6 @@
 import { useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ListChecks, Loader2, Lock, Pencil, Plus, Trash2, X } from "lucide-react";
-import { Badge, Card, CardHeader } from "@/components/app/primitives";
-import { ActionDialog } from "@/components/admin/primitives";
+import { ArrowDown, ArrowUp, Loader2, Lock, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ActionDialog, Badge, Card, CardHeader } from "@/components/app/primitives";
 import { jobFieldsApi } from "@/api/jobFieldsApi";
 import { LIMITS, blankFieldForm, fieldBody, fieldProblems, fieldTypeLabel, formFromField, isChoiceType, isTextType, mapFieldErrors, FIELD_TYPES } from "@/lib/jobMap";
 import { toast } from "@/store/toastStore";
@@ -135,7 +134,7 @@ export default function ApplicationFormBuilder({ job: given, canEdit, onChanged 
 
   return (
     <Card className="p-6">
-      <CardHeader icon={ListChecks} title="Application form" subtitle="Candidates always answer the basics. Add your own questions below." />
+      <CardHeader title="Application form" subtitle="Candidates always answer the basics. Add your own questions below." />
 
       <p className="mt-5 text-[12.5px] text-stone-500"><span className="font-semibold text-stone-600">Always asked:</span> {ALWAYS_ASKED.join(", ")}.</p>
       {local && <p className="mt-2 text-[12.5px] text-stone-500">Your questions are added when you save or publish the role.</p>}

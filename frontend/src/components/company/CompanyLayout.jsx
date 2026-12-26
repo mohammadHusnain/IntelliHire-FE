@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import { Briefcase, Loader2, Plus, Users, WifiOff } from "lucide-react";
-import AppShell, { SidebarUserCard } from "@/components/app/AppShell";
+import AppShell from "@/components/app/AppShell";
+import { SidebarUserCard } from "@/components/app/shell/Sidebar";
 import Palette from "@/components/app/CommandPalette";
 import { Avatar, UserMenu } from "@/components/app/HeaderMenus";
 import ServerNotifications from "@/components/app/ServerNotifications";
@@ -62,7 +63,7 @@ export function CompanyGate() {
   if (load.status === "error") {
     if (isBlocked(load.error)) return <CompanyBlocked onRetry={retry} />;
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#FAFAF9] px-6 text-center">
+      <div className="flex min-h-dvh items-center justify-center bg-[var(--page)] px-6 text-center">
         <div role="alert" className="max-w-sm">
           <WifiOff size={30} className="mx-auto text-stone-400" />
           <p className="mt-4 text-[15px] text-stone-600">{load.error?.message || "Couldn't load your company."}</p>
@@ -74,7 +75,7 @@ export function CompanyGate() {
 
   if (load.status !== "ready" || !record) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#FAFAF9]">
+      <div className="flex min-h-dvh items-center justify-center bg-[var(--page)]">
         <Loader2 className="animate-spin text-brand" size={26} />
       </div>
     );
@@ -134,7 +135,7 @@ export default function CompanyLayout() {
       banner={<AnnouncementBanner audience="company" />}
       renderSidebarTop={(onNavigate) =>
         canPost ? (
-          <Link to={ROUTES.COMPANY.JOB_CREATE} onClick={onNavigate} className="btn-primary w-full">
+          <Link to={ROUTES.COMPANY.JOB_CREATE} onClick={onNavigate} className="btn-secondary w-full">
             <Plus size={16} /> Post a role
           </Link>
         ) : null

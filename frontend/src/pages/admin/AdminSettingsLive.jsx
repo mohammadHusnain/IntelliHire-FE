@@ -1,10 +1,9 @@
 // Platform settings (Module 13 §13.2): AI models and limits, prompt versions, and the platform announcement.
 // API keys live in the environment and never pass through this screen.
 import { useState } from "react";
-import { Check, History, Loader2, Megaphone, RotateCcw, Settings, Sparkles } from "lucide-react";
+import { Check, History, Loader2, RotateCcw, Sparkles } from "lucide-react";
 import AnnouncementBanner from "@/components/app/AnnouncementBanner";
-import { Badge, Card, CardHeader, EmptyState, PageHeader } from "@/components/app/primitives";
-import { Drawer, Tabs } from "@/components/admin/primitives";
+import { Badge, Card, CardHeader, Drawer, EmptyState, PageHeader, Tabs } from "@/components/app/primitives";
 import { ErrorPanel, InlineError, Loading } from "@/components/admin/platformParts";
 import { platformAdminApi } from "@/api/platformAdminApi";
 import { useRemote } from "@/hooks/useRemote";
@@ -17,8 +16,7 @@ export default function AdminSettingsLive() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Platform"
-        title={<>Platform <em>settings</em></>}
+        title="Settings"
         subtitle="Models, limits and the prompts behind screening, interviews and evaluation, and the announcement banner."
       />
       <Tabs value={tab} onChange={setTab} options={[{ value: "models", label: "Models and limits" }, { value: "prompts", label: "Prompts" }, { value: "announcement", label: "Announcement" }]} />
@@ -61,7 +59,7 @@ function Announcement() {
 
   return (
     <Card className="max-w-3xl space-y-5 p-6">
-      <CardHeader icon={Megaphone} title="Announcement banner" subtitle={remote.data?.enabled ? "Live now." : "Off. Nobody sees it."}
+      <CardHeader title="Announcement banner" subtitle={remote.data?.enabled ? "Live now." : "Off. Nobody sees it."}
         action={<Badge tone={remote.data?.enabled ? "success" : "neutral"}>{remote.data?.enabled ? "On" : "Off"}</Badge>} />
       <div>
         <label htmlFor="announcement-text" className="mb-1.5 flex justify-between text-[13px] font-medium text-stone-700">
@@ -79,7 +77,7 @@ function Announcement() {
       </div>
       {values.text.trim() && (
         <div>
-          <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-stone-400">Preview</p>
+          <p className="mb-1.5 text-[12px] font-medium text-stone-500">Preview</p>
           <div className="overflow-hidden rounded-xl border border-[var(--line)]">
             <AnnouncementBanner audience={values.audience === "all" ? "candidate" : values.audience} forcePreview={{ ...values, enabled: true }} />
           </div>
@@ -133,7 +131,7 @@ function ModelSettings() {
 
   return (
     <Card className="max-w-3xl p-6">
-      <CardHeader icon={Settings} title="Models and limits" subtitle="A model outside the allowed list is refused by the server." />
+      <CardHeader title="Models and limits" subtitle="A model outside the allowed list is refused by the server." />
       <p className="mt-3 rounded-xl bg-stone-50 p-3 text-[12px] leading-relaxed text-stone-500">
         API keys are not stored here and are never shown. They are read from the server's environment.
       </p>
@@ -148,7 +146,7 @@ function ModelSettings() {
               onChange={(e) => { setDraft({ ...values, [field.key]: e.target.value }); setErrors((x) => ({ ...x, [field.key]: "" })); setGeneral(""); }}
               className="field mt-1.5"
             />
-            {field.hint && !errors[field.key] && <span className="mt-1 block text-[11.5px] font-normal text-stone-400">{field.hint}</span>}
+            {field.hint && !errors[field.key] && <span className="mt-1 block text-[12px] font-normal text-stone-400">{field.hint}</span>}
             {errors[field.key] && <span role="alert" className="mt-1 block text-[12px] font-normal text-red-700">{errors[field.key]}</span>}
           </label>
         ))}
@@ -159,7 +157,7 @@ function ModelSettings() {
           {busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Save
         </button>
         {dirty && <button type="button" onClick={() => { setDraft(null); setErrors({}); setGeneral(""); }} className="text-[12.5px] font-semibold text-stone-500 hover:text-ink">Reset</button>}
-        {base.updated_at && <span className="ml-auto text-[11.5px] text-stone-400">Last changed {formatDate(base.updated_at)}</span>}
+        {base.updated_at && <span className="ml-auto text-[12px] text-stone-400">Last changed {formatDate(base.updated_at)}</span>}
       </div>
       {remote.status === "error" && <InlineError message={remote.error.message} onRetry={remote.reload} />}
     </Card>
@@ -189,7 +187,7 @@ function Prompts() {
                 {prompt.model_role && <Badge tone="neutral">{prompt.model_role}</Badge>}
               </div>
               <h2 className="mt-2 text-[15px] font-semibold text-ink">{eventTypeLabel(prompt.key)}</h2>
-              <p className="text-[11.5px] text-stone-500">{prompt.key}</p>
+              <p className="text-[12px] text-stone-500">{prompt.key}</p>
               <button type="button" onClick={() => setOpenKey(prompt.key)} className="btn-secondary mt-3 !h-9 text-[12.5px]"><History size={14} /> Versions</button>
             </Card>
           ))}
@@ -267,7 +265,7 @@ function PromptVersions({ promptKey, onClose, onChanged }) {
                 User text
                 <textarea value={draft.user_text} rows={8} onChange={(e) => { setDraft((d) => ({ ...d, user_text: e.target.value })); setError(""); }} className="field mt-1.5 !h-auto py-2.5 font-mono text-[12px]" />
               </label>
-              <p className="text-[11.5px] leading-relaxed text-stone-500">
+              <p className="text-[12px] leading-relaxed text-stone-500">
                 A new version must pass schema validation and keep every placeholder the current version uses. If it scores worse, roll back.
               </p>
               <div className="flex gap-2">
@@ -293,10 +291,10 @@ function PromptVersions({ promptKey, onClose, onChanged }) {
                       </button>
                     )}
                   </div>
-                  <p className="mt-1.5 text-[11.5px] text-stone-400">{row.created_by || "System"} · {formatDate(row.created_at)}</p>
+                  <p className="mt-1.5 text-[12px] text-stone-400">{row.created_by || "System"} · {formatDate(row.created_at)}</p>
                   <details className="mt-2">
                     <summary className="cursor-pointer text-[12.5px] font-semibold text-brand">Show the prompt</summary>
-                    <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-xl bg-stone-50 p-3 text-[11.5px] leading-relaxed text-stone-600">{row.system_text}
+                    <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-xl bg-stone-50 p-3 text-[12px] leading-relaxed text-stone-600">{row.system_text}
 
 {row.user_text}</pre>
                   </details>

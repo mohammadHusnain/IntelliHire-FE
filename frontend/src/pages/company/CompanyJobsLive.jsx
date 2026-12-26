@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Briefcase, CalendarClock, Check, ChevronLeft, ChevronRight, Copy, CopyPlus, Eye, Loader2, MapPin, Pencil, Plus, RotateCcw, SearchX, Trash2, Users, WifiOff, XCircle } from "lucide-react";
-import { Badge, Card, EmptyState, PageHeader } from "@/components/app/primitives";
-import { ActionDialog, SearchField, Tabs } from "@/components/admin/primitives";
+import { Briefcase, CalendarClock, Check, Copy, CopyPlus, Eye, Loader2, MapPin, Pencil, Plus, RotateCcw, SearchX, Trash2, Users, WifiOff, XCircle } from "lucide-react";
+import { ActionDialog, Badge, Card, EmptyState, PageHeader, Pager, SearchField, Tabs } from "@/components/app/primitives";
 import Reveal from "@/components/shared/Reveal";
 import CompanyBlocked from "@/components/company/CompanyBlocked";
 import ReopenDialog from "@/components/jobs/ReopenDialog";
@@ -101,8 +100,7 @@ export default function CompanyJobsLive() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Roles"
-        title={<>Your <em>roles</em></>}
+        title="Roles"
         subtitle="Every role you post gets its own application link and form."
         actions={canEdit && <Link to={ROUTES.COMPANY.JOB_CREATE} className="btn-primary"><Plus size={16} /> Post a role</Link>}
       />
@@ -233,13 +231,7 @@ export default function CompanyJobsLive() {
         </div>
       )}
 
-      {pages > 1 && (
-        <nav aria-label="Pages" className="flex items-center justify-between gap-3">
-          <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} className="btn-secondary disabled:opacity-50"><ChevronLeft size={16} /> Previous</button>
-          <span className="text-[13px] text-stone-500">Page {page} of {pages}</span>
-          <button type="button" onClick={() => setPage((p) => p + 1)} disabled={!list.data?.hasNext} className="btn-secondary disabled:opacity-50">Next <ChevronRight size={16} /></button>
-        </nav>
-      )}
+      {pages > 1 && <Pager page={page} onPage={setPage} pages={pages} hasNext={!!list.data?.hasNext} />}
 
       {confirm && (
         <ActionDialog

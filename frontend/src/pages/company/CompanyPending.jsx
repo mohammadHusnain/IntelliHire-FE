@@ -45,7 +45,7 @@ export default function CompanyPending() {
   const reason = user?.statusReason || company.data?.rejection_reason || "";
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#FAFAF9] font-sans text-stone-700 antialiased">
+    <div className="flex min-h-dvh flex-col bg-[var(--page)] font-sans text-stone-700 antialiased">
       <div aria-hidden className="bg-dot-grid pointer-events-none fixed inset-0 opacity-50 [mask-image:radial-gradient(ellipse_at_top,#000_20%,transparent_70%)]" />
 
       <header className="relative flex items-center justify-between px-5 py-5 sm:px-8">

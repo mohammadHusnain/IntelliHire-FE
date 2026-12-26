@@ -2,8 +2,8 @@
 // (strengths, weaknesses, advice) can arrive a few seconds later and this page picks them up by itself.
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { AlertTriangle, Check, CircleHelp, Clock, Lightbulb, Loader2, Play, RefreshCw, Sparkles, X } from "lucide-react";
-import { Badge, Card, CardHeader, PageHeader, ScoreRing, StatTile } from "@/components/app/primitives";
+import { AlertTriangle, Check, CircleHelp, Clock, Loader2, Play, RefreshCw, X } from "lucide-react";
+import { Badge, Card, CardHeader, PageHeader, ScoreRing, StatStrip, StatTile } from "@/components/app/primitives";
 import { Busy, Err, SkillBar } from "@/components/candidate/assessments/parts";
 import { assessmentsApi as api } from "@/api/assessmentsApi";
 import { useRemote } from "@/hooks/useRemote";
@@ -41,7 +41,7 @@ function Review({ question }) {
   return (
     <li className="rounded-2xl border border-[var(--line)] p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Question {question.position}</span>
+        <span className="text-[12px] font-medium text-stone-500">Question {question.position}</span>
         <Badge tone="neutral">{question.topic}</Badge>
         <Badge tone={r.tone} className="ml-auto"><Icon size={12} /> {r.label}</Badge>
       </div>
@@ -55,16 +55,16 @@ function Review({ question }) {
             <li key={index} className={`flex items-start gap-3 rounded-xl border p-3 text-[13.5px] ${style}`}>
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-[12px] font-bold text-stone-600 ring-1 ring-stone-200">{OPTION_LETTERS[index]}</span>
               <span className="flex-1 whitespace-pre-line pt-0.5 text-stone-800">{option}</span>
-              {isCorrect && <span className="shrink-0 text-[11.5px] font-semibold text-emerald-700">Correct answer</span>}
-              {isPicked && !isCorrect && <span className="shrink-0 text-[11.5px] font-semibold text-red-700">Your answer</span>}
-              {isPicked && isCorrect && <span className="shrink-0 text-[11.5px] font-semibold text-emerald-700">· Your answer</span>}
+              {isCorrect && <span className="shrink-0 text-[12px] font-semibold text-emerald-700">Correct answer</span>}
+              {isPicked && !isCorrect && <span className="shrink-0 text-[12px] font-semibold text-red-700">Your answer</span>}
+              {isPicked && isCorrect && <span className="shrink-0 text-[12px] font-semibold text-emerald-700">· Your answer</span>}
             </li>
           );
         })}
       </ol>
       {question.selected_index == null && <p className="mt-2 text-[12.5px] text-stone-500">You did not answer this question.</p>}
       <div className="mt-3 rounded-xl bg-stone-50 p-3">
-        <p className="text-[11.5px] font-semibold uppercase tracking-wide text-stone-400">Why</p>
+        <p className="text-[12px] font-medium text-stone-500">Why</p>
         <p className="mt-1 whitespace-pre-line text-[13.5px] leading-relaxed text-stone-700">{question.explanation}</p>
       </div>
     </li>
@@ -120,7 +120,7 @@ export default function AssessmentReportPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow={`${r.job_role} · attempt ${r.number}`} title={<>{r.title} <em>report</em></>}
+      <PageHeader context={`${r.job_role} · attempt ${r.number}`} title={<>{r.title} report</>}
         subtitle={`${formatDate(r.submitted_at)} · ${difficultyLabel(r.difficulty)} · ${r.skills.join(", ")}`}
         actions={<><Link to="/candidate/assessments" className="btn-secondary">All assessments</Link><Link to={`/candidate/assessments/${r.assessment_id}`} className="btn-primary"><Play size={15} /> Retake</Link></>} />
 
@@ -132,12 +132,12 @@ export default function AssessmentReportPage() {
 
       <Card className="grid gap-6 p-6 sm:grid-cols-[auto_1fr] sm:items-center">
         <div className="mx-auto"><ScoreRing score={s.percentage ?? 0} label="%" size={140} /></div>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatTile icon={Check} label="Correct" value={s.correct} hint={`of ${s.total_questions}`} />
-          <StatTile icon={X} label="Incorrect" value={s.incorrect} />
-          <StatTile icon={CircleHelp} label="Unanswered" value={s.unanswered} />
-          <StatTile icon={Clock} label="Time taken" value={formatTaken(r.time_taken_seconds)} hint={`of ${r.duration_minutes} min`} />
-        </div>
+        <StatStrip>
+          <StatTile label="Correct" value={s.correct} hint={`of ${s.total_questions}`} />
+          <StatTile label="Incorrect" value={s.incorrect} />
+          <StatTile label="Unanswered" value={s.unanswered} />
+          <StatTile label="Time taken" value={formatTaken(r.time_taken_seconds)} hint={`of ${r.duration_minutes} min`} />
+        </StatStrip>
       </Card>
       <p className="-mt-3 text-[12.5px] text-stone-500">
         Marks: <strong className="text-ink">{s.marks}/{s.total_questions}</strong> · accuracy <strong className="text-ink">{formatScore(s.percentage)}</strong>
@@ -153,7 +153,7 @@ export default function AssessmentReportPage() {
         </Card>
 
         <Card className="p-6">
-          <CardHeader icon={Sparkles} title="Strengths and weaknesses" />
+          <CardHeader title="Strengths and weaknesses" />
           {waiting && <p className="mt-4 flex items-center gap-2 text-[13px] text-stone-500" role="status"><Loader2 size={16} className="animate-spin text-brand" /> Writing your feedback… this page updates by itself.</p>}
           {r.insights_status === "failed" && (
             <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 p-3 text-[13px] text-amber-900">
@@ -163,21 +163,21 @@ export default function AssessmentReportPage() {
           )}
           {ins && <p className="mt-3 text-[13.5px] leading-relaxed text-stone-700">{ins.summary}</p>}
           {(ins?.strengths?.length || r.skill_levels.strong.length) > 0 && (
-            <div className="mt-4"><p className="text-[12px] font-semibold uppercase tracking-wide text-emerald-700">Strengths</p>
+            <div className="mt-4"><p className="text-[12px] font-medium text-emerald-700">Strengths</p>
               <List tone="bg-emerald-500" items={ins?.strengths?.length ? ins.strengths : r.skill_levels.strong.map((k) => `Strong result in ${k}`)} /></div>
           )}
           {(ins?.weaknesses?.length || r.skill_levels.weak.length) > 0 && (
-            <div className="mt-4"><p className="text-[12px] font-semibold uppercase tracking-wide text-red-700">Weaknesses</p>
+            <div className="mt-4"><p className="text-[12px] font-medium text-red-700">Weaknesses</p>
               <List tone="bg-red-500" items={ins?.weaknesses?.length ? ins.weaknesses : r.skill_levels.weak.map((k) => `Needs work: ${k}`)} /></div>
           )}
           {ins?.improvement_areas?.length > 0 && (
-            <div className="mt-4"><p className="text-[12px] font-semibold uppercase tracking-wide text-amber-700">Areas to improve</p><List tone="bg-amber-500" items={ins.improvement_areas} /></div>
+            <div className="mt-4"><p className="text-[12px] font-medium text-amber-700">Areas to improve</p><List tone="bg-amber-500" items={ins.improvement_areas} /></div>
           )}
         </Card>
       </div>
 
       <Card className="p-6">
-        <CardHeader icon={Lightbulb} title="What to do next" />
+        <CardHeader title="What to do next" />
         <p className="mt-3 rounded-xl bg-brand-soft p-3 text-[13.5px] text-ink">
           <strong>Suggested next level: {difficultyLabel(r.next_difficulty)}.</strong> {r.next_difficulty_reason}
         </p>
@@ -186,16 +186,16 @@ export default function AssessmentReportPage() {
             {ins.recommendations.map((rec) => (
               <li key={rec.topic} className="rounded-xl border border-[var(--line)] p-4">
                 <p className="text-[14px] font-semibold text-ink">{rec.topic}</p>
-                <p className="mt-2 text-[12px] font-semibold uppercase tracking-wide text-stone-400">Study</p>
+                <p className="mt-2 text-[12px] font-medium text-stone-500">Study</p>
                 <p className="text-[13.5px] text-stone-700">{rec.study}</p>
-                <p className="mt-2 text-[12px] font-semibold uppercase tracking-wide text-stone-400">Practise</p>
+                <p className="mt-2 text-[12px] font-medium text-stone-500">Practise</p>
                 <p className="text-[13.5px] text-stone-700">{rec.practice}</p>
               </li>
             ))}
           </ul>
         )}
         {ins?.interview_focus?.length > 0 && (
-          <div className="mt-4"><p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Focus on these before an interview</p>
+          <div className="mt-4"><p className="text-[12px] font-medium text-stone-500">Focus on these before an interview</p>
             <div className="mt-2 flex flex-wrap gap-1.5">{ins.interview_focus.map((k) => <Badge key={k} tone="brand">{k}</Badge>)}</div></div>
         )}
         <div className="mt-5 flex flex-wrap gap-2">

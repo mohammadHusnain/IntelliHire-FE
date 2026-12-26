@@ -237,7 +237,7 @@ export default function CodingSolvePage() {
   return (
     <div className="flex h-screen min-h-[640px] flex-col bg-[var(--bg,#faf9f7)]">
       <header className="z-20 border-b border-[var(--line)] bg-white">
-        <div className="flex flex-wrap items-center gap-3 px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
           <div className="min-w-0 flex-1">
             <p className="truncate text-[14px] font-semibold text-ink">{problem.title}</p>
             <p className="flex flex-wrap items-center gap-1.5 text-[12px] text-stone-500">
@@ -248,7 +248,8 @@ export default function CodingSolvePage() {
           <span className="flex items-center gap-1.5 text-[12px] text-stone-500" aria-live="polite">
             {saveState === "error" ? <><CloudOff size={14} className="text-red-600" /> Not saved, retrying</> : saveState === "saving" ? <><Loader2 size={14} className="animate-spin" /> Saving</> : <><Check size={14} className="text-emerald-600" /> Saved</>}
           </span>
-          <span role="timer" aria-label="Time left" className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[15px] font-semibold tabular-nums ${low ? "bg-red-50 text-red-700" : "bg-stone-100 text-ink"}`}>
+          <span aria-hidden="true" className="basis-full sm:hidden" />
+          <span role="timer" aria-label="Time left" className={`mr-auto flex items-center gap-1.5 sm:mr-0 rounded-full px-3.5 py-1.5 text-[15px] font-semibold tabular-nums ${low ? "bg-red-50 text-red-700" : "bg-stone-100 text-ink"}`}>
             <Timer size={15} /> {formatClock(left)}
           </span>
           <button type="button" onClick={() => execute(false)} disabled={!canRun} className="btn-secondary !h-10" title="Run the visible tests (Ctrl+Enter)">
@@ -266,17 +267,17 @@ export default function CodingSolvePage() {
         <section aria-label="Problem" className="min-h-0 overflow-y-auto rounded-2xl border border-[var(--line)] bg-white p-5">
           <h1 className="text-[17px] font-semibold text-ink">{problem.title}</h1>
           <p className="mt-3 whitespace-pre-line text-[14px] leading-relaxed text-stone-700">{problem.statement}</p>
-          {problem.input_format && <div className="mt-4"><p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Input</p><p className="mt-1 whitespace-pre-line text-[13.5px] text-stone-700">{problem.input_format}</p></div>}
-          {problem.output_format && <div className="mt-4"><p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Output</p><p className="mt-1 whitespace-pre-line text-[13.5px] text-stone-700">{problem.output_format}</p></div>}
+          {problem.input_format && <div className="mt-4"><p className="text-[12px] font-medium text-stone-500">Input</p><p className="mt-1 whitespace-pre-line text-[13.5px] text-stone-700">{problem.input_format}</p></div>}
+          {problem.output_format && <div className="mt-4"><p className="text-[12px] font-medium text-stone-500">Output</p><p className="mt-1 whitespace-pre-line text-[13.5px] text-stone-700">{problem.output_format}</p></div>}
           {problem.constraints.length > 0 && (
             <div className="mt-4">
-              <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Constraints</p>
+              <p className="text-[12px] font-medium text-stone-500">Constraints</p>
               <ul className="mt-1 list-disc space-y-1 pl-5 text-[13.5px] text-stone-700">{problem.constraints.map((c) => <li key={c}>{c}</li>)}</ul>
             </div>
           )}
           {isSql && problem.sql_schema && <div className="mt-4"><Pre label="Tables">{problem.sql_schema}</Pre><p className="mt-1 text-[12px] text-stone-500">{problem.order_matters ? "The order of the rows is checked." : "The order of the rows does not matter."} Print values with a plain SELECT.</p></div>}
           <div className="mt-5 space-y-3">
-            <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Examples</p>
+            <p className="text-[12px] font-medium text-stone-500">Examples</p>
             {problem.visible_tests.map((t) => (
               <div key={t.id} className="grid gap-2 sm:grid-cols-2">
                 <Pre label={isSql ? `Example ${t.position}: data` : `Example ${t.position}: input`}>{t.input}</Pre>
@@ -293,7 +294,7 @@ export default function CodingSolvePage() {
           <Suspense fallback={<Busy label="Loading the editor" />}>
             <CodeEditor value={code} onChange={edit} mode={problem.editor} height="min(46vh, 420px)" label={`${languageLabel(problem.language)} code editor`} readOnly={submitting} />
           </Suspense>
-          <p className="-mt-1 text-[11.5px] text-stone-400">Tab indents. Press Esc then Tab to move focus out of the editor. Ctrl+Enter runs the visible tests.</p>
+          <p className="-mt-1 text-[12px] text-stone-400">Tab indents. Press Esc then Tab to move focus out of the editor. Ctrl+Enter runs the visible tests.</p>
 
           <div className="flex min-h-0 flex-1 flex-col rounded-2xl border border-[var(--line)] bg-white">
             <div className="flex items-center gap-1 border-b border-[var(--line)] px-3 pt-2" role="tablist" aria-label="Results">
@@ -303,7 +304,7 @@ export default function CodingSolvePage() {
                   {label}
                 </button>
               ))}
-              <span className="ml-auto pb-2 text-[11.5px] text-stone-400">{runsLeft == null ? "" : `${runsLeft} run${runsLeft === 1 ? "" : "s"} left`}</span>
+              <span className="ml-auto pb-2 text-[12px] text-stone-400">{runsLeft == null ? "" : `${runsLeft} run${runsLeft === 1 ? "" : "s"} left`}</span>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-3" role="tabpanel">
               {runError && <Err message={runError} />}

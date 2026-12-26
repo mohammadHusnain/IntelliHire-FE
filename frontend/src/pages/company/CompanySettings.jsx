@@ -184,7 +184,7 @@ export default function CompanySettings() {
   const panels = {
     company: (
       <Card className="p-6">
-        <CardHeader icon={Building2} title="Company profile" subtitle="What candidates see on your roles" action={<Saved tick={tick} />} />
+        <CardHeader title="Company profile" subtitle="What candidates see on your roles" action={<Saved tick={tick} />} />
         {!USE_MOCK_API && (
           <div className="mt-6 flex items-center gap-4">
             <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[var(--line)] bg-stone-50 text-stone-400">
@@ -259,7 +259,7 @@ export default function CompanySettings() {
     ),
     notifications: (
       <Card className="p-6">
-        <CardHeader icon={Bell} title="Notifications" subtitle="What we tell you about" action={<Saved tick={tick} />} />
+        <CardHeader title="Notifications" subtitle="What we tell you about" action={<Saved tick={tick} />} />
         {USE_MOCK_API ? (
           <ul className="mt-6 divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)]">
             {[
@@ -286,7 +286,7 @@ export default function CompanySettings() {
     security: (
       <div className="space-y-6">
         <Card className="p-6">
-          <CardHeader icon={Lock} title="Change password" subtitle="At least 8 characters, different from your current one" />
+          <CardHeader title="Change password" subtitle="At least 8 characters, different from your current one" />
           <form onSubmit={changePassword} noValidate className="mt-6 max-w-md space-y-4">
             <AuthField label="Current password" icon={Lock} type="password" autoComplete="current-password" value={pwd.current} onChange={(e) => { setPwd((x) => ({ ...x, current: e.target.value })); setPwdErrors((er) => ({ ...er, current: "" })); }} error={pwdErrors.current} />
             <AuthField label="New password" icon={Lock} type="password" autoComplete="new-password" value={pwd.next} onChange={(e) => { setPwd((x) => ({ ...x, next: e.target.value })); setPwdErrors((er) => ({ ...er, next: "" })); }} error={pwdErrors.next} />
@@ -297,7 +297,7 @@ export default function CompanySettings() {
           </form>
         </Card>
         <Card className="p-6">
-          <CardHeader icon={ShieldCheck} title="Account" subtitle={USE_MOCK_API ? "Signed in as the company owner" : "Your sign-in and your company"} />
+          <CardHeader title="Account" subtitle={USE_MOCK_API ? "Signed in as the company owner" : "Your sign-in and your company"} />
           <dl className="mt-5 divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)]">
             {[["Email", USE_MOCK_API ? record.profile.email : account?.email], ["Account type", <Badge key="t" tone="dark">Company</Badge>], ["Member since", record.profile.createdAt ? formatDate(record.profile.createdAt, { day: "numeric", month: "long", year: "numeric" }) : "—"], ...(USE_MOCK_API ? [] : [["Your role", memberRoleLabel(account?.memberRole) || "—"]])].map(([k, v]) => (
               <div key={k} className="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-5">
@@ -314,7 +314,7 @@ export default function CompanySettings() {
     ),
     data: (
       <Card className="p-6">
-        <CardHeader icon={Download} title="Export your data" subtitle="Roles, applicants and team, as JSON" />
+        <CardHeader title="Export your data" subtitle="Roles, applicants and team, as JSON" />
         <div className="mt-5 flex flex-col gap-4 rounded-2xl bg-stone-50 p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[13.5px] text-stone-600">
             {USE_MOCK_API
@@ -334,7 +334,7 @@ export default function CompanySettings() {
 
   return (
     <div>
-      <PageHeader eyebrow="Settings" title={<>Company <em>settings</em></>} subtitle="Your public profile, notifications and account." />
+      <PageHeader title="Settings" subtitle="Your public profile, notifications and account." />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
         <Reveal className="min-w-0">
           <nav aria-label="Settings sections" className="lg:sticky lg:top-24">
@@ -348,7 +348,7 @@ export default function CompanySettings() {
                       type="button"
                       onClick={() => setTab(t.id)}
                       aria-current={on ? "page" : undefined}
-                      className={`flex w-full items-center gap-2.5 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-left text-[14px] font-medium transition-all duration-200 ${
+                      className={`flex w-full items-center gap-2.5 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-left text-[14px] font-medium transition-colors duration-200 ${
                         on ? "bg-white text-ink shadow-[0_1px_2px_rgba(13,13,13,0.06)] ring-1 ring-[var(--line)]" : "text-stone-500 hover:bg-white/70 hover:text-ink"
                       }`}
                     >

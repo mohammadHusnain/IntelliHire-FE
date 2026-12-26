@@ -5,6 +5,7 @@ import { ROLES } from "@/config/routes";
 import {
   ADMIN, AdminLayout, CANDIDATE, CANDIDATE_FOCUS, COMPANY, COMPANY_FOCUS, CandidateGate, CandidateLayout, CompanyGate, CompanyLayout, GUEST, NotFoundPage, PUBLIC,
 } from "@/config/pages";
+import PortalArea from "@/components/app/shell/PortalArea";
 import { Loader2 } from "lucide-react";
 import Preloader from "@/components/app/Preloader";
 import Toaster from "@/components/shared/Toaster";
@@ -25,6 +26,7 @@ const screens = (list) => list.map(([path, Page]) => <Route key={path} path={pat
 function App() {
   return (
     <BrowserRouter>
+      <PortalArea />
       <AuthProvider>
         <Suspense fallback={<PageLoader />}>
           <Routes>

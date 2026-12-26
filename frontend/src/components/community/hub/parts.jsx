@@ -1,8 +1,7 @@
 // Small pieces shared by the hub panels: a person's picture, a reason dialog, a menu and the reaction bar.
 import { useId, useState } from "react";
 import { Loader2, MoreHorizontal, SmilePlus } from "lucide-react";
-import { Drawer } from "@/components/admin/primitives";
-import { Badge } from "@/components/app/primitives";
+import { Badge, Drawer } from "@/components/app/primitives";
 import { InlineError } from "@/components/community/communityParts";
 import { RESTRICT_DAYS, hubErrorText, reactionOf, REACTIONS } from "@/lib/communityHub";
 import { initials } from "@/lib/candidateStats";

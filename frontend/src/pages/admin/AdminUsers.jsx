@@ -1,10 +1,19 @@
 import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  Award, Building2, Download, Globe, Mail, PauseCircle, PlayCircle, SearchX, Trash2, TrendingUp, UserRound, Users,
+  Award,
+  Building2,
+  Download,
+  Globe,
+  Mail,
+  PauseCircle,
+  PlayCircle,
+  SearchX,
+  Trash2,
+  TrendingUp,
+  UserRound,
 } from "lucide-react";
-import { Badge, Card, EmptyState, PageHeader, StatTile } from "@/components/app/primitives";
-import { ActionDialog, DataTable, Drawer, Field, SearchField, SelectField, Tabs } from "@/components/admin/primitives";
+import { ActionDialog, Badge, Card, DataTable, Drawer, EmptyState, Field, PageHeader, SearchField, Select, StatStrip, StatTile, Tabs } from "@/components/app/primitives";
 import { Avatar } from "@/components/app/HeaderMenus";
 import Reveal from "@/components/shared/Reveal";
 import { accountsApi } from "@/api/authApi";
@@ -208,8 +217,7 @@ export default function AdminUsers() {
         <p className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-[13px] text-amber-800">Showing the first 1,000 accounts. Narrow the list with search.</p>
       )}
       <PageHeader
-        eyebrow="Accounts"
-        title={<>Every <em>account</em> on the platform</>}
+        title="Users"
         subtitle="Candidates and employers, their status, and what they have done here."
         actions={
           <button type="button" onClick={exportCsv} className="btn-secondary">
@@ -218,12 +226,12 @@ export default function AdminUsers() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={Users} label="Accounts" value={counts.all} hint={`${counts.active} active`} />
-        <StatTile icon={UserRound} label="Candidates" value={counts.candidates} delay={60} />
-        <StatTile icon={Building2} label="Companies" value={counts.companies} delay={120} />
-        <StatTile icon={PauseCircle} label="Suspended" value={counts.suspended} delay={180} />
-      </div>
+      <StatStrip>
+        <StatTile label="Accounts" value={counts.all} hint={`${counts.active} active`} />
+        <StatTile label="Candidates" value={counts.candidates} />
+        <StatTile label="Companies" value={counts.companies} />
+        <StatTile label="Suspended" value={counts.suspended} />
+      </StatStrip>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <Tabs
@@ -237,8 +245,8 @@ export default function AdminUsers() {
           ]}
         />
         <SearchField value={query} onChange={setQuery} placeholder="Search name, email or company" className="flex-1" />
-        <SelectField label="Role" value={role} onChange={setRole} options={[{ value: "all", label: "All roles" }, { value: "candidate", label: "Candidates" }, { value: "company", label: "Companies" }]} />
-        <SelectField label="Sort" value={sort} onChange={setSort} options={Object.entries(SORTS).map(([k, v]) => ({ value: k, label: v.label }))} />
+        <Select label="Role" value={role} onChange={setRole} options={[{ value: "all", label: "All roles" }, { value: "candidate", label: "Candidates" }, { value: "company", label: "Companies" }]} />
+        <Select label="Sort" value={sort} onChange={setSort} options={Object.entries(SORTS).map(([k, v]) => ({ value: k, label: v.label }))} />
       </div>
 
       {selected.length > 0 && (
@@ -316,7 +324,7 @@ export default function AdminUsers() {
                   <div key={s.label} className="rounded-2xl border border-[var(--line)] bg-stone-50/60 p-3 text-center">
                     <Icon size={15} className="mx-auto text-stone-400" />
                     <p className="mt-1 font-display text-[20px] font-medium tabular-nums text-ink">{s.value}</p>
-                    <p className="text-[11.5px] text-stone-500">{s.label}</p>
+                    <p className="text-[12px] text-stone-500">{s.label}</p>
                   </div>
                 );
               })}
@@ -406,18 +414,18 @@ function ServerUserDetail({ userId }) {
       )}
       {counts.length > 0 && (
         <div>
-          <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Counts</p>
+          <p className="text-[12px] font-medium text-stone-500">Counts</p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {counts.map(([key, value]) => <Badge key={key} tone="neutral">{key.replaceAll("_", " ")}: {value}</Badge>)}
           </div>
         </div>
       )}
       <div>
-        <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Open flags</p>
+        <p className="text-[12px] font-medium text-stone-500">Open flags</p>
         <div className="mt-1.5"><OpenFlags flags={d.open_flags} /></div>
       </div>
       <div>
-        <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Recent activity</p>
+        <p className="text-[12px] font-medium text-stone-500">Recent activity</p>
         {(d.recent_activity || []).length === 0 ? (
           <p className="mt-1.5 text-[12.5px] text-stone-500">Nothing recorded for this account yet.</p>
         ) : (
@@ -426,7 +434,7 @@ function ServerUserDetail({ userId }) {
               <li key={event.id} className="rounded-lg border border-[var(--line)] px-3 py-2 text-[12px]">
                 <p className="font-semibold text-ink">{eventTypeLabel(event.event_type)}</p>
                 <p className="text-stone-500">{event.summary}</p>
-                <p className="text-[11px] text-stone-400">{relativeTime(event.created_at)}</p>
+                <p className="text-[12px] text-stone-400">{relativeTime(event.created_at)}</p>
               </li>
             ))}
           </ul>

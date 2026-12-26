@@ -1,10 +1,18 @@
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  Archive, Briefcase, CheckCircle2, Download, Globe2, Lock, PauseCircle, PlayCircle, Plus, SearchX, Users, X,
+  Archive,
+  CheckCircle2,
+  Download,
+  Globe2,
+  Lock,
+  PauseCircle,
+  PlayCircle,
+  Plus,
+  SearchX,
+  X,
 } from "lucide-react";
-import { Badge, Card, CardHeader, EmptyState, PageHeader, StatTile, Toggle } from "@/components/app/primitives";
-import { ActionDialog, DataTable, Drawer, Field, SearchField, SelectField, Tabs } from "@/components/admin/primitives";
+import { ActionDialog, Badge, Card, CardHeader, DataTable, Drawer, EmptyState, Field, PageHeader, SearchField, Select, StatStrip, StatTile, Tabs, Toggle } from "@/components/app/primitives";
 import Reveal from "@/components/shared/Reveal";
 import AuthField from "@/components/shared/AuthField";
 import { useCommunityStore } from "@/store/communityStore";
@@ -63,7 +71,7 @@ function EditDialog({ community, onSave, onClose }) {
 
   return createPortal(
     <div className="fixed inset-0 z-[150] flex items-center justify-center p-4" role="dialog" aria-modal="true">
-      <button type="button" aria-label="Close" onClick={onClose} className="animate-backdrop-in absolute inset-0 bg-ink/40 backdrop-blur-sm" />
+      <button type="button" aria-label="Close" onClick={onClose} className="animate-backdrop-in absolute inset-0 bg-ink/40" />
       <form onSubmit={submit} noValidate className="animate-modal-in relative max-h-[90dvh] w-full max-w-[520px] overflow-y-auto rounded-3xl bg-white p-6 shadow-[0_40px_80px_-30px_rgba(13,13,13,0.5)] sm:p-7">
         <button type="button" onClick={onClose} aria-label="Close" className="icon-btn absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full text-stone-400 hover:bg-stone-100">
           <X size={18} />
@@ -256,8 +264,7 @@ export default function AdminCommunities() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Communities"
-        title={<>Talent <em>communities</em></>}
+        title="Jobs and communities"
         subtitle="The catalogue candidates browse, and the requests waiting on private groups."
         actions={
           <>
@@ -271,12 +278,12 @@ export default function AdminCommunities() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={Globe2} label="Communities" value={counts.all} hint={`${counts.active} active`} />
-        <StatTile icon={Users} label="Join requests" value={counts.requests} hint={counts.requests ? "Needs review" : "All clear"} delay={60} />
-        <StatTile icon={PauseCircle} label="Paused" value={counts.paused} delay={120} />
-        <StatTile icon={Briefcase} label="Roles shared" value={catalogue.reduce((n, c) => n + c.postedJobs, 0)} delay={180} />
-      </div>
+      <StatStrip>
+        <StatTile label="Communities" value={counts.all} hint={`${counts.active} active`} />
+        <StatTile label="Join requests" value={counts.requests} hint={counts.requests ? "Needs review" : "All clear"} />
+        <StatTile label="Paused" value={counts.paused} />
+        <StatTile label="Roles shared" value={catalogue.reduce((n, c) => n + c.postedJobs, 0)} />
+      </StatStrip>
 
       <Tabs
         value={tab}
@@ -294,7 +301,7 @@ export default function AdminCommunities() {
         <Reveal>
           {requests.length ? (
             <Card className="p-6">
-              <CardHeader icon={Users} title="Waiting for a decision" subtitle="Approving adds the candidate and notifies them" />
+              <CardHeader title="Waiting for a decision" subtitle="Approving adds the candidate and notifies them" />
               <ul className="mt-5 space-y-3">
                 {requests.map((r, i) => (
                   <li
@@ -311,7 +318,7 @@ export default function AdminCommunities() {
                       {r.skills.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {r.skills.slice(0, 4).map((s) => (
-                            <span key={s} className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11.5px] font-medium text-stone-600">{s}</span>
+                            <span key={s} className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[12px] font-medium text-stone-600">{s}</span>
                           ))}
                         </div>
                       )}
@@ -336,7 +343,7 @@ export default function AdminCommunities() {
         <>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
             <SearchField value={query} onChange={setQuery} placeholder="Search name, description or tag" className="flex-1" />
-            <SelectField label="Category" value={category} onChange={setCategory} options={[{ value: "all", label: "All categories" }, ...CATEGORIES.map((c) => ({ value: c, label: c }))]} />
+            <Select label="Category" value={category} onChange={setCategory} options={[{ value: "all", label: "All categories" }, ...CATEGORIES.map((c) => ({ value: c, label: c }))]} />
           </div>
           <Reveal>
             <DataTable
@@ -382,7 +389,7 @@ export default function AdminCommunities() {
                 </button>
               )}
               {open.status !== "archived" && (
-                <button type="button" onClick={() => setDialog({ community: open })} className="btn-dark !bg-red-600 hover:!bg-red-700">
+                <button type="button" onClick={() => setDialog({ community: open })} className="btn-danger">
                   <Archive size={15} /> Archive
                 </button>
               )}
@@ -398,7 +405,7 @@ export default function AdminCommunities() {
             {[["Members", (open.members + (joinedCount[open.id] || 0)).toLocaleString()], ["Joined here", joinedCount[open.id] || 0], ["Roles", open.postedJobs]].map(([k, v]) => (
               <div key={k} className="rounded-2xl border border-[var(--line)] bg-stone-50/60 p-3 text-center">
                 <p className="font-display text-[20px] font-medium tabular-nums text-ink">{v}</p>
-                <p className="text-[11.5px] text-stone-500">{k}</p>
+                <p className="text-[12px] text-stone-500">{k}</p>
               </div>
             ))}
           </div>

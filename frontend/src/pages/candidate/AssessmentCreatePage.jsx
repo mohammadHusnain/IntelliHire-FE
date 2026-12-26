@@ -67,7 +67,7 @@ export default function AssessmentCreatePage() {
 
   return (
     <form onSubmit={submit} noValidate className="space-y-6">
-      <PageHeader eyebrow="Practice" title={<>New <em>assessment</em></>}
+      <PageHeader title="New assessment"
         subtitle="Tell us the role and what to test. The AI writes the questions; you sit the test when you are ready, and the clock only starts then." />
       <Card className="max-w-3xl space-y-6 p-6">
         <Field label="Assessment title" htmlFor="as-title" error={errors.title}>
@@ -78,7 +78,7 @@ export default function AssessmentCreatePage() {
         </Field>
         <Field label="Job description" htmlFor="as-description" hint="Optional. Paste the responsibilities and requirements; the questions follow them." error={errors.job_description}>
           <textarea id="as-description" value={form.job_description} maxLength={LIMITS.description} rows={5} onChange={(e) => set("job_description")(e.target.value)} className="field !h-auto py-3" />
-          <p className="mt-1 text-right text-[11.5px] text-stone-400">{form.job_description.length}/{LIMITS.description}</p>
+          <p className="mt-1 text-right text-[12px] text-stone-400">{form.job_description.length}/{LIMITS.description}</p>
         </Field>
         <div>
           <SkillsInput id="as-skills" label="Technologies and skills to test" value={form.skills} onChange={set("skills")} suggestions={SKILL_SUGGESTIONS} max={LIMITS.skills} error={errors.skills} />

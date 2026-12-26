@@ -2,8 +2,8 @@
 // doing over time. Nothing is computed here: the scores, the trend and each language's results come from the server.
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Award, Code2, Plus, Target, Trash2, TrendingUp } from "lucide-react";
-import { Badge, Card, CardHeader, EmptyState, PageHeader, StatTile, TrendChart } from "@/components/app/primitives";
+import { Code2, Plus, Trash2 } from "lucide-react";
+import { Badge, Card, CardHeader, EmptyState, PageHeader, StatStrip, StatTile, TrendChart } from "@/components/app/primitives";
 import ConfirmDialog from "@/components/shared/ConfirmDialog";
 import { Busy, Err, ScoreBadge, StatusBadge } from "@/components/candidate/coding/parts";
 import { codingApi as api } from "@/api/codingApi";
@@ -55,18 +55,17 @@ export default function CodingPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Practice"
-        title={<>Coding <em>challenges</em></>}
+        title="Coding"
         subtitle="Write, run and debug real code in the browser against the clock. Every submission is graded on hidden tests, then reviewed."
         actions={<Link to="/candidate/coding/new" className="btn-primary"><Plus size={15} /> New challenge</Link>}
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Code2} label="Challenges done" value={p?.attempts ?? "—"} />
-        <StatTile icon={Target} label="Best score" value={p?.best_score != null ? formatScore(p.best_score) : "—"} />
-        <StatTile icon={Award} label="Average" value={p?.average_score != null ? formatScore(p.average_score) : "—"} />
-        <StatTile icon={TrendingUp} label="Trend" value={p?.trend ? TREND_TEXT[p.trend] : "—"} hint={p?.trend ? undefined : "Needs 4 graded challenges"} />
-      </div>
+      <StatStrip>
+        <StatTile label="Challenges done" value={p?.attempts ?? "—"} />
+        <StatTile label="Best score" value={p?.best_score != null ? formatScore(p.best_score) : "—"} />
+        <StatTile label="Average" value={p?.average_score != null ? formatScore(p.average_score) : "—"} />
+        <StatTile label="Trend" value={p?.trend ? TREND_TEXT[p.trend] : "—"} hint={p?.trend ? undefined : "Needs 4 graded challenges"} />
+      </StatStrip>
 
       {points.length > 1 && (
         <Card className="p-5">
@@ -119,7 +118,7 @@ export default function CodingPage() {
                 <p className="mt-0.5 truncate text-[12px] text-stone-500">
                   {languageLabel(row.language)} · {difficultyLabel(row.difficulty)} · {kindLabel(row.kind)}{row.topic ? ` · ${row.topic}` : ""}
                 </p>
-                <p className="mt-0.5 text-[11.5px] text-stone-400">
+                <p className="mt-0.5 text-[12px] text-stone-400">
                   {formatDate(row.created_at)} · {row.duration_minutes} min
                   {row.attempts_count > 0 ? ` · ${row.attempts_count} attempt${row.attempts_count === 1 ? "" : "s"}` : ""}
                 </p>

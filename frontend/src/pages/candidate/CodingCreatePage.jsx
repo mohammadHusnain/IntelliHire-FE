@@ -60,7 +60,7 @@ export default function CodingCreatePage() {
 
   return (
     <form onSubmit={submit} noValidate className="space-y-6">
-      <PageHeader eyebrow="Practice" title={<>New coding <em>challenge</em></>}
+      <PageHeader title="New coding challenge"
         subtitle="Pick a language and a level. The AI writes a problem with tests; you write and run code in the editor against the clock, which only starts when you press Start." />
       {notReady && (
         <Card className="flex items-center gap-3 border-amber-200 p-4" role="alert">

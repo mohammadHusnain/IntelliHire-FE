@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { AlertTriangle, Check, CreditCard, ExternalLink, FileText, Gauge, Loader2, Lock, Receipt, ShieldCheck, WifiOff } from "lucide-react";
+import { AlertTriangle, Check, CreditCard, ExternalLink, FileText, Loader2, Lock, WifiOff } from "lucide-react";
 import { Badge, Card, CardHeader, EmptyState, PageHeader, ProgressBar } from "@/components/app/primitives";
 import Reveal from "@/components/shared/Reveal";
 import CompanyBlocked from "@/components/company/CompanyBlocked";
@@ -125,7 +125,7 @@ export default function CompanyBillingLive({ pollMs = POLL_MS }) {
   if (overview.status === "error" && !data) {
     return (
       <div className="space-y-6">
-        <PageHeader eyebrow="Billing" title={<>Plan and <em>usage</em></>} />
+        <PageHeader title="Billing" />
         <LoadFailed error={overview.error} onRetry={overview.reload} />
       </div>
     );
@@ -146,8 +146,7 @@ export default function CompanyBillingLive({ pollMs = POLL_MS }) {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Billing"
-        title={<>Plan and <em>usage</em></>}
+        title="Billing"
         subtitle="Your plan sets how many jobs can be open at once and how many CVs are analysed each month. Payments are handled by Stripe."
         actions={portalButton}
       />
@@ -179,7 +178,7 @@ export default function CompanyBillingLive({ pollMs = POLL_MS }) {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Reveal>
           <Card className="h-full p-6">
-            <CardHeader icon={ShieldCheck} title="Current plan" subtitle={plan.intendedFor} />
+            <CardHeader title="Current plan" subtitle={plan.intendedFor} />
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <p className="font-display text-[34px] font-medium leading-none tracking-[-0.02em] text-ink">{plan.name}</p>
               <Badge tone={sub.tone}>{sub.statusLabel}</Badge>
@@ -200,7 +199,7 @@ export default function CompanyBillingLive({ pollMs = POLL_MS }) {
 
         <Reveal delay={60}>
           <Card className="h-full p-6">
-            <CardHeader icon={Gauge} title="Usage" subtitle="What the plan allows and what is used now" />
+            <CardHeader title="Usage" subtitle="What the plan allows and what is used now" />
             <div className="mt-5 space-y-5">
               <Meter label="Active jobs" used={usage.activeJobs} max={usage.maxActiveJobs} hint={usage.activeJobs >= usage.maxActiveJobs ? "The limit is reached: close a job or upgrade to publish another." : "Open jobs at the same time. Drafts and closed jobs do not count."} />
               <Meter label="CV analyses this month" used={usage.cvAnalyses} max={usage.maxCvAnalyses} hint={usage.resetsAt ? `${usage.cvAnalyses >= usage.maxCvAnalyses ? "New CVs wait in the queue until " : "Starts again on "}${formatDate(usage.resetsAt)}.` : ""} />
@@ -252,7 +251,7 @@ export default function CompanyBillingLive({ pollMs = POLL_MS }) {
       {admin && (
         <Reveal delay={120}>
           <Card className="p-6">
-            <CardHeader icon={Receipt} title="Payment history" subtitle="Every payment of the subscription, with its invoice" />
+            <CardHeader title="Payment history" subtitle="Every payment of the subscription, with its invoice" />
             {payments.status === "error" && !rows.length ? (
               <LoadFailed error={payments.error} onRetry={payments.reload} />
             ) : payments.status === "loading" && !rows.length ? (
@@ -262,7 +261,7 @@ export default function CompanyBillingLive({ pollMs = POLL_MS }) {
             ) : (
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full min-w-[560px] text-left text-[13.5px]">
-                  <thead className="text-[12px] uppercase tracking-wide text-stone-400">
+                  <thead className="text-[12px] text-stone-500">
                     <tr><th className="py-2 font-medium">Date</th><th className="py-2 font-medium">Reference</th><th className="py-2 font-medium">Plan</th><th className="py-2 font-medium">Amount</th><th className="py-2 font-medium">Status</th><th className="py-2"><span className="sr-only">Invoice</span></th></tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--line)]">

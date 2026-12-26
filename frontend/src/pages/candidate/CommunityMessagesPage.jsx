@@ -61,7 +61,7 @@ export default function CommunityMessagesPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Talent communities" title={<>Private <em>messages</em></>} subtitle="Talk one to one with people who share a community with you. Only the two of you can read a conversation." />
+      <PageHeader title="Messages" subtitle="Talk one to one with people who share a community with you. Only the two of you can read a conversation." />
       <div className="grid gap-4 md:grid-cols-[300px_1fr]">
         <aside aria-label="Conversations" className={`${threadId ? "hidden md:block" : ""}`}>
           {threads === null ? (
@@ -82,11 +82,11 @@ export default function CommunityMessagesPage() {
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center justify-between gap-2">
                         <span className="truncate text-[13.5px] font-semibold text-ink">{t.other.fullName}</span>
-                        <span className="shrink-0 text-[11px] text-stone-400">{ago(t.lastMessageAt)}</span>
+                        <span className="shrink-0 text-[12px] text-stone-400">{ago(t.lastMessageAt)}</span>
                       </span>
                       <span className="block truncate text-[12px] text-stone-500">{t.lastMessage?.body}</span>
                     </span>
-                    {t.unread > 0 && <span className="rounded-full bg-brand px-1.5 text-[11px] font-semibold text-white" aria-label={`${t.unread} unread`}>{t.unread}</span>}
+                    {t.unread > 0 && <span className="rounded-full bg-brand px-1.5 text-[12px] font-semibold text-white" aria-label={`${t.unread} unread`}>{t.unread}</span>}
                   </button>
                 </li>
               ))}
@@ -237,7 +237,7 @@ function Conversation({ threadId, summary, bus, onBack, onChanged }) {
             <div key={m.id} className={`flex ${theirs ? "justify-start" : "justify-end"}`}>
               <div className={`max-w-[80%] rounded-2xl px-3 py-2 ${theirs ? "bg-stone-100 text-stone-800" : "bg-brand text-white"}`}>
                 <p className="whitespace-pre-line break-words text-[13.5px] leading-relaxed">{m.body}</p>
-                <p className={`mt-0.5 text-[10.5px] ${theirs ? "text-stone-400" : "text-white/70"}`}>{ago(m.createdAt)}</p>
+                <p className={`mt-0.5 text-[12px] ${theirs ? "text-stone-400" : "text-white/70"}`}>{ago(m.createdAt)}</p>
               </div>
             </div>
           );

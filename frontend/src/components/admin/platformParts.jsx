@@ -47,7 +47,7 @@ export function CountRow({ title, counts = {}, labelOf = (key) => key }) {
   const entries = Object.entries(counts);
   return (
     <div>
-      <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">{title}</p>
+      <p className="text-[12px] font-medium text-stone-500">{title}</p>
       {entries.length === 0 ? (
         <p className="mt-1.5 text-[12.5px] text-stone-500">Nothing yet.</p>
       ) : (
@@ -74,7 +74,7 @@ export function OpenFlags({ flags = [] }) {
         <li key={flag.id} className="rounded-xl border border-amber-200 bg-amber-50 p-3">
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge tone="warning">{flagStatusLabel(flag.status)}</Badge>
-            <span className="text-[11.5px] text-amber-900">{flagSourceLabel(flag.source)} · {relativeTime(flag.created_at)}</span>
+            <span className="text-[12px] text-amber-900">{flagSourceLabel(flag.source)} · {relativeTime(flag.created_at)}</span>
           </div>
           <p className="mt-1.5 text-[12.5px] text-amber-900">{flag.reason}</p>
         </li>
@@ -92,14 +92,14 @@ export function FlagSummary({ flag }) {
         {flagActionLabel(flag.actionTaken) && <Badge tone="success">{flagActionLabel(flag.actionTaken)}</Badge>}
       </div>
       <p className="mt-2 whitespace-pre-line text-[13px] leading-relaxed text-stone-700">{flag.reason}</p>
-      <p className="mt-1.5 text-[11.5px] text-stone-400">
+      <p className="mt-1.5 text-[12px] text-stone-400">
         {flagSourceLabel(flag.source)}
         {flag.reportedBy ? ` · ${flag.reportedBy}` : ""} · raised {relativeTime(flag.createdAt)}
       </p>
       {flag.resolutionNote && (
         <p className="mt-2 rounded-xl bg-stone-50 p-3 text-[12.5px] text-stone-600">
           {flag.resolutionNote}
-          {flag.resolvedBy ? <span className="mt-1 block text-[11.5px] text-stone-400">{flag.resolvedBy} · {formatDate(flag.resolvedAt)}</span> : null}
+          {flag.resolvedBy ? <span className="mt-1 block text-[12px] text-stone-400">{flag.resolvedBy} · {formatDate(flag.resolvedAt)}</span> : null}
         </p>
       )}
     </div>
@@ -111,13 +111,13 @@ export function ActivityRow({ event, onOpen }) {
     <tr className="transition-colors hover:bg-stone-50">
       <td className="px-4 py-3">
         <p className="font-semibold text-ink">{eventTypeLabel(event.eventType)}</p>
-        <p className="truncate text-[11.5px] text-stone-500">{event.summary}</p>
+        <p className="truncate text-[12px] text-stone-500">{event.summary}</p>
       </td>
       <td className="px-4 py-3 text-stone-600">{event.actor?.name || <span className="text-stone-400">System</span>}</td>
       <td className="px-4 py-3 text-stone-600">{event.targetType ? flagTargetLabel(event.targetType) : <span className="text-stone-400">—</span>}</td>
       <td className="whitespace-nowrap px-4 py-3 text-stone-600">{formatDate(event.createdAt)}</td>
       <td className="px-4 py-3 text-right">
-        <button type="button" onClick={onOpen} className="btn-secondary !h-8 !px-2.5 text-[11.5px]">Open</button>
+        <button type="button" onClick={onOpen} className="btn-secondary !h-8 !px-2.5 text-[12px]">Open</button>
       </td>
     </tr>
   );
@@ -129,7 +129,7 @@ export function HealthLine({ label, ok, detail }) {
     <div className="flex items-center justify-between gap-3 py-2.5">
       <span className="text-[13px] text-stone-600">{label}</span>
       <span className="flex items-center gap-2">
-        {detail && <span className="text-[11.5px] text-stone-400">{detail}</span>}
+        {detail && <span className="text-[12px] text-stone-400">{detail}</span>}
         <Badge tone={okTone(ok)}>{okLabel(ok)}</Badge>
       </span>
     </div>

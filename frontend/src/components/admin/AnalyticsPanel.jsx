@@ -1,7 +1,7 @@
 // Platform analytics (GET /platform-admin/analytics/): interview mix, score bands, KPI averages, practice demand,
 // requested skills and weekly growth. Every chart is one measure in one hue with its value printed beside each bar,
 // and a native tooltip on hover; weekly growth is four small charts (one per measure), never one chart with two scales.
-import { BarChart3, Gauge, Layers, Mic, Sparkles, TrendingUp } from "lucide-react";
+import { BarChart3 } from "lucide-react";
 import { Card, CardHeader, EmptyState } from "@/components/app/primitives";
 import { ErrorPanel, Loading } from "@/components/admin/platformParts";
 import { metricLabel } from "@/lib/interviewMetrics";
@@ -47,7 +47,7 @@ function WeeklyColumns({ title, weeks, field }) {
             title={`Week of ${formatDate(w.week, { day: "numeric", month: "short" })}: ${w[field]}`} />
         ))}
       </div>
-      <div className="mt-1 flex justify-between text-[11px] text-stone-400">
+      <div className="mt-1 flex justify-between text-[12px] text-stone-400">
         <span>{formatDate(weeks[0]?.week, { day: "numeric", month: "short" })}</span>
         <span>this week</span>
       </div>
@@ -67,7 +67,7 @@ export default function AnalyticsPanel() {
   return (
     <div className="space-y-6">
       <Card className="p-6">
-        <CardHeader icon={TrendingUp} title="Weekly growth" subtitle="New records per week over the last 12 weeks; hover a column for its week." />
+        <CardHeader title="Weekly growth" subtitle="New records per week over the last 12 weeks; hover a column for its week." />
         <div className="mt-5 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
           <WeeklyColumns title="Users" weeks={a.weekly_growth} field="users" />
           <WeeklyColumns title="Companies" weeks={a.weekly_growth} field="companies" />
@@ -78,17 +78,17 @@ export default function AnalyticsPanel() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-6">
-          <CardHeader icon={Mic} title="Interview mix" subtitle="Interviews of each kind, deleted practice sessions excluded." />
+          <CardHeader title="Interview mix" subtitle="Interviews of each kind, deleted practice sessions excluded." />
           <div className="mt-5">{mix.length ? <BarList rows={mix} /> : <p className="text-[13px] text-stone-500">No interviews yet.</p>}</div>
         </Card>
         <Card className="p-6">
-          <CardHeader icon={Layers} title="Most practised roles" subtitle="Practice interviews by the role candidates chose." />
+          <CardHeader title="Most practised roles" subtitle="Practice interviews by the role candidates chose." />
           <div className="mt-5">{a.most_practised_roles?.length ? <BarList rows={a.most_practised_roles.map((r) => ({ label: r.role, value: r.sessions }))} /> : <p className="text-[13px] text-stone-500">No practice interviews yet.</p>}</div>
         </Card>
       </div>
 
       <Card className="p-6">
-        <CardHeader icon={BarChart3} title="Score distribution" subtitle="Evaluated interviews per 10-point band of the overall score, one chart per kind." />
+        <CardHeader title="Score distribution" subtitle="Evaluated interviews per 10-point band of the overall score, one chart per kind." />
         {bands.length === 0 ? <EmptyState className="mt-4" icon={BarChart3} title="No scored interviews yet" message="Scores appear here once interviews are evaluated." /> : (
           <div className="mt-5 grid gap-6 md:grid-cols-3">
             {bands.map(([kind, counts]) => (
@@ -102,7 +102,7 @@ export default function AnalyticsPanel() {
       </Card>
 
       <Card className="p-6">
-        <CardHeader icon={Gauge} title="Average KPI scores" subtitle="0 to 10, over the most recent evaluated interviews of each kind." />
+        <CardHeader title="Average KPI scores" subtitle="0 to 10, over the most recent evaluated interviews of each kind." />
         {kpis.length === 0 ? <p className="mt-4 text-[13px] text-stone-500">KPI averages appear once interviews are scored by the insights call.</p> : (
           <div className="mt-5 grid gap-6 md:grid-cols-3">
             {kpis.map(([kind, metrics]) => (
@@ -116,7 +116,7 @@ export default function AnalyticsPanel() {
       </Card>
 
       <Card className="p-6">
-        <CardHeader icon={Sparkles} title="Most requested skills" subtitle="Required skills across published roles." />
+        <CardHeader title="Most requested skills" subtitle="Required skills across published roles." />
         <div className="mt-5">{a.top_required_skills?.length ? <BarList rows={a.top_required_skills.map((s) => ({ label: s.skill, value: s.jobs }))} /> : <p className="text-[13px] text-stone-500">No published roles yet.</p>}</div>
       </Card>
     </div>

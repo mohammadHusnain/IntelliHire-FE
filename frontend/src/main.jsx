@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/dm-sans/opsz.css'
 import './styles/fonts.css'
 import './index.css'
+import './styles/portal.css'
 import App from './App.jsx'
 import { preloadPath } from './config/pages'
 

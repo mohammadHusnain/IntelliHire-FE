@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { AlertCircle, CalendarClock, CheckCircle2, ChevronDown, ChevronUp, Clock3, Eye, Loader2, RefreshCw, Send, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, ChevronDown, ChevronUp, Clock3, Eye, Loader2, RefreshCw, Send, X } from "lucide-react";
 import { Badge, Card, CardHeader } from "@/components/app/primitives";
 import ConfirmDialog from "@/components/shared/ConfirmDialog";
 import { interviewsApi } from "@/api/interviewsApi";
@@ -112,7 +112,7 @@ export default function TechnicalInterviewPanel({ applicationId, memberRole }) {
 
   return (
     <Card className="p-6">
-      <CardHeader icon={CalendarClock} title="Technical interview" subtitle="Technical interview invitations and candidate responses" />
+      <CardHeader title="Technical interview" subtitle="Technical interview invitations and candidate responses" />
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-stone-50 px-4 py-3">
         <p className="text-[13px] text-stone-600">
           Screening: <span className="font-semibold text-ink">{screening ? `${title(screening.status)}${screening.recommendation ? ` · ${title(screening.recommendation)}` : ""}` : "Not started"}</span>

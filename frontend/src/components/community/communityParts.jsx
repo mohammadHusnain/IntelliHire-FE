@@ -108,7 +108,7 @@ export function CandidateSummary({ candidate, extra }) {
     <div className="min-w-0">
       <p className="truncate text-[13.5px] font-semibold text-ink">{candidate.name}</p>
       {candidate.headline && <p className="truncate text-[12px] text-stone-500">{candidate.headline}</p>}
-      <p className="truncate text-[11.5px] text-stone-400">
+      <p className="truncate text-[12px] text-stone-400">
         {[candidate.institution, candidate.degree].filter(Boolean).join(" · ") || "No education recorded"}
       </p>
       {candidate.skills.length > 0 && (

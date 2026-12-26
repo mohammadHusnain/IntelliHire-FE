@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { BarChart3, Briefcase, Download, Printer, TrendingUp, Users } from "lucide-react";
-import { Card, CardHeader, EmptyState, PageHeader, ProgressBar, StatTile, TrendChart } from "@/components/app/primitives";
+import { BarChart3, Download, Printer } from "lucide-react";
+import { Card, CardHeader, EmptyState, PageHeader, ProgressBar, StatStrip, StatTile, TrendChart } from "@/components/app/primitives";
 import Reveal from "@/components/shared/Reveal";
 import { PIPELINE, companyStats, useCompanyRecord } from "@/store/companyStore";
 import { formatDate, scoreTone } from "@/lib/candidateStats";
@@ -86,7 +86,7 @@ export default function CompanyAnalytics() {
   if (!applicants.length) {
     return (
       <div>
-        <PageHeader eyebrow="Analytics" title={<>Your hiring <em>analytics</em></>} subtitle="Computed from your own roles and applicants." />
+        <PageHeader title="Analytics" subtitle="Computed from your own roles and applicants." />
         <EmptyState
           icon={BarChart3}
           title="Nothing to measure yet"
@@ -102,8 +102,7 @@ export default function CompanyAnalytics() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Analytics"
-        title={<>Your hiring <em>analytics</em></>}
+        title="Analytics"
         subtitle="Computed from your own roles and applicants, not sample data."
         actions={
           <>
@@ -117,17 +116,17 @@ export default function CompanyAnalytics() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={Briefcase} label="Open roles" value={stats.openJobs} hint={`${stats.jobs} in total`} />
-        <StatTile icon={Users} label="Applicants" value={stats.applicants} hint={`${stats.active} in play`} delay={60} />
-        <StatTile icon={TrendingUp} label="Shortlisted" value={stats.shortlisted} hint="interview or beyond" delay={120} />
-        <StatTile icon={BarChart3} label="Average CV match" value={stats.avgScore} suffix="/100" delay={180} />
-      </div>
+      <StatStrip>
+        <StatTile label="Open roles" value={stats.openJobs} hint={`${stats.jobs} in total`} />
+        <StatTile label="Applicants" value={stats.applicants} hint={`${stats.active} in play`} />
+        <StatTile label="Shortlisted" value={stats.shortlisted} hint="interview or beyond" />
+        <StatTile label="Average CV match" value={stats.avgScore} suffix="/100" />
+      </StatStrip>
 
       {weeks.length > 0 && (
         <Reveal>
           <Card className="p-6">
-            <CardHeader icon={TrendingUp} title="Applicants over time" subtitle="Per week, last eight weeks" />
+            <CardHeader title="Applicants over time" subtitle="Per week, last eight weeks" />
             <div className="mt-6">
               <TrendChart
                 points={weeks.map((w) => ({ label: formatDate(w.at, { day: "numeric", month: "short" }), value: w.count, sub: "applicants" }))}
@@ -142,7 +141,7 @@ export default function CompanyAnalytics() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Reveal className="min-w-0">
           <Card className="h-full p-6">
-            <CardHeader icon={TrendingUp} title="Pipeline conversion" subtitle="How far candidates get" />
+            <CardHeader title="Pipeline conversion" subtitle="How far candidates get" />
             <ul className="mt-5 space-y-3.5">
               {conversion.map((c, i) => (
                 <li key={c.stage} className="animate-fade-in-up" style={{ animationDelay: `${i * 60}ms` }}>
@@ -161,7 +160,7 @@ export default function CompanyAnalytics() {
 
         <Reveal delay={80} className="min-w-0">
           <Card className="h-full p-6">
-            <CardHeader icon={Users} title="CV match spread" subtitle="How well applicants fit your requirements" />
+            <CardHeader title="CV match spread" subtitle="How well applicants fit your requirements" />
             <ul className="mt-5 space-y-3.5">
               {[
                 { label: "Strong (70+)", min: 70, max: 101 },
@@ -185,14 +184,14 @@ export default function CompanyAnalytics() {
 
         <Reveal delay={120} className="min-w-0">
           <Card className="h-full p-6">
-            <CardHeader icon={Briefcase} title="Applicants by role" subtitle="Which roles attract interest" />
+            <CardHeader title="Applicants by role" subtitle="Which roles attract interest" />
             <Bars rows={byJob} total={applicants.length} tone="bg-ink" />
           </Card>
         </Reveal>
 
         <Reveal delay={160} className="min-w-0">
           <Card className="h-full p-6">
-            <CardHeader icon={Users} title="Where they came from" subtitle="Application source" />
+            <CardHeader title="Where they came from" subtitle="Application source" />
             <Bars rows={bySource} total={applicants.length} />
           </Card>
         </Reveal>

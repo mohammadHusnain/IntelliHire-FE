@@ -151,7 +151,7 @@ describe("CompanyApplicantsLive: the company-wide view", () => {
     const user = userEvent.setup();
     await screen.findByRole("region", { name: "Applied" });
     await user.selectOptions(screen.getByLabelText("Role"), "job-2");
-    expect(await screen.findByText(/pipeline for/i)).toHaveTextContent("Designer");
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Candidates" }).closest("header")).toHaveTextContent("Designer"));
     expect(within(screen.getByRole("region", { name: "Applied" })).queryByText("Person 1")).not.toBeInTheDocument();
   });
 });
@@ -159,7 +159,7 @@ describe("CompanyApplicantsLive: the company-wide view", () => {
 describe("CompanyApplicantsLive: one role", () => {
   it("opens on the job route with the server's own status_counts, and the role's name", async () => {
     const fake = mount({ at: "/company/jobs/job-1/candidates", rows: [row(1), row(2, { status: "shortlisted" }), row(3, { job: { id: "job-2", title: "Designer" } })] });
-    expect(await screen.findByText(/pipeline for/i)).toHaveTextContent("Django Engineer");
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Candidates" }).closest("header")).toHaveTextContent("Django Engineer"));
     expect(await screen.findByText("2 applications · 1 awaiting first review")).toBeInTheDocument();
     expect(fake.asked.filter((q) => q.page_size === "1" && q.jobId === "job-1")).toHaveLength(1);
     expect(fake.asked.some((q) => q.jobId === null && q.page_size === "1")).toBe(false);

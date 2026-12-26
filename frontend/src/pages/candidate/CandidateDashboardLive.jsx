@@ -3,8 +3,8 @@
 // written to browser storage; the profile fields come from the server through the candidate gate.
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Award, CheckCircle2, ChevronRight, Circle, FileBarChart2, Flame, Globe2, Lightbulb, Loader2, Mic, Target, TrendingUp, UserRound } from "lucide-react";
-import { Badge, Card, CardHeader, EmptyState, ProgressBar, ScoreRing, StatTile, TrendChart } from "@/components/app/primitives";
+import { ArrowRight, CheckCircle2, ChevronRight, Circle, Flame, Lightbulb, Loader2, Mic } from "lucide-react";
+import { Badge, Card, CardHeader, EmptyState, ProgressBar, ScoreRing, StatStrip, StatTile, TrendChart } from "@/components/app/primitives";
 import Reveal from "@/components/shared/Reveal";
 import CandidateApplicationOverview from "@/components/candidate/CandidateApplicationOverview";
 import { metricLabel } from "@/lib/interviewMetrics";
@@ -115,7 +115,7 @@ export default function CandidateDashboardLive() {
         </Reveal>
         <Reveal delay={100} className="min-w-0 lg:col-span-4">
           <Card className="flex h-full flex-col p-6">
-            <CardHeader icon={Flame} title="Practice rhythm" subtitle="From your practice history" />
+            <CardHeader title="Practice rhythm" subtitle="From your practice history" />
             <p className="mt-6 font-display text-[40px] font-semibold leading-none text-ink tabular-nums">{rhythm.thisWeek}</p>
             <p className="mt-1 text-[13.5px] text-stone-500">practice interview{rhythm.thisWeek === 1 ? "" : "s"} this week</p>
             <div className="mt-auto flex items-center gap-3 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 p-4">
@@ -135,23 +135,23 @@ export default function CandidateDashboardLive() {
         <p className="flex items-center justify-center gap-2 py-8 text-[13px] text-stone-500"><Loader2 size={16} className="animate-spin text-brand" /> Loading your practice history</p>
       ) : scored > 0 && (
         <>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <StatTile icon={Mic} label="Scored interviews" value={scored} />
-            <StatTile icon={TrendingUp} label="Average score" value={average} suffix="/100" delta={improvement || null} hint={improvement ? "since your first" : undefined} delay={60} />
-            <StatTile icon={Award} label="Best score" value={p.best_score} suffix="/100" delay={120} />
-            <StatTile icon={Target} label="Trend" value={p.trend || "—"} hint={p.trend ? undefined : "Needs 4 scored sessions"} delay={180} />
-          </div>
+          <StatStrip>
+            <StatTile label="Scored interviews" value={scored} />
+            <StatTile label="Average score" value={average} suffix="/100" delta={improvement || null} hint={improvement ? "since your first" : undefined} />
+            <StatTile label="Best score" value={p.best_score} suffix="/100" />
+            <StatTile label="Trend" value={p.trend || "—"} hint={p.trend ? undefined : "Needs 4 scored sessions"} />
+          </StatStrip>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <Reveal className="min-w-0 lg:col-span-8">
               <Card className="h-full p-6">
-                <CardHeader icon={TrendingUp} title="Score trend" subtitle={`${scored} scored interviews`}
+                <CardHeader title="Score trend" subtitle={`${scored} scored interviews`}
                   action={<Link to="/candidate/reports" className="inline-flex items-center gap-1 text-[13px] font-semibold text-stone-500 hover:text-brand">All reports <ChevronRight size={15} /></Link>} />
                 <div className="mt-6"><TrendChart points={points.map((x) => ({ label: formatDate(x.date, { day: "numeric", month: "short" }), value: x.score }))} height={220} /></div>
               </Card>
             </Reveal>
             <Reveal delay={100} className="min-w-0 lg:col-span-4">
               <Card className="flex h-full flex-col p-6">
-                <CardHeader icon={Target} title="KPI breakdown" subtitle="Average of your last 10 scored interviews" />
+                <CardHeader title="KPI breakdown" subtitle="Average of your last 10 scored interviews" />
                 {kpis.length === 0 ? <p className="mt-5 text-[13px] text-stone-500">Your KPI scores appear after your next scored interview.</p> : (
                   <ul className="mt-6 space-y-4">
                     {kpis.map(([k, v]) => (
@@ -180,7 +180,7 @@ export default function CandidateDashboardLive() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <Reveal className="min-w-0 lg:col-span-8">
           <Card className="h-full p-6">
-            <CardHeader icon={FileBarChart2} title="Recent interviews" subtitle={rows.length ? "Open any session for the full report" : "Your sessions will appear here"}
+            <CardHeader title="Recent interviews" subtitle={rows.length ? "Open any session for the full report" : "Your sessions will appear here"}
               action={rows.length > 0 && <Link to="/candidate/reports" className="inline-flex items-center gap-1 text-[13px] font-semibold text-stone-500 hover:text-brand">View all <ChevronRight size={15} /></Link>} />
             {history.status === "error" && <p role="alert" className="mt-4 text-[12.5px] text-red-700">{history.error.message}</p>}
             {rows.length ? (
@@ -209,7 +209,7 @@ export default function CandidateDashboardLive() {
           {completion.percent < 100 && (
             <Reveal delay={80}>
               <Card className="p-6">
-                <CardHeader icon={UserRound} title="Profile checklist" subtitle={`${completion.percent}% complete`} action={<ScoreRing score={completion.percent} size={44} stroke={5} label="" color="#F04E23" />} />
+                <CardHeader title="Profile checklist" subtitle={`${completion.percent}% complete`} action={<ScoreRing score={completion.percent} size={44} stroke={5} label="" color="#FF5A1F" />} />
                 <ul className="mt-5 space-y-1">
                   {completion.items.map((it) => (
                     <li key={it.key}>
@@ -225,7 +225,7 @@ export default function CandidateDashboardLive() {
           )}
           <Reveal delay={140}>
             <Card className="p-6">
-              <CardHeader icon={Globe2} title="Communities" subtitle={joined.length ? `Member of ${joined.length}` : "Find your people"}
+              <CardHeader title="Communities" subtitle={joined.length ? `Member of ${joined.length}` : "Find your people"}
                 action={<Link to="/candidate/communities" className="text-[12.5px] font-semibold text-stone-500 hover:text-brand">Browse</Link>} />
               {communities.status === "error" && <p role="alert" className="mt-4 text-[12.5px] text-red-700">{communities.error.message}</p>}
               {joined.length === 0 ? (

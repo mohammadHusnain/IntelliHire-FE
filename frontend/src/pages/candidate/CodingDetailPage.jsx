@@ -2,8 +2,8 @@
 // resumes) a sitting, and lists the finished attempts so the candidate can see whether they improved.
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { AlertTriangle, Clock, Code2, Loader2, Play, RefreshCw, Target } from "lucide-react";
-import { Badge, Card, CardHeader, PageHeader, StatTile } from "@/components/app/primitives";
+import { AlertTriangle, Loader2, Play, RefreshCw } from "lucide-react";
+import { Badge, Card, CardHeader, PageHeader, StatStrip, StatTile } from "@/components/app/primitives";
 import { Busy, Err, ScoreBadge, StatusBadge } from "@/components/candidate/coding/parts";
 import { codingApi as api } from "@/api/codingApi";
 import { useRemote } from "@/hooks/useRemote";
@@ -60,7 +60,7 @@ export default function CodingDetailPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow={languageLabel(c.language)} title={challengeTitle(c)} subtitle={`${difficultyLabel(c.difficulty)} · ${kindLabel(c.kind)}${c.topic ? ` · ${c.topic}` : ""}`}
+      <PageHeader context={languageLabel(c.language)} title={challengeTitle(c)} subtitle={`${difficultyLabel(c.difficulty)} · ${kindLabel(c.kind)}${c.topic ? ` · ${c.topic}` : ""}`}
         actions={<><Link to="/candidate/coding" className="btn-secondary">All challenges</Link>{ready && (
           <button type="button" onClick={start} disabled={busy === "start"} className="btn-primary">
             {busy === "start" ? <Loader2 size={15} className="animate-spin" /> : <Play size={15} />} {resuming ? "Resume challenge" : c.attempts_count ? "Try again" : "Start challenge"}
@@ -90,12 +90,12 @@ export default function CodingDetailPage() {
         </Card>
       )}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Code2} label="Language" value={languageLabel(c.language)} hint={ready ? `${c.tests_count} tests` : undefined} />
-        <StatTile icon={Clock} label="Time allowed" value={`${c.duration_minutes}`} suffix=" min" />
-        <StatTile icon={Target} label="Difficulty" value={difficultyLabel(c.difficulty)} />
-        <StatTile icon={Target} label="Best score" value={c.best_score != null ? formatScore(c.best_score) : "—"} hint={c.attempts_count ? `${c.attempts_count} attempt${c.attempts_count === 1 ? "" : "s"}` : "Not attempted yet"} />
-      </div>
+      <StatStrip>
+        <StatTile label="Language" value={languageLabel(c.language)} hint={ready ? `${c.tests_count} tests` : undefined} />
+        <StatTile label="Time allowed" value={`${c.duration_minutes}`} suffix=" min" />
+        <StatTile label="Difficulty" value={difficultyLabel(c.difficulty)} />
+        <StatTile label="Best score" value={c.best_score != null ? formatScore(c.best_score) : "—"} hint={c.attempts_count ? `${c.attempts_count} attempt${c.attempts_count === 1 ? "" : "s"}` : "Not attempted yet"} />
+      </StatStrip>
 
       {ready && (
         <Card className="p-6">

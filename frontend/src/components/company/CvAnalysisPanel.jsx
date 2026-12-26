@@ -2,7 +2,7 @@
 // Matched and missing skills as chips, and the explanation never without its notice.
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { FileSearch, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { Card, CardHeader } from "@/components/app/primitives";
 import { cvAnalysisApi } from "@/api/cvAnalysisApi";
 import { useRemote } from "@/hooks/useRemote";
@@ -60,7 +60,7 @@ export default function CvAnalysisPanel({ applicationId, jobId, memberRole }) {
   return (
     <Card className="p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <CardHeader icon={FileSearch} title="CV analysis" subtitle="How this CV scored against the role." />
+        <CardHeader title="CV analysis" subtitle="How this CV scored against the role." />
         <div className="flex flex-wrap items-center gap-2">
           {body?.status && <AnalysisStateBadge status={body.status} />}
           {jobId && (
@@ -113,7 +113,7 @@ export default function CvAnalysisPanel({ applicationId, jobId, memberRole }) {
             </button>
             {expanded && <div className="mt-3 space-y-4"><ParsedCv parsed={body.parsed} /></div>}
           </div>}
-          {body.notice && <p className="border-t border-[var(--line)] pt-4 text-[11.5px] leading-relaxed text-stone-500">{body.notice}</p>}
+          {body.notice && <p className="border-t border-[var(--line)] pt-4 text-[12px] leading-relaxed text-stone-500">{body.notice}</p>}
         </div>
       )}
     </Card>

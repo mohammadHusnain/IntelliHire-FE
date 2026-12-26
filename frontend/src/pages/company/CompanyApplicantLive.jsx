@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Briefcase, Download, FileText, GraduationCap, Loader2, Mail, MessageSquareText, Phone, Send, Sparkles, UserX, WifiOff } from "lucide-react";
+import { ArrowLeft, Briefcase, Download, FileText, GraduationCap, Loader2, Mail, Phone, Send, UserX, WifiOff } from "lucide-react";
 import { Badge, Card, CardHeader, EmptyState, PageHeader } from "@/components/app/primitives";
 import { Avatar } from "@/components/app/HeaderMenus";
 import Reveal from "@/components/shared/Reveal";
@@ -129,8 +129,8 @@ function Applicant({ initial }) {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow={a.job?.title || "Candidate"}
-        title={<>{a.name}</>}
+        context={a.job?.title}
+        title={a.name}
         subtitle={`Applied ${formatDate(a.submittedAt)} · reference ${a.reference}`}
         actions={
           <>
@@ -162,10 +162,10 @@ function Applicant({ initial }) {
             )}
           </div>
           <dl className="mt-6 grid grid-cols-1 gap-4 text-[14px] sm:grid-cols-2">
-            <div><dt className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Email</dt><dd className="mt-1"><a href={`mailto:${a.email}`} className="inline-flex items-center gap-1.5 text-brand hover:underline"><Mail size={14} /> {a.email}</a></dd></div>
-            <div><dt className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Phone</dt><dd className="mt-1"><a href={`tel:${a.phone.replace(/[^\d+]/g, "")}`} className="inline-flex items-center gap-1.5 text-brand hover:underline"><Phone size={14} /> {a.phone}</a></dd></div>
-            <div><dt className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Education</dt><dd className="mt-1 inline-flex items-center gap-1.5 text-ink"><GraduationCap size={14} className="text-stone-400" /> {a.educationLabel}</dd></div>
-            <div><dt className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Institution</dt><dd className="mt-1 text-ink">{a.institution}{a.graduationYear ? ` · graduated ${a.graduationYear}` : ""}</dd></div>
+            <div><dt className="text-[12px] font-medium text-stone-500">Email</dt><dd className="mt-1"><a href={`mailto:${a.email}`} className="inline-flex items-center gap-1.5 text-brand hover:underline"><Mail size={14} /> {a.email}</a></dd></div>
+            <div><dt className="text-[12px] font-medium text-stone-500">Phone</dt><dd className="mt-1"><a href={`tel:${a.phone.replace(/[^\d+]/g, "")}`} className="inline-flex items-center gap-1.5 text-brand hover:underline"><Phone size={14} /> {a.phone}</a></dd></div>
+            <div><dt className="text-[12px] font-medium text-stone-500">Education</dt><dd className="mt-1 inline-flex items-center gap-1.5 text-ink"><GraduationCap size={14} className="text-stone-400" /> {a.educationLabel}</dd></div>
+            <div><dt className="text-[12px] font-medium text-stone-500">Institution</dt><dd className="mt-1 text-ink">{a.institution}{a.graduationYear ? ` · graduated ${a.graduationYear}` : ""}</dd></div>
           </dl>
         </Card>
       </Reveal>
@@ -174,7 +174,7 @@ function Applicant({ initial }) {
         <div className="min-w-0 space-y-6 lg:col-span-7">
           <Reveal delay={40}>
             <Card className="p-6">
-              <CardHeader icon={MessageSquareText} title="Application answers" subtitle="What they answered on the form" />
+              <CardHeader title="Application answers" subtitle="What they answered on the form" />
               {a.answers.length === 0 ? (
                 <p className="mt-5 rounded-2xl border border-dashed border-stone-300 p-5 text-center text-[13.5px] text-stone-500">This role has no extra questions.</p>
               ) : (
@@ -192,7 +192,7 @@ function Applicant({ initial }) {
 
           <Reveal delay={80}>
             <Card className="p-6">
-              <CardHeader icon={MessageSquareText} title="Team notes" subtitle="Only your team can see these" />
+              <CardHeader title="Team notes" subtitle="Only your team can see these" />
               {canChange && (
                 <form onSubmit={submitNote} noValidate className="mt-5">
                   <label htmlFor="note-text" className="sr-only">Add a note</label>
@@ -222,7 +222,7 @@ function Applicant({ initial }) {
 
         <Reveal delay={120} className="min-w-0 lg:col-span-5">
           <Card className="p-6">
-            <CardHeader icon={Sparkles} title="Status history" subtitle="Who moved them, and when" />
+            <CardHeader title="Status history" subtitle="Who moved them, and when" />
             <ol className="mt-5 space-y-5">
               {[...a.statusHistory].reverse().map((h, i, all) => (
                 <li key={`${h.at}-${i}`} className="flex gap-3">

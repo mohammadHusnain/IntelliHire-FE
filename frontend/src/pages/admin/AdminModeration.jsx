@@ -2,9 +2,8 @@
 // Resolving one always needs a note; "take action" reuses the existing service for that object,
 // and a flag whose target is already gone can only be dismissed.
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Flag, RefreshCw, ShieldCheck } from "lucide-react";
-import { Badge, Card, CardHeader, EmptyState, PageHeader, StatTile } from "@/components/app/primitives";
-import { Tabs } from "@/components/admin/primitives";
+import { RefreshCw, ShieldCheck } from "lucide-react";
+import { Badge, Card, CardHeader, EmptyState, PageHeader, Pager, StatStrip, StatTile, Tabs } from "@/components/app/primitives";
 import { ErrorPanel, FlagStatusBadge, FlagSummary, InlineError, Loading } from "@/components/admin/platformParts";
 import { platformAdminApi } from "@/api/platformAdminApi";
 import { useRemote } from "@/hooks/useRemote";
@@ -39,8 +38,7 @@ export default function AdminModeration() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Platform"
-        title={<>Moderation <em>queue</em></>}
+        title="Moderation"
         subtitle="Reports and flags, with the action recorded against whoever resolved them."
         actions={
           <button type="button" onClick={refresh} aria-label="Refresh the queue" className="icon-btn flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--line)] text-stone-500 hover:bg-stone-50">
@@ -49,13 +47,13 @@ export default function AdminModeration() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={Flag} label={flagStatusLabel(status)} value={queue.data?.count ?? "—"} />
-      </div>
+      <StatStrip>
+        <StatTile label={flagStatusLabel(status)} value={queue.data?.count ?? "—"} />
+      </StatStrip>
 
       <Tabs value={status} onChange={reset(setStatus)} options={FLAG_STATUS_FILTERS.map((value) => ({ value, label: flagStatusLabel(value) }))} />
 
-      <label>
+      <label className="block">
         <span className="sr-only">Target type</span>
         <select value={targetType} onChange={(e) => reset(setTargetType)(e.target.value)} className="h-11 cursor-pointer rounded-xl border border-[var(--line)] bg-white px-3 text-[13px] font-semibold text-stone-600">
           <option value="">Anything</option>
@@ -85,16 +83,7 @@ export default function AdminModeration() {
         </div>
       )}
 
-      {queue.data && rows.length > 0 && (
-        <div className="flex items-center justify-between gap-3 text-[12.5px] text-stone-500">
-          <span>{queue.data.count} flag{queue.data.count === 1 ? "" : "s"}</span>
-          <div className="flex items-center gap-3">
-            <button type="button" aria-label="Previous page" onClick={() => setPage((v) => Math.max(1, v - 1))} disabled={page <= 1} className="icon-btn flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line)] disabled:opacity-40"><ChevronLeft size={16} /></button>
-            <span>Page {page}</span>
-            <button type="button" aria-label="Next page" onClick={() => setPage((v) => v + 1)} disabled={!queue.data.hasNext} className="icon-btn flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line)] disabled:opacity-40"><ChevronRight size={16} /></button>
-          </div>
-        </div>
-      )}
+      {queue.data && rows.length > 0 && <Pager page={page} onPage={setPage} hasNext={!!queue.data.hasNext} total={`${queue.data.count} ${queue.data.count === 1 ? "flag" : "flags"}`} />}
 
       {queue.status === "error" && <InlineError message={queue.error.message} onRetry={queue.reload} />}
       {open && <ResolvePanel flag={open} onClose={() => setOpen(null)} onDone={() => { setOpen(null); refresh(); }} />}
@@ -148,7 +137,7 @@ function ResolvePanel({ flag, onClose, onDone }) {
 
   return (
     <Card className="p-5">
-      <CardHeader icon={Flag} title={`${flagTargetLabel(flag.targetType)} flag`} subtitle={decided ? "Already resolved." : "Decide what happens, and say why."} />
+      <CardHeader title={`${flagTargetLabel(flag.targetType)} flag`} subtitle={decided ? "Already resolved." : "Decide what happens, and say why."} />
       <div className="mt-4 space-y-4">
         <FlagSummary flag={flag} />
         {gone && <p className="rounded-xl bg-amber-50 p-3 text-[12.5px] text-amber-900">What this flag points at no longer exists, so it can only be dismissed.</p>}
@@ -167,7 +156,7 @@ function ResolvePanel({ flag, onClose, onDone }) {
             <div className="flex flex-wrap gap-2">
               <button type="button" disabled={Boolean(busy)} onClick={() => resolve("dismiss")} className="btn-secondary disabled:opacity-50">Dismiss</button>
               {!gone && (
-                <button type="button" disabled={Boolean(busy)} onClick={() => resolve("act")} className="btn-dark !bg-red-600 hover:!bg-red-700 disabled:opacity-50">
+                <button type="button" disabled={Boolean(busy)} onClick={() => resolve("act")} className="btn-danger">
                   Take action — {actionConsequence(flag.targetType)}
                 </button>
               )}

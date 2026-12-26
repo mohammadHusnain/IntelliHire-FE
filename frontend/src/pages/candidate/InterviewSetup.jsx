@@ -78,7 +78,7 @@ function MicCheck() {
         {Array.from({ length: bars }).map((_, i) => (
           <span
             key={i}
-            className={`flex-1 rounded-full transition-all duration-75 ${i < lit ? (i > bars * 0.8 ? "bg-amber-500" : "bg-brand") : "bg-stone-200"}`}
+            className={`flex-1 rounded-full transition-colors duration-75 ${i < lit ? (i > bars * 0.8 ? "bg-amber-500" : "bg-brand") : "bg-stone-200"}`}
             style={{ height: `${30 + (i / bars) * 70}%` }}
           />
         ))}
@@ -144,8 +144,7 @@ export default function InterviewSetup() {
   return (
     <div>
       <PageHeader
-        eyebrow="New interview"
-        title={<>Set up your <em>practice</em> session</>}
+        title="New interview"
         subtitle="Choose the interview you want to rehearse. Every answer is analysed the moment you finish."
       />
 
@@ -163,10 +162,10 @@ export default function InterviewSetup() {
                     role="radio"
                     aria-checked={on}
                     onClick={() => setType(t.id)}
-                    className={`group relative flex flex-col items-start rounded-2xl border p-4 text-left transition-all duration-300 ease-[var(--ease-premium)] ${
+                    className={`group relative flex flex-col items-start rounded-2xl border p-4 text-left transition-colors duration-300 ease-[var(--ease-premium)] ${
                       on
                         ? "border-brand bg-brand-soft shadow-[0_14px_30px_-18px_rgba(240,78,35,0.65)]"
-                        : "border-[var(--line)] bg-white hover:-translate-y-0.5 hover:border-stone-300 hover:shadow-[0_12px_24px_-18px_rgba(13,13,13,0.3)]"
+                        : "border-[var(--line)] bg-white hover:border-stone-300"
                     }`}
                   >
                     <span className={`flex h-10 w-10 items-center justify-center rounded-xl transition-colors duration-300 ${on ? "bg-brand text-white" : "bg-stone-100 text-stone-500 group-hover:text-ink"}`}>
@@ -174,7 +173,7 @@ export default function InterviewSetup() {
                     </span>
                     <span className={`mt-3 text-[15px] font-semibold ${on ? "text-brand" : "text-ink"}`}>{t.title}</span>
                     <span className="mt-1 text-[12.5px] leading-snug text-stone-500">{t.description}</span>
-                    <span className="mt-3 text-[11.5px] font-semibold uppercase tracking-wide text-stone-400">{TYPE_MIX[t.id]}</span>
+                    <span className="mt-3 text-[12px] font-medium text-stone-500">{TYPE_MIX[t.id]}</span>
                     {on && (
                       <span className="animate-pop absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-brand text-white">
                         <Check size={12} strokeWidth={3} />
@@ -197,7 +196,7 @@ export default function InterviewSetup() {
                     key={r}
                     type="button"
                     onClick={() => chooseRole(r)}
-                    className={`rounded-full border px-3 py-1 text-[12.5px] font-medium transition-all ${
+                    className={`rounded-full border px-3 py-1 text-[12.5px] font-medium transition-colors ${
                       role === r ? "border-ink bg-ink text-white" : "border-[var(--line)] bg-white text-stone-600 hover:border-stone-300 hover:text-ink"
                     }`}
                   >
@@ -287,7 +286,7 @@ export default function InterviewSetup() {
             <Card className="overflow-hidden">
               <div className="relative bg-ink p-6 text-white">
                 <div aria-hidden className="bg-dot-grid-light pointer-events-none absolute inset-0 opacity-50" />
-                <p className="relative text-[12px] font-semibold uppercase tracking-[0.12em] text-white/50">Your session</p>
+                <p className="relative text-[12px] font-medium text-white/50">Your session</p>
                 <p className="relative mt-2 font-display text-[24px] font-medium leading-tight tracking-[-0.02em]">{role || "Choose a role"}</p>
                 <div className="relative mt-4 flex flex-wrap gap-2 text-[12px]">
                   <span className="rounded-full bg-white/10 px-2.5 py-1">{INTERVIEW_TYPES.find((t) => t.id === type)?.title}</span>
@@ -299,12 +298,12 @@ export default function InterviewSetup() {
               </div>
 
               <div className="p-6">
-                <p className="text-[12px] font-semibold uppercase tracking-wider text-stone-400">First questions</p>
+                <p className="text-[12px] font-mediumr text-stone-500">First questions</p>
                 {preview.length ? (
                   <ol className="mt-3 space-y-2.5">
                     {preview.slice(0, 3).map((q, i) => (
                       <li key={`${q.text}-${i}`} className="flex gap-2.5 text-[13px] leading-snug text-stone-600 animate-fade-in" style={{ animationDelay: `${i * 60}ms` }}>
-                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-stone-100 text-[11px] font-semibold text-stone-500">{i + 1}</span>
+                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-stone-100 text-[12px] font-semibold text-stone-500">{i + 1}</span>
                         {q.text}
                       </li>
                     ))}

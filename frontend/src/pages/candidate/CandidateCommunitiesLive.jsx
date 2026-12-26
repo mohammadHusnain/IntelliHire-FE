@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, Mail, MessageSquare, RefreshCw, Send, Users, X } from "lucide-react";
-import { Drawer, SearchField, Tabs } from "@/components/admin/primitives";
-import { Card, EmptyState, PageHeader } from "@/components/app/primitives";
+import { Card, Drawer, EmptyState, PageHeader, SearchField, Tabs } from "@/components/app/primitives";
 import {
   CommunityStatusBadge,
   EligibilityNote,
@@ -31,8 +30,7 @@ export default function CandidateCommunitiesLive() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Talent communities"
-        title={<>Your <em>communities</em></>}
+        title="Communities"
         subtitle="Groups where companies share internships and roles with members only."
         actions={
           <>
@@ -99,11 +97,11 @@ function InvitationCard({ invitation, onDone }) {
       <div className="flex flex-wrap items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-brand"><Mail size={18} /></span>
         <div className="min-w-0 flex-1">
-          <p className="text-[12px] font-semibold uppercase tracking-wide text-brand">Invitation</p>
+          <p className="text-[12px] font-medium text-brand">Invitation</p>
           <h2 className="mt-0.5 text-[16px] font-semibold text-ink">{community?.name}</h2>
           <p className="text-[12.5px] text-stone-600">{community?.companyName}{community?.mission ? ` · ${community.mission}` : ""}</p>
           {invitation.message && <p className="mt-2 rounded-xl bg-white p-3 text-[12.5px] text-stone-600">“{invitation.message}”</p>}
-          {invitation.expiresAt && <p className="mt-2 text-[11.5px] text-stone-500">Expires {formatDate(invitation.expiresAt)}</p>}
+          {invitation.expiresAt && <p className="mt-2 text-[12px] text-stone-500">Expires {formatDate(invitation.expiresAt)}</p>}
           {community && <EligibilityNote eligible={community.eligible} reasons={community.reasons} className="mt-2" />}
         </div>
         <div className="flex gap-2">
@@ -283,7 +281,7 @@ function Mine({ onLeft }) {
               <h2 className="mt-2 text-[16px] font-semibold text-ink">{row.name}</h2>
               <p className="text-[12.5px] text-stone-500">{row.companyName}</p>
               <p className="mt-1.5 line-clamp-2 text-[13px] text-stone-600">{row.mission}</p>
-              <p className="mt-2 text-[11.5px] text-stone-400">
+              <p className="mt-2 text-[12px] text-stone-400">
                 {row.memberCount} {row.memberCount === 1 ? "member" : "members"}
                 {row.joinedAt ? ` · you joined ${relativeTime(row.joinedAt)}` : ""}
               </p>
