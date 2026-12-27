@@ -18,6 +18,8 @@ function mount({ events = [apiActivityEvent()], handlers = [] } = {}) {
   render(<MemoryRouter><AdminManagementLive /></MemoryRouter>);
 }
 
+const openEntry = async (user) => user.click(within(await screen.findByRole("table")).getByRole("button", { name: "Company approved" }));
+
 describe("AdminManagementLive: the activity log", () => {
   it("lists events with their type, actor and time (TC-46)", async () => {
     mount({ events: [
@@ -25,16 +27,17 @@ describe("AdminManagementLive: the activity log", () => {
       apiActivityEvent({ id: "e2", event_type: "job.published", summary: "Django Engineer published", target_type: "job" }),
       apiActivityEvent({ id: "e3", event_type: "interview.evaluated", summary: "Screening evaluated", actor: null, target_type: null, target_id: null }),
     ] });
-    expect(await screen.findByText("User · registered")).toBeInTheDocument();
-    expect(screen.getByText("Job · published")).toBeInTheDocument();
-    expect(screen.getByText("Interview · evaluated")).toBeInTheDocument();
-    expect(screen.getAllByText("Admin").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("System")).toBeInTheDocument();
+    const table = within(await screen.findByRole("table"));
+    expect(table.getByText("User registered")).toBeInTheDocument();
+    expect(table.getByText("Job published")).toBeInTheDocument();
+    expect(table.getByText("Interview evaluated")).toBeInTheDocument();
+    expect(table.getAllByText("Admin").length).toBeGreaterThanOrEqual(1);
+    expect(table.getByText("System")).toBeInTheDocument();
   });
 
   it("offers no way to change or delete an entry", async () => {
     mount();
-    await screen.findByText("Company · approved");
+    await screen.findByRole("table");
     for (const name of [/^edit$/i, /^delete$/i, /^save$/i, /^remove$/i]) {
       expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
     }
@@ -68,8 +71,8 @@ describe("AdminManagementLive: the activity log", () => {
       route.post("/platform-admin/activity/evt-1/flag/", async ({ request }) => (body = await request.json(), json(apiFlag(), 201))),
     ] });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /^Open$/ }));
-    const drawer = await screen.findByRole("dialog", { name: /Company · approved/ });
+    await openEntry(user);
+    const drawer = await screen.findByRole("dialog", { name: /Company approved/ });
     expect(within(drawer).getByText(/append-only/)).toBeInTheDocument();
     await user.click(within(drawer).getByRole("button", { name: /flag for review/i }));
     await user.type(within(drawer).getByLabelText(/need review/i), "approved by mistake");
@@ -79,7 +82,7 @@ describe("AdminManagementLive: the activity log", () => {
 
   it("says when an entry points at nothing that can be flagged", async () => {
     mount({ handlers: [route.get("/platform-admin/activity/evt-1/", () => json(apiActivityEvent({ target_type: null, target_id: null })))] });
-    await userEvent.setup().click(await screen.findByRole("button", { name: /^Open$/ }));
+    await openEntry(userEvent.setup());
     expect(await screen.findByText(/Nothing to flag/)).toBeInTheDocument();
   });
 
@@ -89,7 +92,7 @@ describe("AdminManagementLive: the activity log", () => {
       route.post("/platform-admin/activity/evt-1/flag/", () => detail(400, "No target.", "no_target")),
     ] });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /^Open$/ }));
+    await openEntry(user);
     const drawer = await screen.findByRole("dialog");
     await user.click(within(drawer).getByRole("button", { name: /flag for review/i }));
     await user.type(within(drawer).getByLabelText(/need review/i), "wrong");

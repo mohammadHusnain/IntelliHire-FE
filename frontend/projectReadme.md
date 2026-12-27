@@ -68,7 +68,7 @@ IntelliHire bridges the gap between job seekers and employers by providing:
 │                    │      Shared Components      │                │
 │                    │                             │                │
 │                    │ • Auth System (Zustand)       │                │
-│                    │ • UI Components (shadcn)      │                │
+│                    │ • UI Components               │                │
 │                    │ • API Layer (authApi)         │                │
 │                    │ • Design System               │                │
 │                    └─────────────────────────────┘                │
@@ -96,7 +96,7 @@ src/
 │   │   ├── EmptyState.jsx
 │   │   ├── ConfirmDialog.jsx
 │   │   └── IntelliHireLogo.jsx
-│   └── ui/             # shadcn/ui base components
+│   └── app/            # Portal frame and shared portal pieces (primitives.jsx)
 ├── pages/
 │   ├── public/         # Unauthenticated pages
 │   ├── candidate/      # Candidate portal pages
@@ -316,15 +316,8 @@ src/
 | Technology | Version | Purpose |
 |------------|---------|---------|
 | **Tailwind CSS** | ^3.4.19 | Utility-first CSS framework |
-| **@tailwindcss/vite** | ^4.2.4 | Vite plugin for Tailwind |
-| **shadcn/ui** | ^4.7.0 | Component library |
-| **@base-ui/react** | ^1.4.1 | Headless UI primitives |
 | **lucide-react** | ^1.14.0 | Icon library |
-| **class-variance-authority** | ^0.7.1 | Component variant management |
-| **tailwind-merge** | ^3.5.0 | Class name merging |
-| **clsx** | ^2.1.1 | Conditional class names |
-| **tw-animate-css** | ^1.4.0 | Tailwind animations |
-| **@fontsource-variable/geist** | ^5.2.8 | Typography |
+| **@fontsource-variable/dm-sans** | ^5.3.1 | Typeface |
 
 ### Development Tools
 
@@ -381,8 +374,7 @@ IntelliHire/
 │   │   │   │   ├── ConfirmDialog.jsx
 │   │   │   │   └── IntelliHireLogo.jsx
 │   │   │   │
-│   │   │   └── ui/                      # shadcn/ui components
-│   │   │       └── (button, card, etc.)
+│   │   │   └── app/                     # Portal frame and shared portal pieces (primitives.jsx)
 │   │   │
 │   │   ├── config/                      # Configuration
 │   │   │   └── routes.js                # Route definitions & roles

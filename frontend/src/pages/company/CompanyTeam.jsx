@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
-import { Info, Mail, Trash2, UserRound, UsersRound } from "lucide-react";
-import { Badge, Card, CardHeader, PageHeader, StatTile } from "@/components/app/primitives";
-import { ActionDialog } from "@/components/admin/primitives";
+import { Info, Mail, Trash2 } from "lucide-react";
+import { ActionDialog, Badge, Card, CardHeader, PageHeader, StatStrip, StatTile } from "@/components/app/primitives";
 import { Avatar } from "@/components/app/HeaderMenus";
 import Reveal from "@/components/shared/Reveal";
 import { useCompanyActions, useCompanyRecord } from "@/store/companyStore";
@@ -34,21 +33,20 @@ export default function CompanyTeam() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Team"
-        title={<>Who works on <em>hiring</em></>}
+        title="Team"
         subtitle={`${record.team.length} ${record.team.length === 1 ? "person" : "people"} at ${record.profile.companyName}`}
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={UsersRound} label="Team members" value={record.team.length} />
-        <StatTile icon={UserRound} label="Recruiters" value={record.team.filter((m) => m.role === "Recruiter").length} delay={60} />
-        <StatTile icon={UserRound} label="Hiring managers" value={record.team.filter((m) => m.role === "Hiring manager").length} delay={120} />
-        <StatTile icon={UsersRound} label="Roles owned" value={record.jobs.length} delay={180} />
-      </div>
+      <StatStrip>
+        <StatTile label="Team members" value={record.team.length} />
+        <StatTile label="Recruiters" value={record.team.filter((m) => m.role === "Recruiter").length} />
+        <StatTile label="Hiring managers" value={record.team.filter((m) => m.role === "Hiring manager").length} />
+        <StatTile label="Roles owned" value={record.jobs.length} />
+      </StatStrip>
 
       <Reveal>
         <Card className="p-6">
-          <CardHeader icon={UsersRound} title="Team members" subtitle="Everyone with access to this workspace" />
+          <CardHeader title="Team members" subtitle="Everyone with access to this workspace" />
           <ul className="mt-5 divide-y divide-[var(--line)]">
             {record.team.map((m, i) => (
               <li key={m.id} className="animate-fade-in-up flex flex-col gap-3 py-4 sm:flex-row sm:items-center" style={{ animationDelay: `${i * 50}ms` }}>
@@ -85,7 +83,7 @@ export default function CompanyTeam() {
 
       <Reveal delay={80}>
         <Card className="p-6">
-          <CardHeader icon={UserRound} title="Account owner" subtitle="Billing and approval contact" />
+          <CardHeader title="Account owner" subtitle="Billing and approval contact" />
           {owner && (
             <div className="mt-5 flex items-center gap-4 rounded-2xl border border-[var(--line)] p-4">
               <Avatar name={owner.name} size={44} tone="dark" />

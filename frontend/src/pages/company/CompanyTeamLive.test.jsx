@@ -21,12 +21,19 @@ function mount({ memberRole = "admin", members = [me, bob], invitations = [apiIn
   return render(<MemoryRouter><CompanyTeamLive /></MemoryRouter>);
 }
 
+/** An action in someone's "More" menu. */
+const choose = async (user, name, action) => {
+  await user.click(await screen.findByRole("button", { name: `More for ${name}` }));
+  await user.click(screen.getByRole("menuitem", { name: action }));
+};
+const openInvite = async (user) => user.click(await screen.findByRole("button", { name: "Invite a teammate" }));
+
 describe("CompanyTeamLive", () => {
   it("lists the members and the invitations for an admin", async () => {
     mount();
     expect(await screen.findByText("Bob Rao")).toBeInTheDocument();
     expect(await screen.findByText("newbie@acme.example", { exact: false })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /send invitation/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Invite a teammate" })).toBeInTheDocument();
   });
 
   it("gives your own row no controls (the server refuses self changes)", async () => {
@@ -41,7 +48,7 @@ describe("CompanyTeamLive", () => {
     mount({ memberRole: "recruiter", handlers: [route.get("/company/invitations/", () => ((asked = true), detail(403, "Unauthorized access.", "permission_denied")))] });
     expect(await screen.findByText("Bob Rao")).toBeInTheDocument();
     expect(screen.queryByLabelText("Role of Bob Rao")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /send invitation/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Invite a teammate" })).not.toBeInTheDocument();
     expect(screen.getByText(/only a company admin can invite/i)).toBeInTheDocument();
     expect(asked).toBe(false);
   });
@@ -59,7 +66,7 @@ describe("CompanyTeamLive", () => {
     let body;
     mount({ handlers: [route.patch("/company/members/2/", async ({ request }) => ((body = await request.json()), json({ ...bob, is_active: false })))] });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Deactivate" }));
+    await choose(user, "Bob Rao", "Deactivate");
     expect(body).toBeUndefined();
     await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Deactivate" }));
     await waitFor(() => expect(body).toEqual({ is_active: false }));
@@ -80,22 +87,26 @@ describe("CompanyTeamLive", () => {
     let called = false;
     mount({ handlers: [route.post("/company/invitations/", () => ((called = true), json(apiInvitation(), 201)))] });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /send invitation/i }));
+    await openInvite(user);
+    await user.click(screen.getByRole("button", { name: /send invitation/i }));
     expect(await screen.findByText("Enter their full name")).toBeInTheDocument();
     expect(screen.getByText("Enter their email")).toBeInTheDocument();
     expect(called).toBe(false);
   });
 
-  it("sends an invitation with the chosen role and clears the form", async () => {
+  it("sends an invitation with the chosen role and starts the next one empty", async () => {
     let body;
     mount({ handlers: [route.post("/company/invitations/", async ({ request }) => ((body = await request.json()), json(apiInvitation(), 201)))] });
     const user = userEvent.setup();
-    await user.type(await screen.findByLabelText("Full name"), "Nina Shah");
+    await openInvite(user);
+    await user.type(screen.getByLabelText("Full name"), "Nina Shah");
     await user.type(screen.getByLabelText("Work email"), "nina@acme.example");
     await user.selectOptions(screen.getByLabelText("Role"), "hr_manager");
     await user.click(screen.getByRole("button", { name: /send invitation/i }));
     await waitFor(() => expect(toasts()).toContain("Invitation sent"));
     expect(body).toEqual({ email: "nina@acme.example", full_name: "Nina Shah", role: "hr_manager", job_title: "" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await openInvite(user);
     expect(screen.getByLabelText("Work email")).toHaveValue("");
   });
 
@@ -105,7 +116,8 @@ describe("CompanyTeamLive", () => {
   ])("%s: the server's message lands on the email field and the form is kept", async (_n, fieldErrors) => {
     mount({ handlers: [route.post("/company/invitations/", () => json(fieldErrors, 400))] });
     const user = userEvent.setup();
-    await user.type(await screen.findByLabelText("Full name"), "Nina Shah");
+    await openInvite(user);
+    await user.type(screen.getByLabelText("Full name"), "Nina Shah");
     await user.type(screen.getByLabelText("Work email"), "nina@acme.example");
     await user.click(screen.getByRole("button", { name: /send invitation/i }));
     expect(await screen.findByText(fieldErrors.email[0])).toBeInTheDocument();
@@ -121,8 +133,10 @@ describe("CompanyTeamLive", () => {
       ],
     });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /resend/i }));
-    await user.click(screen.getByRole("button", { name: /revoke/i }));
+    const { full_name: invited } = apiInvitation();
+    await choose(user, invited, "Resend invitation");
+    await waitFor(() => expect(calls).toEqual(["resend"]));
+    await choose(user, invited, "Revoke invitation");
     await waitFor(() => expect(calls).toEqual(["resend", "revoke"]));
   });
 
@@ -134,7 +148,7 @@ describe("CompanyTeamLive", () => {
         route.post("/company/invitations/inv-1/revoke/", () => detail(409, "Only pending invitations can be revoked.", "invalid_state")),
       ],
     });
-    await userEvent.setup().click(await screen.findByRole("button", { name: /revoke/i }));
+    await choose(userEvent.setup(), apiInvitation().full_name, "Revoke invitation");
     await waitFor(() => expect(toasts()).toContain("Couldn't do that"));
     await waitFor(() => expect(lists).toBeGreaterThan(1));
   });
@@ -142,14 +156,15 @@ describe("CompanyTeamLive", () => {
   it("offers resend (not revoke) for an expired invitation, and none for accepted or revoked ones", async () => {
     mount({
       invitations: [
-        apiInvitation({ id: "e", email: "exp@acme.example", status: "expired" }),
-        apiInvitation({ id: "a", email: "acc@acme.example", status: "accepted", accepted_at: "2026-02-02T00:00:00Z" }),
-        apiInvitation({ id: "r", email: "rev@acme.example", status: "revoked" }),
+        apiInvitation({ id: "e", full_name: "Expired Person", email: "exp@acme.example", status: "expired" }),
+        apiInvitation({ id: "a", full_name: "Accepted Person", email: "acc@acme.example", status: "accepted", accepted_at: "2026-02-02T00:00:00Z" }),
+        apiInvitation({ id: "r", full_name: "Revoked Person", email: "rev@acme.example", status: "revoked" }),
       ],
     });
     await screen.findByText("exp@acme.example", { exact: false });
-    expect(screen.getAllByRole("button", { name: /resend/i })).toHaveLength(1);
-    expect(screen.queryByRole("button", { name: /revoke/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /More for (Accepted|Revoked) Person/ })).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "More for Expired Person" }));
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent.trim())).toEqual(["Resend invitation"]);
   });
 
   it("filters invitations on the server", async () => {
@@ -182,11 +197,11 @@ describe("CompanyTeamLive", () => {
       ],
     });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Edit job title of Bob Rao" }));
+    await choose(user, "Bob Rao", "Edit job title");
     await user.type(screen.getByLabelText("Job title of Bob Rao"), "Lead recruiter");
     await user.click(screen.getByRole("button", { name: "Save job title" }));
     await waitFor(() => expect(toasts()).toContain("Job title updated"));
-    await user.click(screen.getByRole("button", { name: "Edit job title of Ali Khan" }));
+    await choose(user, "Ali Khan", "Edit job title");
     await user.type(screen.getByLabelText("Job title of Ali Khan"), "Founder");
     await user.keyboard("{Enter}");
     await waitFor(() => expect(bodies).toEqual([["2", { job_title: "Lead recruiter" }], ["1", { job_title: "Founder" }]]));
@@ -199,13 +214,13 @@ describe("CompanyTeamLive", () => {
       handlers: [route.patch("/company/members/2/", async ({ request }) => (bodies.push(await request.json()), json({ ...bob, job_title: "" })))],
     });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Edit job title of Bob Rao" }));
+    await choose(user, "Bob Rao", "Edit job title");
     await user.click(screen.getByRole("button", { name: "Save job title" }));
     expect(bodies).toEqual([]);
-    await user.click(screen.getByRole("button", { name: "Edit job title of Bob Rao" }));
+    await choose(user, "Bob Rao", "Edit job title");
     await user.keyboard("{Escape}");
     expect(screen.queryByLabelText("Job title of Bob Rao")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Edit job title of Bob Rao" }));
+    await choose(user, "Bob Rao", "Edit job title");
     await user.clear(screen.getByLabelText("Job title of Bob Rao"));
     await user.click(screen.getByRole("button", { name: "Save job title" }));
     await waitFor(() => expect(bodies).toEqual([{ job_title: "" }]));
@@ -214,7 +229,7 @@ describe("CompanyTeamLive", () => {
   it("a server error on the job title shows beside the field and keeps the edit open", async () => {
     mount({ handlers: [route.patch("/company/members/2/", () => json({ job_title: ["Ensure this field has no more than 100 characters."] }, 400))] });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Edit job title of Bob Rao" }));
+    await choose(user, "Bob Rao", "Edit job title");
     await user.type(screen.getByLabelText("Job title of Bob Rao"), "x");
     await user.click(screen.getByRole("button", { name: "Save job title" }));
     expect(await screen.findByText("Ensure this field has no more than 100 characters.")).toBeInTheDocument();
@@ -224,7 +239,7 @@ describe("CompanyTeamLive", () => {
   it("a non-admin cannot edit job titles", async () => {
     mount({ memberRole: "recruiter", members: [me, { ...bob, job_title: "Recruiter" }] });
     await screen.findByText("Bob Rao");
-    expect(screen.queryByRole("button", { name: /edit job title/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /more for/i })).not.toBeInTheDocument();
     expect(screen.getByText("Recruiter", { selector: "p" })).toBeInTheDocument();
   });
 });

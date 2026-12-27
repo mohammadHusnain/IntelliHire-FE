@@ -8,8 +8,6 @@ import {
   canRunScreening,
   cvLabel,
   cvLabelTone,
-  runMode,
-  scoreBarTone,
   scoreText,
   scoreTone,
   validThreshold,
@@ -62,9 +60,6 @@ describe("cvMap: scores", () => {
     expect(scoreTone(69)).toBe("warning");
     expect(scoreTone(55)).toBe("warning");
     expect(scoreTone(54)).toBe("danger");
-    expect(scoreBarTone(80)).toBe("bg-emerald-500");
-    expect(scoreBarTone(60)).toBe("bg-amber-500");
-    expect(scoreBarTone(10)).toBe("bg-red-500");
   });
 
   it("accepts only a whole-number threshold from 0 to 100", () => {
@@ -127,9 +122,7 @@ describe("cvMap: who may do what", () => {
 describe("cvMap: run modes", () => {
   it("offers exactly the server's three modes, with 'missing' first", () => {
     expect(RUN_MODES.map((m) => m.value)).toEqual(["missing", "full", "rescore"]);
-    expect(runMode(undefined).value).toBe("missing");
-    expect(runMode("nonsense").value).toBe("missing");
-    expect(runMode("rescore").description).toContain("without reading any CV again");
+    expect(RUN_MODES[2].description).toContain("without reading any CV again");
   });
 });
 

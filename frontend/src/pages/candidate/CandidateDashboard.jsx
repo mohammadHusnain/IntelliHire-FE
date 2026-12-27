@@ -1,14 +1,28 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowRight, Award, CalendarCheck, CheckCircle2, ChevronRight, Circle, Clock, FileBarChart2, Flame,
-  Globe2, Lightbulb, Mic, Target, TrendingUp, UserRound,
+  ArrowRight,
+  CheckCircle2,
+  ChevronRight,
+  Circle,
+  FileBarChart2,
+  Flame,
+  Lightbulb,
+  Mic,
+  UserRound,
 } from "lucide-react";
-import { Badge, Card, CardHeader, EmptyState, ProgressBar, ScoreRing, StatTile, TrendChart } from "@/components/app/primitives";
+import { Badge, Card, CardHeader, EmptyState, ProgressBar, ScoreRing, StatStrip, StatTile, TrendChart } from "@/components/app/primitives";
 import Reveal from "@/components/shared/Reveal";
 import { useCandidateRecord } from "@/store/candidateStore";
 import {
-  TYPE_LABEL, formatDate, formatDuration, profileCompletion, relativeTime, scoreTone, sessionStats, toneFor,
+  TYPE_LABEL,
+  formatDate,
+  formatDuration,
+  profileCompletion,
+  relativeTime,
+  scoreTone,
+  sessionStats,
+  toneFor,
 } from "@/lib/candidateStats";
 import { DIMENSION_LABEL, verdictFor } from "@/lib/interview/evaluate";
 import { categoryOf } from "@/lib/interview/questionBank";
@@ -34,7 +48,6 @@ function WeeklyGoal({ stats }) {
   return (
     <Card className="flex h-full flex-col p-6">
       <CardHeader
-        icon={CalendarCheck}
         title="Weekly goal"
         subtitle={`${weeklyGoal} interviews a week`}
         action={
@@ -197,18 +210,17 @@ export default function CandidateDashboard() {
 
       {hasHistory && (
         <>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <StatTile icon={Mic} label="Interviews" value={stats.count} hint="completed" />
-            <StatTile icon={TrendingUp} label="Average score" value={stats.avg} suffix="/100" delta={stats.improvement || null} hint={stats.improvement ? "since you started" : undefined} delay={60} />
-            <StatTile icon={Award} label="Best score" value={stats.best} suffix="/100" delay={120} />
-            <StatTile icon={Clock} label="Practice time" value={stats.minutes} suffix="min" delay={180} />
-          </div>
+          <StatStrip>
+            <StatTile label="Interviews" value={stats.count} hint="completed" />
+            <StatTile label="Average score" value={stats.avg} suffix="/100" delta={stats.improvement || null} hint={stats.improvement ? "since you started" : undefined} />
+            <StatTile label="Best score" value={stats.best} suffix="/100" />
+            <StatTile label="Practice time" value={stats.minutes} suffix="min" />
+          </StatStrip>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <Reveal className="min-w-0 lg:col-span-8">
               <Card className="h-full p-6">
                 <CardHeader
-                  icon={TrendingUp}
                   title="Score trend"
                   subtitle={`${stats.count} interviews · ${stats.improvement >= 0 ? "+" : ""}${stats.improvement} points overall`}
                   action={
@@ -228,7 +240,7 @@ export default function CandidateDashboard() {
 
             <Reveal delay={100} className="min-w-0 lg:col-span-4">
               <Card className="flex h-full flex-col p-6">
-                <CardHeader icon={Target} title="Skill breakdown" subtitle="Average of your last three interviews" />
+                <CardHeader title="Skill breakdown" subtitle="Average of your last three interviews" />
                 <ul className="mt-6 space-y-4">
                   {Object.entries(stats.dimensions).map(([k, v]) => (
                     <li key={k}>
@@ -259,7 +271,6 @@ export default function CandidateDashboard() {
         <Reveal className="min-w-0 lg:col-span-8">
           <Card className="h-full p-6">
             <CardHeader
-              icon={FileBarChart2}
               title="Recent interviews"
               subtitle={hasHistory ? "Open any session for the full breakdown" : "Your sessions will appear here"}
               action={
@@ -293,7 +304,7 @@ export default function CandidateDashboard() {
                         <Badge tone={toneFor(s.summary.overall)} className="hidden sm:inline-flex">
                           {s.summary.verdict.label}
                         </Badge>
-                        <ChevronRight size={17} className="shrink-0 text-stone-300 transition-transform group-hover:translate-x-0.5 group-hover:text-brand" />
+                        <ChevronRight size={17} className="shrink-0 text-stone-300 group-hover:text-brand" />
                       </Link>
                     </li>
                   );
@@ -320,10 +331,9 @@ export default function CandidateDashboard() {
             <Reveal delay={80}>
               <Card className="p-6">
                 <CardHeader
-                  icon={UserRound}
                   title="Profile checklist"
                   subtitle={`${completion.percent}% complete`}
-                  action={<ScoreRing score={completion.percent} size={44} stroke={5} label="" color="#F04E23" />}
+                  action={<ScoreRing score={completion.percent} size={44} stroke={5} label="" color="#FF5A1F" />}
                 />
                 <ul className="mt-5 space-y-1">
                   {completion.items.map((it) => (
@@ -345,7 +355,6 @@ export default function CandidateDashboard() {
           <Reveal delay={140}>
             <Card className="p-6">
               <CardHeader
-                icon={Globe2}
                 title="Communities"
                 subtitle={joined.length ? `Member of ${joined.length}` : "Find your people"}
                 action={
@@ -373,10 +382,10 @@ export default function CandidateDashboard() {
                         {suggested.avatar}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[11px] font-semibold uppercase tracking-wide text-brand">Suggested</span>
+                        <span className="block text-[12px] font-medium text-brand">Suggested</span>
                         <span className="block truncate text-[13.5px] font-semibold text-ink">{suggested.name}</span>
                       </span>
-                      <ArrowRight size={15} className="text-stone-300 transition-transform group-hover:translate-x-0.5 group-hover:text-brand" />
+                      <ArrowRight size={15} className="text-stone-300 group-hover:text-brand" />
                     </Link>
                   </li>
                 )}

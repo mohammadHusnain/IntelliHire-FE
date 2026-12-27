@@ -30,7 +30,6 @@ export const companySizeLabel = (value) => COMPANY_SIZES.find((s) => s.value ===
 export const LOGO_MAX_BYTES = 2 * 1024 * 1024;
 export const LOGO_TYPES = /\.(jpe?g|png)$/i;
 export const DESCRIPTION_MAX = 2000;
-export const MIN_REASON = 10;
 
 const time = (value) => (value ? Date.parse(value) || null : null);
 

@@ -63,7 +63,8 @@ describe("AdminUsers (real API)", () => {
     ]);
     const user = userEvent.setup();
     await screen.findAllByText("Sara Malik");
-    await user.click(screen.getAllByRole("button", { name: /^suspend$/i })[0]);
+    await user.click(screen.getAllByRole("button", { name: "More for Sara Malik" })[0]);
+    await user.click(screen.getByRole("menuitem", { name: /suspend/i }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).queryByRole("textbox")).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Suspend account" }));
@@ -78,7 +79,8 @@ describe("AdminUsers (real API)", () => {
     ]);
     const user = userEvent.setup();
     await screen.findAllByText("Sara Malik");
-    await user.click(screen.getAllByRole("button", { name: /^suspend$/i })[0]);
+    await user.click(screen.getAllByRole("button", { name: "More for Sara Malik" })[0]);
+    await user.click(screen.getByRole("menuitem", { name: /suspend/i }));
     await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Suspend account" }));
     await waitFor(() => expect(toasts().some((t) => /could not be suspended/.test(t))).toBe(true));
     expect(toasts().some((t) => /Sara Malik suspended/.test(t))).toBe(false);
@@ -92,7 +94,8 @@ describe("AdminUsers (real API)", () => {
     ]);
     const user = userEvent.setup();
     await screen.findAllByText("Sara Malik");
-    await user.click(screen.getAllByRole("button", { name: /reactivate/i })[0]);
+    await user.click(screen.getAllByRole("button", { name: "More for Sara Malik" })[0]);
+    await user.click(screen.getByRole("menuitem", { name: /reactivate/i }));
     await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Reactivate" }));
     await waitFor(() => expect(done).toBe(true));
   });
@@ -100,6 +103,8 @@ describe("AdminUsers (real API)", () => {
   it("offers no delete, because the backend has none", async () => {
     mount([route.get("/platform-admin/users/", () => page([row()]))]);
     await screen.findAllByText("Sara Malik");
-    expect(screen.queryByRole("button", { name: /^delete /i })).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getAllByRole("button", { name: "More for Sara Malik" })[0]);
+    expect(screen.getByRole("menuitem", { name: /suspend/i })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /delete/i })).not.toBeInTheDocument();
   });
 });

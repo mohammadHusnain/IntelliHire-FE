@@ -60,7 +60,7 @@ describe("CodingPage: the history", () => {
     // Each word is both a filter button and the badge on a row.
     expect(screen.getAllByText("Completed")).toHaveLength(2);
     expect(screen.getAllByText("In progress")).toHaveLength(2);
-    expect(await screen.findByText(/by language/i)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /by language/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Resume" })).toHaveAttribute("href", "/candidate/coding/c2");
   });
 
@@ -95,7 +95,8 @@ describe("CodingPage: the history", () => {
       route.delete("/candidate/coding/challenges/c1/", () => ((deleted = true), new Response(null, { status: 204 }))),
     ]);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /delete sum of two numbers/i }));
+    await user.click(await screen.findByRole("button", { name: /more for sum of two numbers/i }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
     await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(deleted).toBe(true));
     expect(await screen.findByText(/no coding challenges yet/i)).toBeInTheDocument();
@@ -258,7 +259,7 @@ describe("CodingReportPage", () => {
     expect(await screen.findByText("Sum of Two Numbers")).toBeInTheDocument();
     expect(screen.getByText("3 of 4 tests passed")).toBeInTheDocument();
     expect(screen.getByText("1/2")).toBeInTheDocument();
-    expect(screen.getByText(/hidden: 2\/2/i)).toBeInTheDocument();
+    expect(screen.getByText("Hidden tests").nextSibling).toHaveTextContent("2/2");
     expect(screen.getByText(/slowest 40 ms of 5 s/i)).toBeInTheDocument();
     expect(screen.getByText(/\+25 points vs attempt 1/i)).toBeInTheDocument();
     expect(screen.getByText(/suggested next level: intermediate/i)).toBeInTheDocument();
@@ -277,7 +278,9 @@ describe("CodingReportPage", () => {
   it("shows the submitted code, the runs and the AI review", async () => {
     at(report());
     await screen.findByText("Sum of Two Numbers");
-    expect(screen.getByLabelText(/submitted code/i)).toHaveTextContent("print(1 + 2)");
+    expect(screen.queryByLabelText(/submitted code/i)).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByText("Your submitted code"));
+    expect(await screen.findByLabelText(/submitted code/i)).toHaveTextContent("print(1 + 2)");
     expect(screen.getByText("#2")).toBeInTheDocument();
     expect(screen.getByText("Own input")).toBeInTheDocument();
     expect(screen.getByText("A clean, direct solution.")).toBeInTheDocument();

@@ -29,7 +29,6 @@ export const JOB_STATUS = {
   open: { label: "Open", tone: "success" },
   closed: { label: "Closed", tone: "danger" },
 };
-export const JOB_TABS = ["open", "draft", "closed"];
 
 // Limits the server enforces (mirrored so people are told before a round trip).
 export const LIMITS = {

@@ -1,0 +1,70 @@
+/* "From the interview to the tools you use." One photograph, a card on it, five switches. Fetched together with the section. */
+.cn-stage { --board: #161819; --on-dark: rgb(255 255 255 / 0.74); position: relative; isolation: isolate; display: grid; gap: 2rem; margin-top: 2.5rem; overflow: clip; border-radius: 16px; background: var(--board); padding: 17rem 0.75rem 0.75rem; color: var(--on-dark); }
+
+/* The photograph runs out into the dark of the stage, so what stands beside the candidate stands on calm ground. */
+.cn-photo { position: absolute; z-index: -1; inset: 0 0 auto; height: 21rem; }
+.cn-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(22 24 25 / 0) 62%, var(--board)); }
+.cn-photo.lp-frame > img { object-position: 66% 0; animation-name: cn-pan; }
+@keyframes cn-pan { from { transform: scale(1.07) translateY(-2.6%); } to { transform: scale(1.07) translateY(2.6%); } }
+.lp-stage .cn-photo { animation: cn-open 1400ms var(--ease-premium) backwards; }
+.lp-stage[data-play="false"] .cn-photo { animation: none; opacity: 0; }
+@keyframes cn-open { from { opacity: 0; transform: scale(1.05); } }
+
+.cn-answer { min-width: 0; border-radius: 12px; background: var(--surface); padding: 1.25rem; color: var(--grey-700); }
+.lp-stage .cn-answer { animation: cn-up 900ms var(--ease-premium) 200ms backwards; }
+.lp-stage[data-play="false"] .cn-answer { animation: none; opacity: 0; }
+@keyframes cn-up { from { opacity: 0; transform: translateY(32px); } }
+.cn-result { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1.25rem; margin-top: 1.25rem; border-top: 1px solid var(--line); padding-top: 1.25rem; }
+.cn-score { display: grid; justify-items: center; gap: 0.5rem; white-space: nowrap; }
+/* The score is the dot of our logo. From here it flies to the switches. */
+.cn-ball { display: grid; width: 4.5rem; height: 4.5rem; place-items: center; border-radius: 50%; background: var(--orange); font-size: 2.25rem; font-weight: 500; line-height: 1; letter-spacing: -0.03em; color: var(--text-primary); }
+/* On a phone one line each: name, bar, points. Wider, two and two with the bar below. */
+.cn-criteria { display: grid; gap: 0.75rem 1.25rem; font-size: 14px; line-height: 1.2; }
+.cn-criteria > div { display: grid; grid-template-columns: 4.75rem minmax(0, 1fr) 1.125rem; align-items: center; gap: 0.5rem; }
+.cn-criteria dd:first-of-type { order: 1; }
+
+.cn-tools { display: grid; min-width: 0; align-content: end; gap: 1rem; }
+.cn-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 11rem); align-items: end; gap: 0.5rem; padding-inline: 0.5rem 0; }
+.cn-planned { display: inline-block; margin-top: 0.75rem; border: 1px solid rgb(255 255 255 / 0.32); border-radius: 999px; padding: 0.4rem 0.75rem; font-size: 14px; line-height: 1; color: #fff; }
+.cn-plugs { --ground: var(--board); --pen: rgb(150 152 152); --pen-strong: rgb(214 214 210); --pen-dim: rgb(104 107 108); --pen-dot: #fff; cursor: pointer; }
+.cn-plugs .off { fill: var(--pen-dim); }
+.cn-plugs .lamp { fill: var(--pen-dim); transition: fill 260ms var(--ease-premium) 420ms; }
+.cn-plugs .lamp.on { fill: var(--orange); }
+
+.cn-list { display: grid; gap: 0.5rem; }
+.cn-tool { display: grid; width: 100%; min-height: 4.5rem; grid-template-columns: 2.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.875rem; border-radius: 12px; background: var(--surface); padding: 0.75rem 1rem; text-align: left; transition: background-color 160ms var(--ease-premium); }
+.cn-tool[data-over="true"] { background: var(--panel); }
+.cn-stage :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.cn-logo { display: grid; width: 2.5rem; height: 2.5rem; place-items: center; }
+.cn-logo svg { width: 2.125rem; height: 2.125rem; }
+
+/* On: the track fills, the knob goes over, and it turns orange when the dot lands on it. */
+.cn-switch { position: relative; width: 46px; height: 28px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--grey-500); transition: background-color 200ms var(--ease-premium), box-shadow 200ms var(--ease-premium); }
+.cn-switch i, .cn-switch b { position: absolute; top: 4px; width: 20px; height: 20px; border-radius: 50%; }
+.cn-switch i { left: 4px; background: var(--grey-500); transition: transform 260ms var(--ease-premium), background-color 160ms var(--ease-premium); }
+.cn-switch b { right: 4px; }
+[aria-checked="true"] .cn-switch { background: var(--black); box-shadow: inset 0 0 0 1.5px var(--black); }
+[aria-checked="true"] .cn-switch i { background: var(--orange); transform: translateX(18px); }
+[data-flying="true"][aria-checked="true"] .cn-switch i { background: #fff; }
+.cn-drop { position: absolute; top: 0; left: 0; z-index: 2; width: 20px; height: 20px; border-radius: 50%; background: var(--orange); opacity: 0; pointer-events: none; }
+
+@media (min-width: 40rem) {
+  .cn-stage { padding: 26rem 1.5rem 1.5rem; }
+  .cn-photo { height: 34rem; }
+  .cn-photo.lp-frame > img { object-position: 60% 0; }
+  .cn-answer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 2.5rem; padding: 1.5rem; }
+  .cn-result { margin-top: 0; border-top: 0; padding-top: 0; }
+  .cn-criteria { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cn-criteria > div { grid-template-columns: minmax(0, 1fr) auto; }
+  .cn-criteria dd:first-of-type { order: 0; }
+  .cn-criteria dd:last-of-type { grid-column: 1 / -1; }
+  .cn-head { grid-template-columns: minmax(0, 1fr) 15.5rem; }
+}
+@media (min-width: 64rem) {
+  .cn-stage { grid-template-columns: minmax(0, 1fr) 24.5rem; min-height: 45rem; margin-top: 4rem; padding: 2rem; }
+  .cn-photo { inset: 0 auto 0 0; width: 84%; height: auto; }
+  .cn-photo::after { background: linear-gradient(90deg, rgb(22 24 25 / 0) 58%, var(--board) 97%); }
+  .cn-photo.lp-frame > img { object-position: 100% 0; }
+  .cn-answer { display: block; align-self: end; justify-self: start; width: 27.5rem; max-width: 100%; }
+  .cn-result { margin-top: 1.25rem; border-top: 1px solid var(--line); padding-top: 1.25rem; }
+}

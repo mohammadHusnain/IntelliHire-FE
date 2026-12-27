@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Briefcase, Check, Copy, Globe2, Lock, SearchX, Share2, Users } from "lucide-react";
-import { Badge, Card, EmptyState, PageHeader, StatTile } from "@/components/app/primitives";
-import { SearchField, SelectField } from "@/components/admin/primitives";
+import { Check, Copy, Lock, SearchX, Users } from "lucide-react";
+import { Badge, Card, EmptyState, PageHeader, SearchField, Select, StatStrip, StatTile } from "@/components/app/primitives";
 import Reveal from "@/components/shared/Reveal";
 import { useVisibleCommunities } from "@/store/communityStore";
 import { useCompanyRecord } from "@/store/companyStore";
@@ -52,17 +51,16 @@ export default function CompanyCommunity() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Communities"
-        title={<>Reach <em>talent communities</em></>}
+        title="Communities"
         subtitle="Share your open roles with focused groups of candidates instead of posting into the void."
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={Globe2} label="Communities" value={communities.length} />
-        <StatTile icon={Users} label="Members reachable" value={communities.reduce((n, c) => n + c.members, 0)} delay={60} />
-        <StatTile icon={Briefcase} label="Your open roles" value={openJobs.length} delay={120} />
-        <StatTile icon={Share2} label="Roles shared here" value={communities.reduce((n, c) => n + c.postedJobs, 0)} delay={180} />
-      </div>
+      <StatStrip>
+        <StatTile label="Communities" value={communities.length} />
+        <StatTile label="Members reachable" value={communities.reduce((n, c) => n + c.members, 0)} />
+        <StatTile label="Your open roles" value={openJobs.length} />
+        <StatTile label="Roles shared here" value={communities.reduce((n, c) => n + c.postedJobs, 0)} />
+      </StatStrip>
 
       {openJobs.length > 0 ? (
         <Reveal>
@@ -88,7 +86,7 @@ export default function CompanyCommunity() {
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <SearchField value={query} onChange={setQuery} placeholder="Search community, skill or tag" className="flex-1" />
-        <SelectField label="Category" value={category} onChange={setCategory} options={COMMUNITY_CATEGORIES.map((c) => ({ value: c, label: c }))} />
+        <Select label="Category" value={category} onChange={setCategory} options={COMMUNITY_CATEGORIES.map((c) => ({ value: c, label: c }))} />
       </div>
 
       {list.length === 0 ? (
@@ -119,7 +117,7 @@ export default function CompanyCommunity() {
                 <p className="mt-4 line-clamp-2 text-[13.5px] leading-relaxed text-stone-500">{c.description}</p>
                 <div className="mt-4 flex flex-wrap gap-1.5">
                   {c.tags.slice(0, 3).map((t) => (
-                    <span key={t} className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11.5px] font-medium text-stone-600">{t}</span>
+                    <span key={t} className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[12px] font-medium text-stone-600">{t}</span>
                   ))}
                 </div>
                 <div className="mt-auto flex items-center gap-4 pt-5 text-[12.5px] text-stone-500">

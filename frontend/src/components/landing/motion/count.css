@@ -1,0 +1,18 @@
+/* The browser counts by itself: a whole number that can be animated, shown through a counter. */
+@property --count { syntax: "<integer>"; inherits: false; initial-value: 0; }
+
+.lp-count { position: relative; display: inline-block; font-family: var(--font-tabular); }
+.lp-count > span { opacity: 0; }
+.lp-count::after {
+  --count: var(--to);
+  content: counter(lp-count);
+  content: counter(lp-count) / "";   /* the text already says it */
+  counter-reset: lp-count var(--count);
+  position: absolute;
+  inset: 0;
+  contain: layout size;
+}
+.lp-stage .lp-count::after { animation: lp-count var(--count-time, 1300ms) cubic-bezier(0.3, 0.1, 0.2, 1) var(--at, 0ms) backwards; }
+.lp-stage[data-play="false"] .lp-count::after { --count: 0; animation: none; }
+@keyframes lp-count { from { --count: 0; } }
+@media (prefers-reduced-motion: reduce) { .landing-theme .lp-count::after { --count: var(--to) !important; animation: none !important; } }

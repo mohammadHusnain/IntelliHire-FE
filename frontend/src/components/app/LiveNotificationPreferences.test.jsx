@@ -29,7 +29,7 @@ describe("LiveNotificationPreferences", () => {
     server.use(route.get("/notifications/preferences/", () => (++attempts === 1 ? json({ detail: "Unavailable", code: "server_error" }, 500) : json({ notify_applicants: true }))));
     render(<LiveNotificationPreferences fields={[{ key: "notifyApplicants", title: "New applicants", description: "Applications" }]} />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong");
-    await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
+    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("switch", { name: "New applicants" })).toHaveAttribute("aria-checked", "true");
   });
 });

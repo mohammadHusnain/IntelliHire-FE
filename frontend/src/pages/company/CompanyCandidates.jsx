@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowRight, ChevronRight, Download, FileSearch, LayoutGrid, List, SearchX, Users } from "lucide-react";
-import { Badge, Card, EmptyState, PageHeader, Segmented, StatTile } from "@/components/app/primitives";
-import { DataTable, SearchField, SelectField, Tabs } from "@/components/admin/primitives";
+import { Badge, Card, DataTable, EmptyState, PageHeader, SearchField, Segmented, Select, StatStrip, StatTile, Tabs } from "@/components/app/primitives";
 import { Avatar } from "@/components/app/HeaderMenus";
 import Reveal from "@/components/shared/Reveal";
 import { PIPELINE, PIPELINE_META, companyStats, useCompanyActions, useCompanyRecord } from "@/store/companyStore";
@@ -20,16 +19,16 @@ const SORTS = {
 function KanbanCard({ a, job }) {
   const tone = scoreTone(a.cvScore);
   return (
-    <Link to={`/company/candidates/${a.id}`} className="group block rounded-xl border border-[var(--line)] bg-white p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-[0_10px_24px_-16px_rgba(13,13,13,0.35)]">
+    <Link to={`/company/candidates/${a.id}`} className="group block rounded-xl border border-[var(--line)] bg-white p-3 transition-colors duration-200 hover:border-brand/30">
       <div className="flex items-center gap-2.5">
         <Avatar name={a.name} size={32} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13.5px] font-semibold text-ink">{a.name}</p>
-          <p className="truncate text-[11.5px] text-stone-500">{job?.title || "Role removed"}</p>
+          <p className="truncate text-[12px] text-stone-500">{job?.title || "Role removed"}</p>
         </div>
         <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[12px] font-semibold tabular-nums ${tone.bg} ${tone.text}`}>{a.cvScore}</span>
       </div>
-      <p className="mt-2 text-[11.5px] text-stone-400">{relativeTime(a.appliedAt)}</p>
+      <p className="mt-2 text-[12px] text-stone-400">{relativeTime(a.appliedAt)}</p>
     </Link>
   );
 }
@@ -117,7 +116,7 @@ export default function CompanyCandidates() {
   if (!record.applicants.length) {
     return (
       <div>
-        <PageHeader eyebrow="Candidates" title={<>Your <em>candidates</em></>} subtitle="Everyone who has applied to your roles." />
+        <PageHeader title="Candidates" subtitle="Everyone who has applied to your roles." />
         <EmptyState
           icon={Users}
           title="No applicants yet"
@@ -131,8 +130,8 @@ export default function CompanyCandidates() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow={job ? job.title : "Candidates"}
-        title={job ? <>Pipeline for <em>{job.title}</em></> : <>Your <em>candidates</em></>}
+        context={job?.title}
+        title="Candidates"
         subtitle={`${base.length} shown · ${stats.needsReview} awaiting first review`}
         actions={
           <>
@@ -150,12 +149,12 @@ export default function CompanyCandidates() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={Users} label="Applicants" value={stats.applicants} />
-        <StatTile icon={Users} label="Awaiting review" value={stats.needsReview} delay={60} />
-        <StatTile icon={Users} label="Shortlisted" value={stats.shortlisted} delay={120} />
-        <StatTile icon={Users} label="Average CV match" value={stats.avgScore} suffix="/100" delay={180} />
-      </div>
+      <StatStrip>
+        <StatTile label="Applicants" value={stats.applicants} />
+        <StatTile label="Awaiting review" value={stats.needsReview} />
+        <StatTile label="Shortlisted" value={stats.shortlisted} />
+        <StatTile label="Average CV match" value={stats.avgScore} suffix="/100" />
+      </StatStrip>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <Tabs
@@ -168,8 +167,8 @@ export default function CompanyCandidates() {
           ]}
         />
         <SearchField value={query} onChange={setQuery} placeholder="Search name or email" className="flex-1" />
-        <SelectField label="Role" value={jobFilter} onChange={setJobFilter} options={[{ value: "all", label: "All roles" }, ...record.jobs.map((j) => ({ value: j.id, label: j.title }))]} />
-        <SelectField label="Sort" value={sort} onChange={setSort} options={Object.entries(SORTS).map(([k, v]) => ({ value: k, label: v.label }))} />
+        <Select label="Role" value={jobFilter} onChange={setJobFilter} options={[{ value: "all", label: "All roles" }, ...record.jobs.map((j) => ({ value: j.id, label: j.title }))]} />
+        <Select label="Sort" value={sort} onChange={setSort} options={Object.entries(SORTS).map(([k, v]) => ({ value: k, label: v.label }))} />
       </div>
 
       {selected.length > 0 && (
@@ -202,7 +201,7 @@ export default function CompanyCandidates() {
                 <section key={stage} className="flex min-w-0 flex-col rounded-2xl bg-stone-100/70 p-2.5">
                   <header className="flex items-center justify-between px-1.5 pb-2.5">
                     <h2 className="truncate text-[12.5px] font-semibold text-stone-600">{stage}</h2>
-                    <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[11.5px] font-semibold tabular-nums text-stone-500">{items.length}</span>
+                    <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[12px] font-semibold tabular-nums text-stone-500">{items.length}</span>
                   </header>
                   <div className="flex flex-col gap-2">
                     {items.map((a) => <KanbanCard key={a.id} a={a} job={jobOf(a)} />)}

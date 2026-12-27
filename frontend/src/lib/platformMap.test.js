@@ -4,6 +4,9 @@ import {
   FLAG_TARGETS,
   actionConsequence,
   aiSettingsChanges,
+  callsPerDay,
+  healthProblems,
+  usageTotals,
   alertSeverityLabel,
   eventTypeLabel,
   flagActionLabel,
@@ -71,7 +74,7 @@ describe("platformMap: health readings", () => {
   });
 
   it("says plainly whether a check passed", () => {
-    expect(okLabel(true)).toBe("Reachable");
+    expect(okLabel(true)).toBe("Working");
     expect(okLabel(false)).toBe("Unreachable");
   });
 
@@ -115,8 +118,8 @@ describe("platformMap: mapping rows", () => {
   });
 
   it("reads a dotted event type as a sentence", () => {
-    expect(eventTypeLabel("company.approved")).toBe("Company · approved");
-    expect(eventTypeLabel("cv_extract")).toBe("Cv extract");
+    expect(eventTypeLabel("company.approved")).toBe("Company approved");
+    expect(eventTypeLabel("cv_extract")).toBe("CV extract");
     expect(eventTypeLabel("")).toBe("");
   });
 });
@@ -126,5 +129,38 @@ describe("platformMap: access", () => {
     expect(isPlatformAdmin({ role: "admin" })).toBe(true);
     expect(isPlatformAdmin({ role: "company" })).toBe(false);
     expect(isPlatformAdmin(null)).toBe(false);
+  });
+});
+
+describe("platformMap: the AI usage report", () => {
+  const rows = [
+    { day: "2026-06-01", feature: "cv_extract", calls: 3, failures: 1, prompt_tokens: 100, completion_tokens: 50, average_latency_ms: 200 },
+    { day: "2026-06-03", feature: "cv_extract", calls: 1, failures: 0, prompt_tokens: 10, completion_tokens: 5, average_latency_ms: 600 },
+    { day: "2026-06-03", feature: "screening", calls: 6, failures: 0, prompt_tokens: 0, completion_tokens: 0, average_latency_ms: 100 },
+  ];
+
+  it("adds up each feature, the most used first, with an average weighted by calls", () => {
+    const { all, features } = usageTotals(rows);
+    expect(features.map((f) => f.feature)).toEqual(["screening", "cv_extract"]);
+    expect(features[1]).toMatchObject({ calls: 4, failures: 1, tokens: 165, latency: 300 });
+    expect(all).toMatchObject({ calls: 10, failures: 1, tokens: 165, latency: 180 });
+    expect(usageTotals([]).all).toMatchObject({ calls: 0, latency: 0 });
+  });
+
+  it("gives every day of the range a point, the quiet ones too", () => {
+    expect(callsPerDay(rows, "2026-06-01", "2026-06-04")).toEqual([
+      { day: "2026-06-01", calls: 3 }, { day: "2026-06-02", calls: 0 }, { day: "2026-06-03", calls: 7 }, { day: "2026-06-04", calls: 0 },
+    ]);
+  });
+});
+
+describe("platformMap: system health", () => {
+  const well = { database: { ok: true }, storage: { ok: true }, broker: { ok: true }, worker: { ok: true, last_heartbeat: new Date().toISOString() }, backup: { warning: "" } };
+
+  it("names only what needs a look", () => {
+    expect(healthProblems(well)).toEqual([]);
+    expect(healthProblems({ ...well, broker: { ok: false, detail: "ConnectionError" }, worker: { ok: false, last_heartbeat: null }, backup: { warning: "No backup." } })).toEqual([
+      "Message queue: Unreachable, ConnectionError", "Background worker: Unreachable, never seen", "No backup.",
+    ]);
   });
 });

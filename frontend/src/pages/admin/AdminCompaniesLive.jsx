@@ -1,12 +1,10 @@
 import { useCallback, useState } from "react";
-import { Building2, CheckCircle2, ChevronLeft, ChevronRight, Download, ExternalLink, Globe, Loader2, Mail, PauseCircle, SearchX, ShieldX, WifiOff } from "lucide-react";
-import { Badge, Card, EmptyState, PageHeader, ProgressBar, StatTile } from "@/components/app/primitives";
-import { ActionDialog, DataTable, Drawer, Field, SearchField, Tabs } from "@/components/admin/primitives";
+import { Download, Loader2 } from "lucide-react";
+import { ActionDialog, DataTable, EmptyState, Notice, PageHeader, PageState, Pager, SearchField, Tabs } from "@/components/app/primitives";
+import CompanyDrawer from "@/components/admin/CompanyDrawer";
 import { CompanyActions, CompanyLogo, StatusBadge } from "@/components/admin/companyParts";
-import Reveal from "@/components/shared/Reveal";
+import { NameCell, RowCard } from "@/components/admin/platformParts";
 import { platformCompaniesApi } from "@/api/platformCompaniesApi";
-import { platformAdminApi } from "@/api/platformAdminApi";
-import { CountRow, InlineError, Loading, OpenFlags } from "@/components/admin/platformParts";
 import { useDebounced } from "@/hooks/useDebounced";
 import { useRemote } from "@/hooks/useRemote";
 import { ACCOUNT_STATUS } from "@/lib/accountStatus";
@@ -16,7 +14,7 @@ import { toast } from "@/store/toastStore";
 
 const PAGE_SIZE = 20;
 const TABS = [
-  { value: "pending", label: "Pending" },
+  { value: "pending", label: "Waiting" },
   { value: "active", label: "Active" },
   { value: "suspended", label: "Suspended" },
   { value: "rejected", label: "Rejected" },
@@ -36,97 +34,9 @@ const CONFLICT = {
   invalid_state: "This company is no longer in a state where that action applies. The list was refreshed.",
 };
 
-function Detail({ company }) {
-  const detail = useRemote((o) => platformCompaniesApi.detail(company.id, o), [company.id]);
-  const c = detail.data || company;
-  return (
-    <>
-      <div className="mb-4 flex items-center gap-2">
-        <StatusBadge status={c.status} />
-        {c.statusChangedAt && <span className="text-[12px] text-stone-500">Reviewed {relativeTime(c.statusChangedAt)}{c.reviewedBy ? ` by ${c.reviewedBy}` : ""}</span>}
-      </div>
-      {detail.status === "error" && (
-        <p role="alert" className="mb-4 flex items-center gap-2 rounded-xl bg-red-50 p-3 text-[13px] text-red-700"><WifiOff size={14} /> {detail.error.message} <button type="button" onClick={detail.reload} className="ml-auto font-semibold underline">Retry</button></p>
-      )}
-      {c.statusReason && (
-        <p className="mb-4 rounded-xl bg-stone-50 p-3 text-[13px] leading-relaxed text-stone-600"><span className="font-semibold text-ink">Reason on file:</span> {c.statusReason}</p>
-      )}
-      <Field label="Administrator">{c.name}</Field>
-      <Field label="Administrator email">
-        <a href={`mailto:${c.adminEmail || c.email}`} className="link-brand inline-flex items-center gap-1.5"><Mail size={13} /> {c.adminEmail || c.email}</a>
-        {c.adminEmail && <span className="ml-2 text-[12px] text-stone-500">{c.adminEmailVerified ? "verified" : "not verified yet"}</span>}
-      </Field>
-      <Field label="Official email">{c.email}</Field>
-      <Field label="Phone">{c.phone}</Field>
-      <Field label="Industry">{c.industry}</Field>
-      <Field label="Team size">{c.companySize}</Field>
-      <Field label="Headquarters">{c.location}</Field>
-      <Field label="Website">
-        {c.website ? <a href={c.website} target="_blank" rel="noreferrer noopener" className="link-brand inline-flex items-center gap-1.5"><Globe size={13} /> {c.website} <ExternalLink size={12} /></a> : null}
-      </Field>
-      <Field label="About">{c.description}</Field>
-      <Field label="Registered">{formatDate(c.createdAt, { day: "numeric", month: "long", year: "numeric" })}</Field>
-      <Onboarding companyId={c.id} />
-    </>
-  );
-}
-
-/** Module 13's onboarding view: how far this company has got, its staff and its open flags. */
-function Onboarding({ companyId }) {
-  const remote = useRemote((o) => platformAdminApi.companyOnboarding(companyId, o), [companyId]);
-  const d = remote.data;
-
-  if (remote.status === "loading" && !d) return <Loading label="Loading onboarding progress" />;
-  if (remote.status === "error") return remote.error.status === 404 ? null : <InlineError message={remote.error.message} onRetry={remote.reload} />;
-  if (!d) return null;
-
-  return (
-    <div className="mt-5 space-y-4 border-t border-[var(--line)] pt-4">
-      <div>
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Profile completeness</p>
-          <span className="text-[12.5px] font-semibold tabular-nums text-ink">{Math.round(d.profile_completion ?? 0)}%</span>
-        </div>
-        <ProgressBar value={d.profile_completion ?? 0} className="mt-2" />
-      </div>
-      <CountRow title="Members by role" counts={d.members_by_role} />
-      <CountRow title="Jobs by status" counts={d.jobs_by_status} />
-      <div className="flex flex-wrap gap-1.5">
-        <Badge tone="neutral">Applications: {d.applications_total ?? 0}</Badge>
-        <Badge tone="neutral">Communities: {d.communities ?? 0}</Badge>
-      </div>
-      <div>
-        <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Staff accounts</p>
-        {(d.staff || []).length === 0 ? (
-          <p className="mt-1.5 text-[12.5px] text-stone-500">No staff accounts yet.</p>
-        ) : (
-          <ul className="mt-1.5 space-y-1.5">
-            {d.staff.map((member) => (
-              <li key={member.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--line)] px-3 py-2 text-[12.5px]">
-                <span className="min-w-0">
-                  <span className="font-semibold text-ink">{member.full_name}</span>
-                  <span className="block truncate text-[11.5px] text-stone-500">{member.email}</span>
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Badge tone="neutral">{member.role}</Badge>
-                  {!member.is_active && <Badge tone="warning">Deactivated</Badge>}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-      <div>
-        <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Open flags</p>
-        <div className="mt-1.5"><OpenFlags flags={d.open_flags} /></div>
-      </div>
-    </div>
-  );
-}
-
 /** Real-backend company review: server-side tabs, search and pages; every decision is made by the server. */
 export default function AdminCompaniesLive() {
-  const [tab, setTab] = useState("pending");
+  const [picked, setTab] = useState(null);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [openCompany, setOpenCompany] = useState(null);
@@ -136,6 +46,8 @@ export default function AdminCompaniesLive() {
   const search = useDebounced(query);
 
   const counts = useRemote((o) => platformCompaniesApi.counts(o), []);
+  // What waits comes first. With nothing waiting, the page opens on every company.
+  const tab = picked ?? (counts.data?.pending === 0 ? "all" : "pending");
   const list = useRemote((o) => platformCompaniesApi.list({ status: tab, search, page, pageSize: PAGE_SIZE }, o), [tab, search, page]);
   const c = counts.data || { pending: 0, active: 0, suspended: 0, rejected: 0, all: 0 };
   const rows = list.data?.results || [];
@@ -146,6 +58,7 @@ export default function AdminCompaniesLive() {
     setPage(1);
   };
   const changeQuery = (value) => {
+    setTab(tab);
     setQuery(value);
     setPage(1);
   };
@@ -158,6 +71,7 @@ export default function AdminCompaniesLive() {
 
   const run = async (kind, company, reason) => {
     const cfg = ACTIONS[kind];
+    setTab(tab); // the list stays where it is after the last decision
     setBusy(true);
     try {
       await cfg.call(company.id, reason);
@@ -209,136 +123,71 @@ export default function AdminCompaniesLive() {
     }
   };
 
-  const actions = (co, full) => <CompanyActions c={co} full={full} setDialog={setDialog} rejectedAction="approve" disabled={busy} />;
+  const actions = (co, size) => <CompanyActions c={co} {...size} setDialog={setDialog} rejectedAction="approve" disabled={busy} />;
 
   const columns = [
-    {
-      key: "company",
-      label: "Company",
-      cell: (co) => (
-        <div className="flex items-center gap-3">
-          <CompanyLogo company={co} size={36} />
-          <div className="min-w-0">
-            <p className="truncate font-semibold text-ink">{co.companyName}</p>
-            <p className="truncate text-[12.5px] text-stone-500">{co.email}</p>
-          </div>
-        </div>
-      ),
-    },
-    { key: "industry", label: "Industry", cell: (co) => <span className="text-stone-600">{co.industry || "—"}</span> },
-    { key: "admin", label: "Administrator", cell: (co) => <span className="text-stone-600">{co.name || "—"}</span> },
+    { key: "company", label: "Company", cell: (co) => <NameCell name={co.companyName} sub={co.email} picture={<CompanyLogo company={co} size={32} />} onOpen={() => setOpenCompany(co)} /> },
+    { key: "industry", label: "Industry", className: "wide-only", cell: (co) => <span className="text-stone-600">{co.industry || "—"}</span> },
+    { key: "admin", label: "Administrator", className: "wide-only", cell: (co) => <span className="text-stone-600">{co.name || "—"}</span> },
     { key: "registered", label: "Registered", cell: (co) => <span className="whitespace-nowrap text-stone-600">{formatDate(co.createdAt)}</span> },
     { key: "status", label: "Status", cell: (co) => <StatusBadge status={co.status} /> },
-    { key: "actions", label: "", className: "text-right", cell: (co) => actions(co, false) },
+    { key: "actions", label: <span className="sr-only">Actions</span>, className: "text-right", cell: (co) => actions(co) },
   ];
 
   const card = (co) => (
-    <Card interactive className="p-4" onClick={() => setOpenCompany(co)}>
-      <div className="flex items-start gap-3">
-        <CompanyLogo company={co} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-semibold text-ink">{co.companyName}</p>
-          <p className="truncate text-[12.5px] text-stone-500">{co.email}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <StatusBadge status={co.status} />
-            {co.industry && <Badge tone="neutral">{co.industry}</Badge>}
-          </div>
-        </div>
-      </div>
-      <p className="mt-3 text-[12.5px] text-stone-500">Registered {relativeTime(co.createdAt)}</p>
-      <div className="mt-3 border-t border-[var(--line)] pt-3">{actions(co, true)}</div>
-    </Card>
+    <RowCard name={co.companyName} sub={`${co.industry || "Industry not set"}, registered ${relativeTime(co.createdAt)}`} picture={<CompanyLogo company={co} />} aside={tab === "all" && <StatusBadge status={co.status} />} onOpen={() => setOpenCompany(co)}>
+      {actions(co, { card: true })}
+    </RowCard>
   );
 
   const cfg = dialog ? ACTIONS[dialog.kind] : null;
-  const loadingFirst = list.status === "loading" && !list.data;
+  const allReviewed = tab === "pending" && !search;
+  // Before the counts arrive, an empty "Waiting" may still turn into "All".
+  const loading = !list.data || (!picked && !rows.length && (counts.status === "loading" || list.refreshing));
+  // A page that no longer exists (the list shrank) is answered with 404: offer the first page.
+  const gone = list.error?.status === 404 && page > 1;
 
   return (
-    <div className="space-y-6">
+    <div>
       <PageHeader
-        eyebrow="Companies"
-        title={<>Employer <em>accounts</em></>}
+        title="Companies"
         subtitle={c.pending ? `${c.pending} ${c.pending === 1 ? "company is" : "companies are"} waiting for a decision.` : "Every employer account on the platform."}
         actions={
-          <button type="button" onClick={exportCsv} disabled={exporting} className="btn-secondary disabled:opacity-50">
+          <button type="button" onClick={exportCsv} disabled={exporting} className="btn-secondary">
             {exporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} Export CSV
           </button>
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={Building2} label="Companies" value={c.all} hint={`${c.active} active`} />
-        <StatTile icon={ShieldX} label="Awaiting approval" value={c.pending} hint={c.pending ? "Needs review" : "All clear"} delay={60} />
-        <StatTile icon={PauseCircle} label="Suspended" value={c.suspended} delay={120} />
-        <StatTile icon={CheckCircle2} label="Rejected" value={c.rejected} delay={180} />
-      </div>
+      <Tabs value={tab} onChange={changeTab} options={TABS.map((t) => ({ ...t, count: counts.data ? c[t.value] : undefined, alert: t.value === "pending" }))} />
+      <SearchField value={query} onChange={changeQuery} placeholder="Search company name or email" className="my-4 sm:max-w-md" />
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <Tabs value={tab} onChange={changeTab} options={TABS.map((t) => ({ ...t, count: counts.data ? c[t.value] : undefined, alert: t.value === "pending" }))} />
-        <SearchField value={query} onChange={changeQuery} placeholder="Search company name or email" className="flex-1" />
-      </div>
+      {list.status === "error" && (gone
+        ? <Notice tone="danger" className="mb-4" title="That page no longer exists." action={<button type="button" onClick={() => setPage(1)} className="btn-secondary">Go to page 1</button>} />
+        : <Notice tone="danger" className="mb-4" title={list.error.message} onRetry={refresh} />)}
 
-      {list.status === "error" && (
-        <div role="alert" className="flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-[13.5px] text-red-800">
-          <WifiOff size={16} />
-          {/* A page that no longer exists (the list shrank) is answered with 404: offer the first page. */}
-          {list.error?.status === 404 && page > 1 ? (
-            <>
-              <span className="flex-1">That page no longer exists.</span>
-              <button type="button" onClick={() => setPage(1)} className="btn-secondary !h-9">Go to page 1</button>
-            </>
-          ) : (
-            <>
-              <span className="flex-1">{list.error.message}</span>
-              <button type="button" onClick={refresh} className="btn-secondary !h-9">Try again</button>
-            </>
-          )}
+      {!loading ? (
+        <div className={`transition-opacity ${list.refreshing ? "opacity-60" : ""}`} aria-busy={list.refreshing}>
+          <DataTable
+            columns={columns}
+            rows={rows}
+            rowKey={(co) => co.id}
+            onRowClick={setOpenCompany}
+            renderCard={card}
+            empty={
+              <EmptyState
+                title={allReviewed ? "No companies waiting" : "No companies match"}
+                message={allReviewed ? "Every employer account has been reviewed." : "Try a different search or tab."}
+                action={query ? <button type="button" onClick={() => changeQuery("")} className="btn-secondary">Clear search</button> : allReviewed && <button type="button" onClick={() => changeTab("all")} className="btn-secondary">See all companies</button>}
+              />
+            }
+          />
         </div>
-      )}
+      ) : list.status !== "error" && <PageState title="Loading companies" />}
 
-      <Reveal>
-        {loadingFirst ? (
-          <div className="flex justify-center py-16"><Loader2 className="animate-spin text-brand" size={26} aria-label="Loading companies" /></div>
-        ) : (
-          <div className={list.refreshing ? "opacity-60 transition-opacity" : "transition-opacity"} aria-busy={list.refreshing}>
-            <DataTable
-              columns={columns}
-              rows={rows}
-              rowKey={(co) => co.id}
-              onRowClick={(co) => setOpenCompany(co)}
-              renderCard={card}
-              empty={
-                <EmptyState
-                  icon={tab === "pending" && !search ? CheckCircle2 : SearchX}
-                  title={tab === "pending" && !search ? "No companies waiting" : "No companies match"}
-                  message={tab === "pending" && !search ? "Every employer account has been reviewed." : "Try a different search or tab."}
-                  action={query ? <button type="button" onClick={() => changeQuery("")} className="btn-secondary">Clear search</button> : null}
-                />
-              }
-            />
-          </div>
-        )}
-      </Reveal>
+      <Pager className="mt-4" page={page} onPage={setPage} pages={pages} hasNext={!!list.data?.hasNext} total={list.data?.count ? `${list.data.count} ${list.data.count === 1 ? "company" : "companies"}` : null} />
 
-      {pages > 1 && (
-        <nav aria-label="Pages" className="flex items-center justify-between gap-3">
-          <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} className="btn-secondary disabled:opacity-50"><ChevronLeft size={16} /> Previous</button>
-          <span className="text-[13px] text-stone-500">Page {page} of {pages}</span>
-          <button type="button" onClick={() => setPage((p) => p + 1)} disabled={!list.data?.hasNext} className="btn-secondary disabled:opacity-50">Next <ChevronRight size={16} /></button>
-        </nav>
-      )}
-
-      {openCompany && (
-        <Drawer
-          title={openCompany.companyName}
-          subtitle={openCompany.industry || "Company account"}
-          accent={<CompanyLogo company={openCompany} size={44} />}
-          onClose={() => setOpenCompany(null)}
-          footer={actions(openCompany, true)}
-        >
-          <Detail company={openCompany} />
-        </Drawer>
-      )}
+      {openCompany && <CompanyDrawer company={openCompany} actions={actions(openCompany, { full: true })} onClose={() => setOpenCompany(null)} />}
 
       {dialog && cfg && (
         <ActionDialog

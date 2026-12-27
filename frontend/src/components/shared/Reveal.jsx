@@ -38,7 +38,7 @@ export default function Reveal({
       };
 
   return (
-    <Tag ref={ref} className={className} style={style} {...rest}>
+    <Tag ref={ref} data-reveal="" className={className} style={style} {...rest}>
       {children}
     </Tag>
   );

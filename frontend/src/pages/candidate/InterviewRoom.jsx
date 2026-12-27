@@ -457,7 +457,7 @@ function PracticeInterviewRoom() {
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="hidden rounded-lg bg-white px-2.5 py-1.5 font-mono text-[13px] tabular-nums text-stone-600 shadow-[0_1px_2px_rgba(13,13,13,0.06)] xs:block">{fmt(elapsed)}</span>
+            <span className="hidden rounded-lg bg-white px-2.5 py-1.5 text-[13px] tabular-nums text-stone-600 shadow-[0_1px_2px_rgba(13,13,13,0.06)] xs:block">{fmt(elapsed)}</span>
             <button type="button" onClick={() => setConfirmEnd(true)} className="btn-secondary !h-9 !px-3.5">
               <X size={15} /> <span className="hidden sm:inline">End</span>
             </button>
@@ -496,7 +496,7 @@ function PracticeInterviewRoom() {
         <section className="flex min-w-0 flex-col rounded-[24px] border border-[var(--line)] bg-white p-5 shadow-[0_1px_2px_rgba(13,13,13,0.03)] sm:p-7">
           <div className="flex items-center justify-between">
             <h2 className="font-sans text-[15px] font-semibold text-ink">Your answer</h2>
-            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[12.5px] tabular-nums ${recording ? "bg-red-50 text-red-600" : "bg-stone-100 text-stone-500"}`}>
+            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] tabular-nums ${recording ? "bg-red-50 text-red-600" : "bg-stone-100 text-stone-500"}`}>
               {recording && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-500" />}
               {fmt(answer.durationSec)}
             </span>
@@ -540,7 +540,7 @@ function PracticeInterviewRoom() {
               aria-label="Answer transcript"
             />
             {speech.interim && (
-              <p className="pointer-events-none absolute bottom-3 left-4 right-4 truncate text-[14px] italic text-stone-400">{speech.interim}…</p>
+              <p className="pointer-events-none absolute bottom-3 left-4 right-4 truncate text-[14px] text-stone-400">{speech.interim}…</p>
             )}
           </div>
 

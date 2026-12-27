@@ -1,10 +1,7 @@
 // Small pure helpers for the coding challenge screens (Module 15), kept apart from the components so they can be tested alone.
-import { formatClock, formatScore, formatTaken, scoreTone } from "./assessments";
+import { formatClock, formatScore, formatTaken } from "./assessments";
 
 export { formatClock, formatScore, formatTaken };
-
-/** The badge tone for a percentage (the same bands as the assessments). */
-export const scoreToneFor = scoreTone;
 
 export const LANGUAGES = [
   { value: "python", label: "Python" },
@@ -112,7 +109,7 @@ export function toPayload(form) {
 }
 
 /** What to call a challenge before its title exists. */
-export const challengeTitle = (c) => c.title || `${languageLabel(c.language)} · ${difficultyLabel(c.difficulty)} challenge`;
+export const challengeTitle = (c) => c.title || `${difficultyLabel(c.difficulty)} ${languageLabel(c.language)} challenge`;
 
 /** "12 ms", "1.2 s". */
 export function formatMs(ms) {

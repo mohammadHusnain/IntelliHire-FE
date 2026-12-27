@@ -79,7 +79,7 @@ function CommunityCard({ c, status, onAct, onOpen, recommended, delay }) {
         className={`spotlight group relative flex h-full flex-col p-5 ${recommended ? "ring-1 ring-brand/25" : ""}`}
       >
         <div className="flex items-start gap-3">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-[15px] font-bold text-white shadow-sm transition-transform duration-300 group-hover:scale-105" style={{ background: c.avatarBg }}>
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-[15px] font-bold text-white shadow-sm transition-transform duration-300" style={{ background: c.avatarBg }}>
             {c.avatar}
           </span>
           <div className="min-w-0 flex-1">
@@ -98,7 +98,7 @@ function CommunityCard({ c, status, onAct, onOpen, recommended, delay }) {
         <p className="mt-4 line-clamp-2 text-[13.5px] leading-relaxed text-stone-500">{c.description}</p>
         <div className="mt-4 flex flex-wrap gap-1.5">
           {c.tags.slice(0, 3).map((t) => (
-            <span key={t} className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11.5px] font-medium text-stone-600">{t}</span>
+            <span key={t} className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[12px] font-medium text-stone-600">{t}</span>
           ))}
         </div>
         <div className="mt-auto flex items-center gap-4 pt-5 text-[12.5px] text-stone-500">
@@ -131,11 +131,11 @@ function Drawer({ c, status, joinedAt, onAct, onClose }) {
 
   return createPortal(
     <div className="fixed inset-0 z-[110]" role="dialog" aria-modal="true" aria-label={c.name}>
-      <button type="button" aria-label="Close" onClick={onClose} className="animate-backdrop-in absolute inset-0 bg-ink/30 backdrop-blur-sm" />
+      <button type="button" aria-label="Close" onClick={onClose} className="animate-backdrop-in absolute inset-0 bg-ink/30" />
       <aside className="animate-panel-in absolute inset-y-0 right-0 flex w-full max-w-[460px] flex-col bg-white shadow-2xl">
         <div className="relative h-32 shrink-0" style={{ background: `linear-gradient(135deg, ${c.avatarBg}, ${c.avatarBg}AA)` }}>
           <div aria-hidden className="bg-dot-grid-light absolute inset-0 opacity-70" />
-          <button type="button" onClick={onClose} aria-label="Close" className="icon-btn absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur hover:bg-white/30">
+          <button type="button" onClick={onClose} aria-label="Close" className="icon-btn absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-white hover:bg-white/30">
             <X size={18} />
           </button>
         </div>
@@ -155,17 +155,17 @@ function Drawer({ c, status, joinedAt, onAct, onClose }) {
             {[["Members", c.members.toLocaleString()], ["Active this week", c.activeThisWeek], ["Open roles", c.postedJobs]].map(([k, v]) => (
               <div key={k} className="rounded-2xl border border-[var(--line)] bg-stone-50/60 p-3 text-center">
                 <p className="font-display text-[22px] font-medium tabular-nums text-ink">{v}</p>
-                <p className="text-[11.5px] text-stone-500">{k}</p>
+                <p className="text-[12px] text-stone-500">{k}</p>
               </div>
             ))}
           </div>
 
-          <p className="mt-6 text-[12px] font-semibold uppercase tracking-wide text-stone-400">Topics</p>
+          <p className="mt-6 text-[12px] font-medium text-stone-500">Topics</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {c.tags.map((t) => <span key={t} className="rounded-full bg-stone-100 px-3 py-1 text-[12.5px] font-medium text-stone-600">{t}</span>)}
           </div>
 
-          <p className="mt-6 text-[12px] font-semibold uppercase tracking-wide text-stone-400">What members get</p>
+          <p className="mt-6 text-[12px] font-medium text-stone-500">What members get</p>
           <ul className="mt-2 space-y-2">
             {BENEFITS.map((b) => (
               <li key={b} className="flex gap-2.5 text-[14px] text-stone-600">
@@ -180,7 +180,7 @@ function Drawer({ c, status, joinedAt, onAct, onClose }) {
             confirmLeave ? (
               <div className="flex flex-col gap-2 sm:flex-row">
                 <button type="button" onClick={() => setConfirmLeave(false)} className="btn-secondary flex-1">Stay</button>
-                <button type="button" onClick={() => { onAct(c, "leave"); onClose(); }} className="btn-dark flex-1 !bg-red-600 hover:!bg-red-700">Leave community</button>
+                <button type="button" onClick={() => { onAct(c, "leave"); onClose(); }} className="btn-danger flex-1">Leave community</button>
               </div>
             ) : (
               <div className="flex gap-2">
@@ -238,8 +238,7 @@ export default function CandidateCommunities() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Communities"
-        title={<>Find your <em>talent communities</em></>}
+        title="Communities"
         subtitle="Join focused groups where companies share roles, members trade referrals and everyone prepares together."
       />
 
@@ -303,7 +302,7 @@ export default function CandidateCommunities() {
               role="radio"
               aria-checked={on}
               onClick={() => setCategory(cat)}
-              className={`h-9 shrink-0 rounded-full border px-4 text-[13px] font-semibold transition-all duration-200 ${
+              className={`h-9 shrink-0 rounded-full border px-4 text-[13px] font-semibold transition-colors duration-200 ${
                 on ? "border-ink bg-ink text-white" : "border-[var(--line)] bg-white text-stone-600 hover:border-stone-300 hover:text-ink"
               }`}
             >

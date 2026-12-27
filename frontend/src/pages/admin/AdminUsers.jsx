@@ -1,30 +1,28 @@
 import { useCallback, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import {
-  Award, Building2, Download, Globe, Mail, PauseCircle, PlayCircle, SearchX, Trash2, TrendingUp, UserRound, Users,
-} from "lucide-react";
-import { Badge, Card, EmptyState, PageHeader, StatTile } from "@/components/app/primitives";
-import { ActionDialog, DataTable, Drawer, Field, SearchField, SelectField, Tabs } from "@/components/admin/primitives";
+import { Building2, Download, PauseCircle, PlayCircle, Trash2 } from "lucide-react";
+import { ActionDialog, ActionMenu, DataTable, EmptyState, FilterBar, Notice, PageHeader, PageState, Pager, Select, Tabs } from "@/components/app/primitives";
 import { Avatar } from "@/components/app/HeaderMenus";
-import Reveal from "@/components/shared/Reveal";
+import UserDrawer from "@/components/admin/UserDrawer";
+import { StatusBadge } from "@/components/admin/companyParts";
+import { NameCell, RowCard } from "@/components/admin/platformParts";
 import { accountsApi } from "@/api/authApi";
 import { usersApi } from "@/api/usersApi";
-import { platformAdminApi } from "@/api/platformAdminApi";
-import { InlineError, Loading, OpenFlags } from "@/components/admin/platformParts";
-import { useRemote } from "@/hooks/useRemote";
-import { eventTypeLabel } from "@/lib/platformMap";
 import { USE_MOCK_API } from "@/config/env";
+import { ROUTES } from "@/config/routes";
 import { useAdminAccounts } from "@/hooks/useAdminAccounts";
 import { ACCOUNT_STATUS, practiceSummaryFor } from "@/lib/adminStats";
 import { logAudit } from "@/store/auditStore";
-import { formatDate, relativeTime } from "@/lib/candidateStats";
+import { formatDate } from "@/lib/candidateStats";
 import { downloadFile, toCsv } from "@/lib/csv";
 import { toast } from "@/store/toastStore";
 
+const PAGE_SIZE = 50;
+const ROLES = [{ value: "all", label: "All roles" }, { value: "candidate", label: "Candidates" }, { value: "company", label: "Companies" }];
+const roleName = (a) => (a.role === "company" ? "Company" : "Candidate");
 const SORTS = {
   newest: { label: "Newest first", fn: (a, b) => b.createdAt - a.createdAt },
   oldest: { label: "Oldest first", fn: (a, b) => a.createdAt - b.createdAt },
-  name: { label: "Name A–Z", fn: (a, b) => a.name.localeCompare(b.name) },
+  name: { label: "Name, A to Z", fn: (a, b) => a.name.localeCompare(b.name) },
 };
 
 const ACTIONS = {
@@ -34,40 +32,13 @@ const ACTIONS = {
   delete: { title: (n) => `Delete ${n}?`, message: "This permanently removes the account and cannot be undone. Their practice data stays on their own device.", confirm: "Delete account", reason: true, tone: "danger", audit: "delete", toast: "deleted" },
 };
 
-const StatusBadge = ({ status }) => <Badge tone={ACCOUNT_STATUS[status]?.tone || "neutral"}>{ACCOUNT_STATUS[status]?.label || status}</Badge>;
-
-function RowActions({ a, full, setDialog }) {
-  return (
-    <div className={`flex flex-wrap items-center gap-2 ${full ? "" : "justify-end"}`} onClick={(e) => e.stopPropagation()}>
-      {a.status === "suspended" ? (
-        <button type="button" onClick={() => setDialog({ kind: "activate", targets: [a] })} className={`btn-secondary !h-9 !px-3.5 text-[12.5px] ${full ? "flex-1" : ""}`}>
-          <PlayCircle size={15} /> Reactivate
-        </button>
-      ) : (
-        <button type="button" onClick={() => setDialog({ kind: "suspend", targets: [a] })} className={`btn-secondary !h-9 !px-3.5 text-[12.5px] hover:!border-red-300 hover:!text-red-600 ${full ? "flex-1" : ""}`}>
-          <PauseCircle size={15} /> Suspend
-        </button>
-      )}
-      {USE_MOCK_API && (
-        <button
-          type="button"
-          onClick={() => setDialog({ kind: "delete", targets: [a] })}
-          aria-label={`Delete ${a.name}`}
-          className="icon-btn flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--line)] text-stone-400 hover:border-red-200 hover:text-red-600"
-        >
-          <Trash2 size={15} />
-        </button>
-      )}
-    </div>
-  );
-}
-
 export default function AdminUsers() {
   const [version, setVersion] = useState(0);
   const [tab, setTab] = useState("all");
   const [role, setRole] = useState("all");
   const [sort, setSort] = useState("newest");
   const [query, setQuery] = useState("");
+  const [wantedPage, setPage] = useState(1);
   const [selected, setSelected] = useState([]);
   const [openId, setOpenId] = useState(null);
   const [dialog, setDialog] = useState(null);
@@ -81,8 +52,6 @@ export default function AdminUsers() {
       active: accounts.filter((a) => a.status === "active").length,
       pending: accounts.filter((a) => a.status === "pending").length,
       suspended: accounts.filter((a) => a.status === "suspended").length,
-      candidates: accounts.filter((a) => a.role === "candidate").length,
-      companies: accounts.filter((a) => a.role === "company").length,
     }),
     [accounts],
   );
@@ -95,8 +64,14 @@ export default function AdminUsers() {
       .sort(SORTS[sort].fn);
   }, [accounts, tab, role, query, sort]);
 
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const page = Math.min(wantedPage, pages);
+  const shown = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const open = accounts.find((a) => a.id === openId);
-  const openPractice = open?.role === "candidate" ? practiceSummaryFor(open.id) : null;
+
+  // Another list is on screen: start at its top, with nothing ticked that can't be seen.
+  const goTo = (next) => { setPage(next); setSelected([]); };
+  const reset = (setter) => (value) => { setter(value); goTo(1); };
 
   const run = useCallback(async (kind, targets, reason) => {
     const cfg = ACTIONS[kind];
@@ -144,224 +119,113 @@ export default function AdminUsers() {
     toast({ title: "Accounts exported", message: `${data.length} accounts saved to ${name}.` });
   };
 
+  const askTo = (kind, targets) => setDialog({ kind, targets });
+  const askSelected = (kind) => askTo(kind, shown.filter((a) => selected.includes(a.id)));
+  const change = (a) => (a.status === "suspended" ? { kind: "activate", label: "Reactivate", icon: PlayCircle } : { kind: "suspend", label: "Suspend", icon: PauseCircle, danger: true });
+  const menu = (a) => (
+    <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
+      <ActionMenu
+        label={`More for ${a.name}`}
+        items={[
+          { ...change(a), onSelect: () => askTo(change(a).kind, [a]) },
+          a.role === "company" && { label: "Manage in Companies", icon: Building2, to: ROUTES.ADMIN.COMPANIES },
+          USE_MOCK_API && { label: "Delete", icon: Trash2, danger: true, onSelect: () => askTo("delete", [a]) },
+        ]}
+      />
+    </div>
+  );
+
   const columns = [
-    {
-      key: "name",
-      label: "Account",
-      cell: (a) => (
-        <div className="flex items-center gap-3">
-          <Avatar name={a.name} size={36} tone={a.role === "company" ? "dark" : "brand"} />
-          <div className="min-w-0">
-            <p className="truncate font-semibold text-ink">{a.name}</p>
-            <p className="truncate text-[12.5px] text-stone-500">{a.email}</p>
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: "role",
-      label: "Role",
-      cell: (a) => (
-        <Badge tone={a.role === "company" ? "dark" : "brand"}>
-          {a.role === "company" ? <Building2 size={11} /> : <UserRound size={11} />} {a.role === "company" ? "Company" : "Candidate"}
-        </Badge>
-      ),
-    },
-    { key: "detail", label: "Detail", cell: (a) => <span className="truncate text-stone-600">{a.companyName || a.desiredRole || "—"}</span> },
+    { key: "name", label: "Name", cell: (a) => <NameCell name={a.name} sub={a.email} picture={<Avatar name={a.name} size={32} />} onOpen={() => setOpenId(a.id)} /> },
+    { key: "role", label: "Role", cell: (a) => <span className="text-stone-600">{roleName(a)}</span> },
+    { key: "detail", label: "Company or role wanted", className: "wide-only", cell: (a) => <span className="block max-w-[220px] truncate text-stone-600">{a.companyName || a.desiredRole || "—"}</span> },
     { key: "registered", label: "Registered", cell: (a) => <span className="whitespace-nowrap text-stone-600">{formatDate(a.createdAt)}</span> },
     { key: "status", label: "Status", cell: (a) => <StatusBadge status={a.status} /> },
-    { key: "actions", label: "", className: "text-right", cell: (a) => <RowActions a={a} setDialog={setDialog} /> },
+    { key: "actions", label: <span className="sr-only">Actions</span>, className: "w-14", cell: menu },
   ];
 
   const card = (a) => (
-    <Card interactive className="p-4" onClick={() => setOpenId(a.id)}>
-      <div className="flex items-start gap-3">
-        <Avatar name={a.name} size={40} tone={a.role === "company" ? "dark" : "brand"} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-semibold text-ink">{a.name}</p>
-          <p className="truncate text-[12.5px] text-stone-500">{a.email}</p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            <StatusBadge status={a.status} />
-            <Badge tone={a.role === "company" ? "dark" : "brand"}>{a.role === "company" ? "Company" : "Candidate"}</Badge>
-          </div>
-        </div>
-      </div>
-      <div className="mt-3 border-t border-[var(--line)] pt-3">
-        <RowActions a={a} full setDialog={setDialog} />
-      </div>
-    </Card>
+    <RowCard name={a.name} sub={`${roleName(a)}, ${a.email}`} picture={<Avatar name={a.name} size={36} />} aside={a.status !== "active" && <StatusBadge status={a.status} />} menu={menu(a)} onOpen={() => setOpenId(a.id)} />
   );
 
   const cfg = dialog ? ACTIONS[dialog.kind] : null;
   const dialogName = dialog ? (dialog.targets.length === 1 ? dialog.targets[0].name : `${dialog.targets.length} accounts`) : "";
+  const failed = loadStatus === "error";
 
   return (
-    <div className="space-y-6">
-      {!USE_MOCK_API && loadStatus === "error" && (
-        <div role="alert" className="flex items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-[14px] text-red-700">
-          <span>{loadError || "Couldn't load the accounts."}</span>
-          <button type="button" onClick={() => setVersion((v) => v + 1)} className="btn-secondary !h-9">Try again</button>
-        </div>
-      )}
-      {!USE_MOCK_API && loadStatus === "loading" && <p role="status" className="text-[13.5px] text-stone-500">Loading accounts…</p>}
-      {!USE_MOCK_API && truncated && (
-        <p className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-[13px] text-amber-800">Showing the first 1,000 accounts. Narrow the list with search.</p>
-      )}
+    <div>
       <PageHeader
-        eyebrow="Accounts"
-        title={<>Every <em>account</em> on the platform</>}
-        subtitle="Candidates and employers, their status, and what they have done here."
-        actions={
-          <button type="button" onClick={exportCsv} className="btn-secondary">
-            <Download size={16} /> Export CSV
-          </button>
-        }
+        title="Users"
+        subtitle="Candidates and company accounts, and whether they can sign in."
+        actions={<button type="button" onClick={exportCsv} disabled={!rows.length} className="btn-secondary"><Download size={16} /> Export CSV</button>}
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={Users} label="Accounts" value={counts.all} hint={`${counts.active} active`} />
-        <StatTile icon={UserRound} label="Candidates" value={counts.candidates} delay={60} />
-        <StatTile icon={Building2} label="Companies" value={counts.companies} delay={120} />
-        <StatTile icon={PauseCircle} label="Suspended" value={counts.suspended} delay={180} />
+      <Tabs
+        value={tab}
+        onChange={reset(setTab)}
+        options={[
+          { value: "all", label: "All", count: counts.all },
+          { value: "active", label: "Active", count: counts.active },
+          { value: "pending", label: "Pending", count: counts.pending, alert: true },
+          { value: "suspended", label: "Suspended", count: counts.suspended },
+        ]}
+      />
+      <div className="my-4">
+        <FilterBar value={query} onChange={reset(setQuery)} placeholder="Search name, email or company">
+          <Select label="Role" value={role} onChange={reset(setRole)} options={ROLES} className="sm:w-44" />
+          <Select label="Sort" value={sort} onChange={reset(setSort)} options={Object.entries(SORTS).map(([k, v]) => ({ value: k, label: v.label }))} className="sm:w-44" />
+        </FilterBar>
       </div>
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <Tabs
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: "all", label: "All", count: counts.all },
-            { value: "active", label: "Active", count: counts.active },
-            { value: "pending", label: "Pending", count: counts.pending, alert: true },
-            { value: "suspended", label: "Suspended", count: counts.suspended },
-          ]}
-        />
-        <SearchField value={query} onChange={setQuery} placeholder="Search name, email or company" className="flex-1" />
-        <SelectField label="Role" value={role} onChange={setRole} options={[{ value: "all", label: "All roles" }, { value: "candidate", label: "Candidates" }, { value: "company", label: "Companies" }]} />
-        <SelectField label="Sort" value={sort} onChange={setSort} options={Object.entries(SORTS).map(([k, v]) => ({ value: k, label: v.label }))} />
-      </div>
+      {truncated && <Notice tone="warning" className="mb-4">Showing the first 1,000 accounts. The search looks only through these.</Notice>}
+      {failed && <Notice tone="danger" className="mb-4" title={loadError || "Couldn't load the accounts."} onRetry={() => setVersion((v) => v + 1)} />}
 
       {selected.length > 0 && (
-        <div className="animate-fade-in-up flex flex-wrap items-center gap-3 rounded-2xl border border-brand/20 bg-brand-soft p-3 pl-4">
-          <p className="text-[13px] font-semibold text-ink">{selected.length} selected</p>
-          <button type="button" onClick={() => setDialog({ kind: "suspend", targets: rows.filter((r) => selected.includes(r.id)) })} className="btn-secondary !h-9 !px-3.5 text-[12.5px]">
-            Suspend
-          </button>
-          <button type="button" onClick={() => setDialog({ kind: "activate", targets: rows.filter((r) => selected.includes(r.id)) })} className="btn-secondary !h-9 !px-3.5 text-[12.5px]">
-            Reactivate
-          </button>
-          <button type="button" onClick={() => setSelected([])} className="ml-auto text-[12.5px] font-semibold text-stone-500 hover:text-ink">
-            Clear
-          </button>
+        <div className="mb-3 flex min-h-[56px] flex-wrap items-center gap-2 rounded-2xl bg-stone-200/70 px-4 py-2 text-[14px]">
+          <p className="mr-2 font-medium text-ink">{selected.length} selected</p>
+          <div className="order-1 grid w-full grid-cols-2 gap-2 sm:order-none sm:flex sm:w-auto">
+            <button type="button" onClick={() => askSelected("suspend")} className="btn-secondary">Suspend</button>
+            <button type="button" onClick={() => askSelected("activate")} className="btn-secondary">Reactivate</button>
+          </div>
+          <button type="button" onClick={() => setSelected([])} className="btn-ghost ml-auto hover:!bg-stone-200">Clear</button>
         </div>
       )}
 
-      <p className="text-[13px] text-stone-500">
-        Showing <span className="font-semibold text-ink">{rows.length}</span> of {counts.all}
-      </p>
-
-      <Reveal>
+      {loadStatus === "loading" ? (
+        <PageState title="Loading accounts" />
+      ) : (!failed || rows.length > 0) && (
         <DataTable
           columns={columns}
-          rows={rows}
+          rows={shown}
           rowKey={(a) => a.id}
           onRowClick={(a) => setOpenId(a.id)}
           selected={selected}
+          selectLabel={(a) => `Select ${a.name}`}
           onToggle={(id) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))}
-          onToggleAll={(on) => setSelected(on ? rows.map((r) => r.id) : [])}
+          onToggleAll={(on) => setSelected(on ? shown.map((r) => r.id) : [])}
           renderCard={card}
           empty={
             <EmptyState
-              icon={SearchX}
               title="No accounts match"
-              message="Try a different search, tab or role filter."
-              action={
-                <button type="button" onClick={() => { setQuery(""); setTab("all"); setRole("all"); }} className="btn-secondary">
-                  Clear filters
-                </button>
-              }
+              message="Try a different search, tab or role."
+              action={<button type="button" onClick={() => { setQuery(""); setTab("all"); setRole("all"); goTo(1); }} className="btn-secondary">Clear filters</button>}
             />
           }
         />
-      </Reveal>
+      )}
+      <Pager className="mt-4" page={page} onPage={goTo} pages={pages} hasNext={page < pages} total={rows.length ? `${rows.length === counts.all ? "" : `${rows.length} of `}${counts.all} ${counts.all === 1 ? "account" : "accounts"}` : null} />
 
       {open && (
-        <Drawer
-          title={open.name}
-          subtitle={open.role === "company" ? open.companyName || "Company account" : open.desiredRole || "Candidate account"}
-          accent={<Avatar name={open.name} size={44} tone={open.role === "company" ? "dark" : "brand"} />}
+        <UserDrawer
+          account={open}
           onClose={() => setOpenId(null)}
-          footer={<RowActions a={open} full setDialog={setDialog} />}
-        >
-          <div className="mb-4 flex flex-wrap items-center gap-2">
-            <StatusBadge status={open.status} />
-            <Badge tone={open.role === "company" ? "dark" : "brand"}>{open.role === "company" ? "Company" : "Candidate"}</Badge>
-            {open.statusChangedAt && <span className="text-[12px] text-stone-500">Changed {relativeTime(open.statusChangedAt)}</span>}
-          </div>
-          {open.statusReason && (
-            <p className="mb-4 rounded-xl bg-stone-50 p-3 text-[13px] leading-relaxed text-stone-600">
-              <span className="font-semibold text-ink">Reason on file:</span> {open.statusReason}
-            </p>
-          )}
-
-          {openPractice ? (
-            <div className="mb-5 grid grid-cols-3 gap-2">
-              {[
-                { icon: TrendingUp, label: "Interviews", value: openPractice.sessions },
-                { icon: Award, label: "Average", value: openPractice.avg || "–" },
-                { icon: Globe, label: "Communities", value: openPractice.memberships },
-              ].map((s) => {
-                const Icon = s.icon;
-                return (
-                  <div key={s.label} className="rounded-2xl border border-[var(--line)] bg-stone-50/60 p-3 text-center">
-                    <Icon size={15} className="mx-auto text-stone-400" />
-                    <p className="mt-1 font-display text-[20px] font-medium tabular-nums text-ink">{s.value}</p>
-                    <p className="text-[11.5px] text-stone-500">{s.label}</p>
-                  </div>
-                );
-              })}
+          actions={
+            <div className="flex gap-2">
+              <button type="button" onClick={() => askTo(change(open).kind, [open])} className="btn-secondary flex-1">{change(open).label}</button>
+              {USE_MOCK_API && <button type="button" onClick={() => askTo("delete", [open])} className="btn-secondary flex-1 !text-red-700">Delete</button>}
             </div>
-          ) : open.role === "candidate" ? (
-            <p className="mb-5 rounded-xl bg-stone-50 p-3 text-[13px] text-stone-500">No practice data yet — this candidate has not signed in on this device.</p>
-          ) : null}
-
-          <Field label="Email">
-            <a href={`mailto:${open.email}`} className="link-brand inline-flex items-center gap-1.5">
-              <Mail size={13} /> {open.email}
-            </a>
-          </Field>
-          {open.role === "company" ? (
-            <>
-              <Field label="Company">{open.companyName}</Field>
-              <Field label="Industry">{open.industry}</Field>
-              <Field label="Team size">{open.companySize}</Field>
-              <Field label="Website">{open.website}</Field>
-            </>
-          ) : (
-            <>
-              <Field label="Target role">{openPractice?.targetRole || open.desiredRole}</Field>
-              <Field label="Skills">
-                {(openPractice?.profile.skills || open.skills || []).length ? (
-                  <span className="flex flex-wrap gap-1.5">
-                    {(openPractice?.profile.skills || open.skills).map((s) => (
-                      <span key={s} className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[12px] font-medium text-stone-600">{s}</span>
-                    ))}
-                  </span>
-                ) : null}
-              </Field>
-              <Field label="LinkedIn">{openPractice?.profile.links?.linkedin || open.linkedIn}</Field>
-              <Field label="CV">{openPractice?.profile.cv?.name || open.cvFileName}</Field>
-              <Field label="Last practice">{openPractice?.lastAt ? relativeTime(openPractice.lastAt) : null}</Field>
-            </>
-          )}
-          <Field label="Registered">{formatDate(open.createdAt, { day: "numeric", month: "long", year: "numeric" })}</Field>
-          {!USE_MOCK_API && <ServerUserDetail userId={open.id} />}
-          {open.role === "company" && (
-            <Link to="/admin/companies" className="btn-secondary mt-4 w-full">
-              Manage in Companies
-            </Link>
-          )}
-        </Drawer>
+          }
+        />
       )}
 
       {dialog && cfg && (
@@ -376,62 +240,6 @@ export default function AdminUsers() {
           onClose={() => setDialog(null)}
         />
       )}
-    </div>
-  );
-}
-
-/**
- * Module 13's user detail: counts, the company membership, recent activity and open flags.
- * Phase 1's list gives the rest; this adds what only the platform-admin detail endpoint knows.
- */
-function ServerUserDetail({ userId }) {
-  const detail = useRemote((o) => platformAdminApi.userDetail(userId, o), [userId]);
-  const d = detail.data;
-
-  if (detail.status === "loading" && !d) return <Loading label="Loading platform detail" />;
-  if (detail.status === "error") {
-    return detail.error.status === 404 ? null : <InlineError message={detail.error.message} onRetry={detail.reload} />;
-  }
-  if (!d) return null;
-
-  const counts = Object.entries(d.counts || {});
-  return (
-    <div className="mt-5 space-y-4 border-t border-[var(--line)] pt-4">
-      <Field label="Last sign-in">{d.last_login ? relativeTime(d.last_login) : "never"}</Field>
-      <Field label="Email verified">{d.email_verified ? "Yes" : "No"}</Field>
-      {d.company && (
-        <Field label="Company membership">
-          {d.company.name} · {d.company.role}{d.company.is_active ? "" : " (deactivated)"}
-        </Field>
-      )}
-      {counts.length > 0 && (
-        <div>
-          <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Counts</p>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {counts.map(([key, value]) => <Badge key={key} tone="neutral">{key.replaceAll("_", " ")}: {value}</Badge>)}
-          </div>
-        </div>
-      )}
-      <div>
-        <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Open flags</p>
-        <div className="mt-1.5"><OpenFlags flags={d.open_flags} /></div>
-      </div>
-      <div>
-        <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Recent activity</p>
-        {(d.recent_activity || []).length === 0 ? (
-          <p className="mt-1.5 text-[12.5px] text-stone-500">Nothing recorded for this account yet.</p>
-        ) : (
-          <ul className="mt-1.5 space-y-1.5">
-            {d.recent_activity.map((event) => (
-              <li key={event.id} className="rounded-lg border border-[var(--line)] px-3 py-2 text-[12px]">
-                <p className="font-semibold text-ink">{eventTypeLabel(event.event_type)}</p>
-                <p className="text-stone-500">{event.summary}</p>
-                <p className="text-[11px] text-stone-400">{relativeTime(event.created_at)}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
     </div>
   );
 }

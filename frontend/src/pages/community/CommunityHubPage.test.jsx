@@ -185,7 +185,7 @@ describe("CommunityHubPage: the feed", () => {
     mount({ handlers: [route.get(`${HUB}/posts/`, () => (calls++ ? paged([apiHubPost({ id: "post-2", body: "Fresh news" }), apiHubPost()]) : paged([apiHubPost()])))] });
     await screen.findByText("Anyone going to the career fair?");
     await serverSends({ event: "post.created", data: { community_id: "com-1", author_id: "u-bob", post_id: "post-2" } });
-    const button = await screen.findByRole("button", { name: /1 new post — show/ });
+    const button = await screen.findByRole("button", { name: "Show 1 new post" });
     expect(screen.queryByText("Fresh news")).not.toBeInTheDocument();
     await userEvent.setup().click(button);
     expect(await screen.findByText("Fresh news")).toBeInTheDocument();
@@ -499,7 +499,7 @@ describe("CommunityHubPage: members", () => {
     const drawer = await screen.findByRole("dialog", { name: /Bob Ahmed/ });
     expect(await within(drawer).findByText("I like distributed systems.")).toBeInTheDocument();
     expect(within(drawer).getByText("Python")).toBeInTheDocument();
-    expect(within(drawer).getByText(/2 posts · 5 comments here/)).toBeInTheDocument();
+    expect(within(drawer).getByText("2 posts, 5 comments")).toBeInTheDocument();
     expect(drawer.textContent).not.toMatch(/@|phone/i);
   });
 
@@ -670,7 +670,7 @@ describe("CommunityHubPage: the community team", () => {
     await user.click(within(list).getByRole("button", { name: "Remove this post" }));
     const drawer = await screen.findByRole("dialog", { name: /Remove this post/ });
     await user.type(within(drawer).getByLabelText("Reason"), "Spam links");
-    await user.click(within(drawer).getByRole("button", { name: "Remove" }));
+    await user.click(within(drawer).getByRole("button", { name: "Remove post" }));
     await waitFor(() => expect(removed).toEqual({ reason: "Spam links" }));
     expect(await screen.findByText("No open reports")).toBeInTheDocument();
   });

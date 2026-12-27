@@ -33,16 +33,16 @@ export default function RolePicker({ value, onChange, placeholder = "Search or s
           setOpen((v) => !v);
           setTimeout(() => inputRef.current?.focus(), 30);
         }}
-        className={`field flex items-center justify-between text-left ${open ? "!border-brand shadow-[0_0_0_4px_rgba(240,78,35,0.12)]" : ""}`}
+        className={`field flex items-center justify-between text-left ${open ? "!border-ink" : ""}`}
       >
-        <span className={`truncate ${value ? "text-ink" : "text-stone-400"}`}>{value || placeholder}</span>
-        <ChevronDown size={17} className={`shrink-0 text-stone-400 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
+        <span className={`truncate ${value ? "text-ink" : "text-stone-500"}`}>{value || placeholder}</span>
+        <ChevronDown size={16} aria-hidden className={`shrink-0 text-stone-500 transition-transform duration-150 ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="animate-fade-in-up absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-[var(--line)] bg-white shadow-[0_24px_48px_-20px_rgba(13,13,13,0.35)]">
-          <div className="border-b border-stone-100 p-2">
+        <div className="animate-fade-in-up absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-2xl border border-[var(--line)] bg-white shadow-[0_24px_48px_-20px_rgba(13,13,13,0.35)]">
+          <div className="border-b border-[var(--line)] p-2">
             <div className="relative">
-              <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
+              <Search size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
               <input
                 ref={inputRef}
                 value={query}
@@ -54,15 +54,16 @@ export default function RolePicker({ value, onChange, placeholder = "Search or s
                   }
                 }}
                 placeholder="Search roles"
-                className="field !h-10 !rounded-xl !pl-9 !text-[14px]"
+                aria-label="Search roles"
+                className="field pl-9"
               />
             </div>
           </div>
           <div role="listbox" className="max-h-72 overflow-y-auto p-1.5">
-            {groups.length === 0 && <p className="p-4 text-center text-[13px] text-stone-400">No roles match &ldquo;{query}&rdquo;</p>}
+            {groups.length === 0 && <p className="p-4 text-center text-[14px] text-stone-500">No roles match &ldquo;{query}&rdquo;</p>}
             {groups.map((g) => (
               <div key={g.category}>
-                <p className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wider text-stone-400">{g.category}</p>
+                <p className="px-3 pb-1 pt-3 text-[13px] text-stone-500">{g.category}</p>
                 {g.roles.map((r) => {
                   const sel = r === value;
                   return (
@@ -72,12 +73,12 @@ export default function RolePicker({ value, onChange, placeholder = "Search or s
                       role="option"
                       aria-selected={sel}
                       onClick={() => pick(r)}
-                      className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-[14px] transition-colors ${
-                        sel ? "bg-brand-soft font-medium text-brand" : "text-stone-700 hover:bg-stone-50"
+                      className={`flex min-h-[40px] w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[14px] transition-colors ${
+                        sel ? "bg-stone-100 font-medium text-ink" : "text-stone-700 hover:bg-stone-50"
                       }`}
                     >
                       {r}
-                      {sel && <Check size={15} />}
+                      {sel && <Check size={16} aria-hidden />}
                     </button>
                   );
                 })}

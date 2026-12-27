@@ -300,7 +300,7 @@ describe("Application form builder (on the edit page)", () => {
     expect(items[0]).toHaveTextContent("LinkedIn");
     expect(items[1]).toHaveTextContent("Notice");
     expect(items[1]).toHaveTextContent("Required");
-    expect(items[1]).toHaveTextContent("Now · Later");
+    expect(items[1]).toHaveTextContent("Now, Later");
   });
 
   it("adds a question (text length only for text types, options only for choices)", async () => {

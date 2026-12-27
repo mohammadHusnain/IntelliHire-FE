@@ -1,14 +1,30 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowRight, ArrowUpDown, Award, ChevronRight, Clock, Download, FileBarChart2, LayoutGrid, List, Mic,
-  RotateCcw, Search, SearchX, TrendingUp, X,
+  ArrowRight,
+  ArrowUpDown,
+  ChevronRight,
+  Download,
+  FileBarChart2,
+  LayoutGrid,
+  List,
+  Mic,
+  RotateCcw,
+  Search,
+  SearchX,
+  X,
 } from "lucide-react";
-import { Badge, Card, CardHeader, EmptyState, PageHeader, ScoreRing, Segmented, StatTile, TrendChart } from "@/components/app/primitives";
+import { Badge, Card, CardHeader, EmptyState, PageHeader, ScoreRing, Segmented, StatStrip, StatTile, TrendChart } from "@/components/app/primitives";
 import Reveal from "@/components/shared/Reveal";
 import { useCandidateRecord } from "@/store/candidateStore";
 import {
-  DIFFICULTY_LABEL, TYPE_LABEL, formatDate, formatDuration, scoreTone, sessionStats, toneFor,
+  DIFFICULTY_LABEL,
+  TYPE_LABEL,
+  formatDate,
+  formatDuration,
+  scoreTone,
+  sessionStats,
+  toneFor,
 } from "@/lib/candidateStats";
 import { DIMENSION_LABEL, DIMENSION_SHORT } from "@/lib/interview/evaluate";
 import { downloadFile, toCsv } from "@/lib/csv";
@@ -50,7 +66,7 @@ function ReportCard({ s, index }) {
         <div className="mt-5 grid grid-cols-4 gap-2">
           {Object.entries(s.summary.breakdown).map(([k, v]) => (
             <div key={k} title={DIMENSION_LABEL[k]} className="min-w-0 rounded-xl bg-stone-50 px-1 py-2 text-center">
-              <p className="truncate text-[10.5px] text-stone-500">{DIMENSION_SHORT[k]}</p>
+              <p className="truncate text-[12px] text-stone-500">{DIMENSION_SHORT[k]}</p>
               <p className={`text-[14px] font-semibold tabular-nums ${scoreTone(v).text}`}>{v}</p>
             </div>
           ))}
@@ -82,7 +98,7 @@ function ReportTable({ rows }) {
     <Card className="overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[760px] text-left text-[13.5px]">
-          <thead className="border-b border-[var(--line)] bg-stone-50/70 text-[12px] font-semibold uppercase tracking-wide text-stone-500">
+          <thead className="border-b border-[var(--line)] bg-stone-50/70 text-[12px] font-medium text-stone-500">
             <tr>
               <th className="px-5 py-3">Interview</th>
               <th className="px-3 py-3">Date</th>
@@ -180,7 +196,7 @@ export default function CandidateReports() {
   if (!sessions.length) {
     return (
       <div>
-        <PageHeader eyebrow="Reports" title={<>Your interview <em>reports</em></>} subtitle="Every practice interview gets a detailed report you can come back to." />
+        <PageHeader title="Reports" subtitle="Every practice interview gets a detailed report you can come back to." />
         <EmptyState
           icon={FileBarChart2}
           title="No reports yet"
@@ -198,8 +214,7 @@ export default function CandidateReports() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Reports"
-        title={<>Your interview <em>reports</em></>}
+        title="Reports"
         subtitle={`${stats.count} interviews · average ${stats.avg}/100 · best ${stats.best}/100`}
         actions={
           <>
@@ -213,17 +228,16 @@ export default function CandidateReports() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={FileBarChart2} label="Interviews" value={stats.count} hint={`${stats.thisWeek} this week`} />
-        <StatTile icon={TrendingUp} label="Average score" value={stats.avg} suffix="/100" delta={stats.improvement || null} delay={60} />
-        <StatTile icon={Award} label="Best score" value={stats.best} suffix="/100" delay={120} />
-        <StatTile icon={Clock} label="Practice time" value={stats.minutes} suffix="min" delay={180} />
-      </div>
+      <StatStrip>
+        <StatTile label="Interviews" value={stats.count} hint={`${stats.thisWeek} this week`} />
+        <StatTile label="Average score" value={stats.avg} suffix="/100" delta={stats.improvement || null} />
+        <StatTile label="Best score" value={stats.best} suffix="/100" />
+        <StatTile label="Practice time" value={stats.minutes} suffix="min" />
+      </StatStrip>
 
       <Reveal>
         <Card className="p-6">
           <CardHeader
-            icon={TrendingUp}
             title="Progress over time"
             subtitle={metric === "overall" ? "Overall score per interview" : `${DIMENSION_LABEL[metric]} per interview`}
             action={

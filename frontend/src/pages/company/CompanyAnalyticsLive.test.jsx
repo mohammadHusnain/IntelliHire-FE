@@ -20,7 +20,7 @@ describe("CompanyAnalyticsLive", () => {
     mount();
     expect(await screen.findByText("10 applications across 6 roles")).toBeInTheDocument();
     expect(screen.getByText("4 in the last 7 days")).toBeInTheDocument();
-    expect(screen.getByText("1 draft · 3 closed")).toBeInTheDocument();
+    expect(screen.getByText("1 draft, 3 closed")).toBeInTheDocument();
     const applied = screen.getByText("Applied").closest("li");
     expect(applied).toHaveTextContent("3 (30%)");
     expect(screen.getByText("Rejected").closest("li")).toHaveTextContent("1 (10%)");

@@ -1,0 +1,85 @@
+body { margin: 0; background: #2A2A28; }
+/* One step less red than the site's panel: that one lies between two colours a video can hold, and comes out in patches. */
+.film { --panel: #F0F0ED; position: relative; overflow: hidden; background: var(--panel); font-size: 40px; line-height: 1.25; color: var(--text-primary); -webkit-font-smoothing: antialiased; }
+.film *, .film *::before { box-sizing: border-box; margin: 0; }
+.film i { display: block; font-style: normal; }
+.film b, .film strong { font-weight: 500; }
+.f-at { position: absolute; }
+.f-dot { position: absolute; border-radius: 9999px; }
+
+.f-title { position: absolute; font-weight: 500; line-height: 0.98; letter-spacing: -0.052em; white-space: nowrap; }
+.f-line { display: flex; gap: 0.24em; overflow: hidden; margin: -0.06em -0.05em -0.12em; padding: 0.06em 0.05em 0.18em; }
+.f-word { display: block; transform-origin: 0 100%; }
+.f-type { display: block; height: 0.98em; }
+.f-soft { font-size: 42px; color: var(--grey-500); }
+.f-lead { font-size: 50px; line-height: 1.25; letter-spacing: -0.02em; }
+.f-tagline { position: absolute; left: 0; text-align: center; }
+.f-note { position: absolute; left: 32px; bottom: 28px; border-radius: 10px; background: var(--panel); padding: 10px 16px; font-size: 26px; line-height: 1; color: var(--grey-500); }
+.film[data-cut="tall"] .f-note { inset: 28px 28px auto auto; font-size: 32px; }
+
+.f-chips { display: flex; flex-wrap: wrap; gap: 18px; }
+.f-chip { display: inline-flex; align-items: center; gap: 12px; border: 2px solid var(--line-strong); border-radius: 99px; background: var(--surface); padding: 20px 34px; line-height: 1; white-space: nowrap; }
+.f-button { display: flex; align-items: center; border-radius: 99px; background: var(--black); padding-left: 48px; font-size: 48px; line-height: 1; color: #fff; }
+
+.f-desk { position: absolute; inset: 0; }
+.f-origin { position: absolute; left: 50%; transform-style: preserve-3d; }
+.f-sheet, .f-cv { position: absolute; border: 2px solid var(--line-strong); background: var(--surface); }
+.f-sheet { left: -95px; top: -131px; width: 190px; height: 262px; border-radius: 10px; padding: 20px; }
+.f-sheet i { height: 9px; margin-top: 11px; border-radius: 9px; background: var(--line-strong); }
+.f-sheet .f-face { width: 40px; height: 40px; margin: 0 0 18px; border-radius: 50%; }
+.f-sheet b { position: absolute; bottom: 14px; left: 20px; font-size: 62px; line-height: 1; letter-spacing: -0.04em; }
+.f-cv { left: -300px; top: -414px; width: 600px; height: 828px; border-width: 5px; border-radius: 26px; padding: 50px; font-size: 34px; box-shadow: 0 50px 90px -50px rgb(var(--ink-rgb) / 0.4); }
+.f-cv i { height: 16px; margin-top: 20px; border-radius: 9px; background: var(--line); }
+.f-cv-head { display: flex; align-items: center; gap: 26px; }
+.f-cv-head .f-face { width: 108px; height: 108px; margin: 0; border-radius: 50%; background: var(--line-strong); }
+.f-cv-head strong { display: block; font-size: 52px; line-height: 1.1; letter-spacing: -0.03em; }
+.f-cv-head span { color: var(--grey-700); }
+.f-cv-head strong { color: var(--text-primary); }
+.f-cv > b { position: absolute; bottom: 44px; left: 60px; font-size: 196px; line-height: 1; letter-spacing: -0.04em; }
+.f-cv-block { margin-top: 38px; }
+.f-cv-block p { display: flex; gap: 12px; margin-top: 20px; }
+.f-cv-block .f-chip { padding: 14px 22px; font-size: 29px; }
+.f-cv-name { position: relative; }
+.f-cv-name u { position: absolute; inset: auto 0 -5px; height: 5px; border-radius: 9px; background: var(--orange); transform-origin: 0 50%; }
+
+.f-ring { position: absolute; }
+.f-ring svg { display: block; width: 100%; overflow: visible; transform: rotate(-90deg); }
+.f-ring b { position: absolute; inset: 0; display: grid; place-items: center; line-height: 1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.f-verdict { position: absolute; top: calc(100% + 36px); left: 50%; width: 600px; margin-left: -300px; text-align: center; color: var(--grey-700); }
+.f-verdict strong { color: var(--text-primary); }
+
+.f-why { font-size: 36px; color: var(--grey-700); }
+.f-why i { height: 14px; margin-bottom: 22px; border-radius: 9px; background: var(--orange); transform-origin: 0 50%; }
+.f-why i[data-n="1"] { background: var(--black); }
+.f-why strong { display: block; font-size: 48px; letter-spacing: -0.025em; color: var(--text-primary); }
+
+.f-card { border: 2px solid var(--line-strong); border-radius: 26px; background: var(--surface); }
+.f-bar { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid var(--line); padding: 0 44px; font-size: 36px; }
+.f-bar span { color: var(--grey-500); }
+.f-row { position: absolute; left: 0; right: 0; display: grid; grid-template-columns: 34px 1fr 200px 110px; align-items: center; gap: 28px; margin: 0 2px; border-radius: 24px; background: var(--surface); padding: 0 44px; font-size: 44px; letter-spacing: -0.02em; }
+.f-row b { text-align: right; font-variant-numeric: tabular-nums; }
+.f-rank { color: var(--grey-500); }
+.f-meter { display: block; height: 14px; overflow: hidden; border-radius: 9px; background: var(--line); }
+.f-meter i { height: 100%; border-radius: 9px; background: var(--black); transform-origin: 0 50%; }
+.f-round p { position: absolute; bottom: 26px; display: flex; width: 100%; align-items: baseline; gap: 20px; font-size: 46px; letter-spacing: -0.02em; }
+.f-round span { font-size: 36px; color: var(--grey-500); }
+.f-round b { margin-left: auto; font-size: 60px; line-height: 1; }
+
+.f-room { position: absolute; inset: 0; background: var(--black); color: #fff; }
+.f-room .f-soft { color: #A9A8A2; }
+.f-room .f-chip { border-color: #3A3A37; background: none; color: #A9A8A2; }
+.f-room .f-chip-on { border-color: #fff; background: #fff; color: var(--text-primary); }
+.f-wave { position: absolute; width: 9px; height: 210px; border-radius: 9px; background: #fff; }
+.f-say { display: flex; flex-wrap: wrap; gap: 0 0.24em; margin-top: 10px; line-height: 1.06; letter-spacing: -0.04em; }
+
+.f-answer { position: absolute; display: grid; place-items: center; border: 2px solid var(--line-strong); border-radius: 999px; line-height: 1; letter-spacing: -0.03em; }
+.f-chosen { border-color: transparent; }
+
+.film .lp-tray path { stroke: var(--black); stroke-width: 1.6; fill: var(--surface); transition: none; }
+.film .lp-tray .nf { fill: none; }
+.film .lp-tray .lo { opacity: 0.4; }
+.film .lp-tray .fo { stroke: none; }
+.film .lp-tray .hi { fill: #FFE7DD; stroke-width: 3; }
+
+.studio { position: fixed; inset: auto 24px 24px; display: flex; gap: 16px; font: 15px system-ui; color: #fff; }
+.studio input { flex: 1; }

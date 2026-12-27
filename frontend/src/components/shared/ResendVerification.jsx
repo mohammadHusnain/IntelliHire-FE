@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Loader2, MailCheck } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { useCountdown } from "@/hooks/useCountdown";
 
@@ -33,14 +33,14 @@ export default function ResendVerification({ email, className = "" }) {
         type="button"
         onClick={send}
         disabled={state.busy || cooldown > 0 || !email}
-        className="link-brand inline-flex items-center gap-1.5 text-[13px] font-semibold disabled:cursor-not-allowed disabled:opacity-60"
+        className="link-brand inline-flex items-center gap-1.5 text-[15px] disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {state.busy ? <Loader2 size={14} className="animate-spin" /> : <MailCheck size={14} />}
+        {state.busy && <Loader2 size={16} aria-hidden className="animate-spin" />}
         {cooldown > 0 ? `Resend available in ${cooldown}s` : "Resend verification code"}
       </button>
-      <p aria-live="polite" className="mt-1 text-[12.5px]">
+      <p aria-live="polite" className="mt-1 text-[14px]">
         {state.sent && <span className="text-emerald-700">If that address needs verifying, a new code is on its way.</span>}
-        {state.error && <span className="text-red-600">{state.error}</span>}
+        {state.error && <span className="text-red-700">{state.error}</span>}
       </p>
     </div>
   );

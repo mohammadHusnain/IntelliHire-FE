@@ -115,7 +115,9 @@ describe("CompanyJobPreviewLive", () => {
   it("closes an open role", async () => {
     let closed = false;
     mount({ handlers: [route.post("/jobs/job-1/close/", () => ((closed = true), json(apiJob({ status: "closed" }))))] });
-    await userEvent.setup().click(await screen.findByRole("button", { name: "Close role" }));
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "More for this role" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Close role" }));
     await waitFor(() => expect(closed).toBe(true));
   });
 
@@ -127,7 +129,7 @@ describe("CompanyJobPreviewLive", () => {
   it("a viewer can look but not change anything", async () => {
     mount({ memberRole: "viewer" });
     await screen.findByLabelText("Application link");
-    for (const name of [/^edit$/i, /^publish$/i, /close role/i, /reopen/i]) expect(screen.queryByRole("button", { name }) || screen.queryByRole("link", { name })).toBeNull();
+    for (const name of [/^edit$/i, /^publish$/i, /more for/i, /reopen/i]) expect(screen.queryByRole("button", { name }) || screen.queryByRole("link", { name })).toBeNull();
   });
 
   it("a missing role is a clear not-found page", async () => {

@@ -49,8 +49,7 @@ export default function CompanyJobPreview() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Role preview"
-        title={<>How candidates <em>see it</em></>}
+        title="How candidates see it"
         subtitle="This is the page your application link opens."
         actions={
           <>
@@ -136,13 +135,13 @@ export default function CompanyJobPreview() {
                 <p className="text-[14px] font-semibold text-ink">Apply with your CV</p>
                 <p className="mt-1 text-[13px] text-stone-500">Candidates upload a CV here, then complete an AI screening interview.</p>
                 <span className="btn-primary mt-4 cursor-default opacity-70">Apply for this role</span>
-                <p className="mt-2 text-[11.5px] text-stone-400">Disabled in preview</p>
+                <p className="mt-2 text-[12px] text-stone-400">Disabled in preview</p>
               </div>
             </div>
 
             <aside className="min-w-0 space-y-5">
               <div className="rounded-2xl border border-[var(--line)] p-5">
-                <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Skills</p>
+                <p className="text-[12px] font-medium text-stone-500">Skills</p>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {(job.skills || []).map((s) => (
                     <span key={s} className="rounded-full bg-brand-soft px-3 py-1 text-[12.5px] font-medium text-brand">{s}</span>
@@ -150,7 +149,7 @@ export default function CompanyJobPreview() {
                 </div>
               </div>
               <div className="rounded-2xl border border-[var(--line)] p-5">
-                <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Details</p>
+                <p className="text-[12px] font-medium text-stone-500">Details</p>
                 <dl className="mt-3 space-y-2.5 text-[13px]">
                   {[["Department", job.department], ["Openings", job.openings], ["Posted", formatDate(job.createdAt)], ["Status", <Badge key="s" tone={job.status === "Open" ? "success" : job.status === "Draft" ? "neutral" : "danger"}>{job.status}</Badge>]].map(([k, v]) => (
                     <div key={k} className="flex justify-between gap-3">
@@ -165,7 +164,7 @@ export default function CompanyJobPreview() {
                 <ol className="mt-3 space-y-2">
                   {(job.hiringStages || []).map((s, i) => (
                     <li key={s} className="flex gap-2.5 text-[13px] text-stone-600">
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-semibold text-stone-500">{i + 1}</span>
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[12px] font-semibold text-stone-500">{i + 1}</span>
                       {s}
                     </li>
                   ))}
