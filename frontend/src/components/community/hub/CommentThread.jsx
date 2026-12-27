@@ -6,7 +6,8 @@ import { communityHubApi } from "@/api/communityHubApi";
 import { ago, hubErrorText } from "@/lib/communityHub";
 import { useHub, useHubEvents } from "./HubContext";
 import ContentDialog from "./ContentDialog";
-import { PersonAvatar, PersonName, ReactionBar } from "./parts";
+import { PersonAvatar, PersonName } from "./parts";
+import ReactionBar from "./ReactionBar";
 import WriteBar from "./WriteBar";
 
 /** Apply `change` to the comment with this id wherever it is (top level or reply). */
@@ -70,7 +71,7 @@ function CommentRow({ comment, reply = false, locked, onReply, onReact, onEdited
         </div>
         <div className="flex flex-wrap items-center gap-1 pl-2">
           {canWrite && !locked && <button type="button" onClick={() => onReply(comment)} className="btn-ghost !px-2">Reply</button>}
-          <ReactionBar summary={comment.reactions} onChange={onReact(comment)} disabled={!canWrite} />
+          <ReactionBar type="comment" id={comment.id} summary={comment.reactions} onChange={onReact(comment)} disabled={!canWrite} />
         </div>
       </div>
     </div>

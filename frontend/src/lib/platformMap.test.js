@@ -22,6 +22,7 @@ import {
   okLabel,
   percentText,
   reasonError,
+  tokenProblems,
 } from "./platformMap";
 
 describe("platformMap: the flag enums", () => {
@@ -85,7 +86,7 @@ describe("platformMap: health readings", () => {
 });
 
 describe("platformMap: AI settings", () => {
-  const base = { provider: "fake", chat_model: "a", max_tokens: 1200, temperature_questions: 0.7 };
+  const base = { provider: "fake", chat_model: "a", max_tokens: { cv_extract: 2000, new_feature: 500 }, temperature_questions: 0.7, timeout_seconds: 30 };
 
   it("never offers a field for an API key", () => {
     const keys = AI_SETTING_FIELDS.map((f) => f.key).join(" ");
@@ -94,8 +95,23 @@ describe("platformMap: AI settings", () => {
 
   it("sends only what changed, with numbers as numbers", () => {
     expect(aiSettingsChanges({ ...base, chat_model: "b" }, base)).toEqual({ chat_model: "b" });
-    expect(aiSettingsChanges({ ...base, max_tokens: "900" }, base)).toEqual({ max_tokens: 900 });
+    expect(aiSettingsChanges({ ...base, temperature_questions: "0.9" }, base)).toEqual({ temperature_questions: 0.9 });
     expect(aiSettingsChanges(base, base)).toEqual({});
+  });
+
+  it("clears a number instead of sending 0", () => {
+    expect(aiSettingsChanges({ ...base, timeout_seconds: "" }, base)).toEqual({ timeout_seconds: null });
+  });
+
+  it("sends the token limits as one whole map, without blank fields", () => {
+    expect(aiSettingsChanges({ ...base, max_tokens: { ...base.max_tokens, cv_explain: "900" } }, base)).toEqual({ max_tokens: { cv_extract: 2000, new_feature: 500, cv_explain: 900 } });
+    expect(aiSettingsChanges({ ...base, max_tokens: { cv_extract: "", new_feature: 500 } }, base)).toEqual({ max_tokens: { new_feature: 500 } });
+    expect(aiSettingsChanges({ ...base, max_tokens: { new_feature: "500", cv_extract: "2000", cv_review: "" } }, base)).toEqual({});
+  });
+
+  it("finds the token limits the server would refuse", () => {
+    expect(tokenProblems({ a: 1, b: "8000", c: "" })).toEqual({});
+    expect(Object.keys(tokenProblems({ a: 0, b: 8001, c: "1.5", d: 10 }))).toEqual(["a", "b", "c"]);
   });
 });
 

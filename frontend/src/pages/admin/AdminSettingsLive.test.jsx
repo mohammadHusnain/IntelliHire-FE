@@ -28,7 +28,8 @@ describe("AdminSettingsLive: models and limits", () => {
     mount();
     await openSection("Models and limits");
     expect(await screen.findByLabelText("Chat model")).toHaveValue("gpt-4o-mini");
-    expect(screen.getByLabelText("Maximum tokens")).toHaveValue(1200);
+    expect(screen.getByLabelText("Reading a CV")).toHaveValue(2000);
+    expect(screen.getByLabelText("Final candidate report")).toHaveValue(null);
     expect(screen.getByText(/API keys are not stored here/)).toBeInTheDocument();
     expect(screen.queryByLabelText(/api key/i)).not.toBeInTheDocument();
   });
@@ -54,6 +55,32 @@ describe("AdminSettingsLive: models and limits", () => {
     await user.click(screen.getByRole("button", { name: /^Save$/ }));
     await waitFor(() => expect(body).toEqual({ chat_model: "gpt-4o" }));
     await waitFor(() => expect(toasts()).toContain("AI settings saved"));
+  });
+
+  it("saves a token limit for one feature and keeps the others", async () => {
+    let body;
+    mount({ settings: apiAiSettings({ max_tokens: { cv_extract: 2000, brand_new: 700 } }), handlers: [route.put("/platform-admin/ai-settings/", async ({ request }) => (body = await request.json(), json(apiAiSettings())))] });
+    const user = userEvent.setup();
+    await openSection("Models and limits", user);
+    expect(await screen.findByLabelText("Brand new")).toHaveValue(700); // a feature this page has never heard of
+    await user.type(screen.getByLabelText("Final candidate report"), "3000");
+    await user.click(screen.getByRole("button", { name: /^Save$/ }));
+    await waitFor(() => expect(body).toEqual({ max_tokens: { cv_extract: 2000, brand_new: 700, evaluation_report: 3000 } }));
+  });
+
+  it("says which token limit is wrong and sends nothing", async () => {
+    let sent = 0;
+    mount({ handlers: [route.put("/platform-admin/ai-settings/", () => (sent += 1, json(apiAiSettings())))] });
+    const user = userEvent.setup();
+    await openSection("Models and limits", user);
+    const field = await screen.findByLabelText("Final candidate report");
+    await user.type(field, "9000");
+    await user.click(screen.getByRole("button", { name: /^Save$/ }));
+    expect(field).toHaveAccessibleDescription("Use a whole number from 1 to 8,000.");
+    expect(field).toHaveFocus();
+    expect(sent).toBe(0);
+    await user.clear(field);
+    expect(screen.queryByText(/Use a whole number/)).not.toBeInTheDocument();
   });
 
   it("puts the server's unknown-model refusal on that field", async () => {

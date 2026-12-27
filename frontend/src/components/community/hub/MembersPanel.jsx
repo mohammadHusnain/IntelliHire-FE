@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { Badge, Drawer, EmptyState, FactList, FormField, Notice, RowList, SearchField } from "@/components/app/primitives";
+import { Badge, Drawer, EmptyState, FactList, FormField, Notice, RowList, SearchField, SettingList, SettingRow } from "@/components/app/primitives";
 import { InlineError, Loading } from "@/components/community/communityParts";
 import { communityHubApi, directMessagesApi } from "@/api/communityHubApi";
 import { ago, hubErrorText } from "@/lib/communityHub";
@@ -12,8 +12,38 @@ import { toast } from "@/store/toastStore";
 import { useHub } from "./HubContext";
 import { PersonAvatar, PersonName, ReasonDrawer } from "./parts";
 
+/** A member decides whether the others can find them. The community team is always listed, so it has no such switch. */
+function ShowMe() {
+  const { communityId, listed, setListed } = useHub();
+  const [busy, setBusy] = useState(false);
+
+  const change = async (next) => {
+    setBusy(true);
+    try {
+      setListed((await communityHubApi.setDirectory(communityId, next)).showInDirectory);
+      toast({ title: next ? "Members can find you again" : "You are hidden from the member list" });
+    } catch (problem) {
+      toast({ title: hubErrorText(problem), type: "error" });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <SettingList>
+      <SettingRow
+        title="Show me in the member list"
+        description={listed ? "Other members can find you here and open your profile." : "Other members cannot find you here or open your profile. The community team still can, and your posts keep your name."}
+        checked={listed}
+        disabled={busy}
+        onChange={change}
+      />
+    </SettingList>
+  );
+}
+
 export function MembersPanel() {
-  const { communityId, openProfile } = useHub();
+  const { communityId, isTeam, listed, openProfile } = useHub();
   const [query, setQuery] = useState("");
   const q = useDebounced(query);
   const [rows, setRows] = useState(null);
@@ -36,7 +66,7 @@ export function MembersPanel() {
     return () => {
       live = false;
     };
-  }, [communityId, q]);
+  }, [communityId, q, listed]);
 
   const more = async () => {
     try {
@@ -51,6 +81,7 @@ export function MembersPanel() {
 
   return (
     <div className="space-y-4">
+      {!isTeam && <ShowMe />}
       <SearchField value={query} onChange={setQuery} placeholder="Search members by name or headline" />
       {error && <InlineError message={error} />}
       {rows === null && !error ? (
