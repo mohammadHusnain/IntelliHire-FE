@@ -35,7 +35,7 @@ export default function CandidateCommunitiesLive() {
         actions={
           <>
             <Link to="/candidate/community-messages" className="btn-secondary">Private messages</Link>
-            <button type="button" onClick={() => setVersion((v) => v + 1)} aria-label="Refresh communities" className="icon-btn flex h-[var(--btn-h)] w-[var(--btn-h)] items-center justify-center rounded-xl text-stone-500 hover:bg-stone-100 hover:text-ink">
+            <button type="button" onClick={() => setVersion((v) => v + 1)} aria-label="Refresh communities" className="btn-icon">
               <RefreshCw size={16} />
             </button>
           </>

@@ -1,6 +1,6 @@
 # IntelliHire portals: redesign plan
 
-Candidate, Company and Admin. **Status:** phases 0, 1 and 2 are done. Phases 3 to 5 are not started.
+Candidate, Company and Admin. **Status:** phases 0 to 3 are done. Phases 4 and 5 are not started.
 Public pages stay as they are.
 
 **What this is based on.** Photos of the real portal pages in demo mode and on a real backend, phone views, and the code itself.

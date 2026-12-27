@@ -59,7 +59,7 @@ describe("CompanyBillingLive", () => {
   it("explains when Stripe is not set up and disables buying", async () => {
     mount({ overview: apiBilling({ payments_ready: false, payments_message: "Online payments are not set up on this server yet (STRIPE_SECRET_KEY is empty)." }) });
     expect(await screen.findByText("Online payments are not available yet")).toBeInTheDocument();
-    expect(screen.getByText(/STRIPE_SECRET_KEY is empty/)).toBeInTheDocument();
+    expect(screen.queryByText(/STRIPE_SECRET_KEY/)).not.toBeInTheDocument(); // the server's own wording is for its owner, not for a company
     expect(screen.getByRole("button", { name: /choose pro/i })).toBeDisabled();
   });
 

@@ -1,9 +1,9 @@
 import { Card } from "./Card";
 
 /** One group of a form: what it is about, then its fields. */
-export function FormSection({ title, hint, children }) {
+export function FormSection({ id, title, hint, children }) {
   return (
-    <Card className="p-5 sm:p-6">
+    <Card id={id} className="scroll-mt-24 p-5 sm:p-6">
       <h2 className="text-[16px] font-semibold leading-6 text-ink">{title}</h2>
       {hint && <p className="mt-0.5 text-[13px] leading-5 text-stone-500">{hint}</p>}
       <div className="mt-5 space-y-6">{children}</div>

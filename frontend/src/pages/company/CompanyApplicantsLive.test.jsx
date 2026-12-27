@@ -58,11 +58,12 @@ function mount({ at = "/company/candidates", memberRole = "admin", rows = [row(1
   return fake;
 }
 
-const listView = async (user) => user.click(await screen.findByRole("radio", { name: /list/i }));
+const boardView = async (user = userEvent.setup()) => user.click(await screen.findByRole("radio", { name: "Board" }));
 
 describe("CompanyApplicantsLive: the company-wide view", () => {
   it("shows the board with one column per status, each with its own count, fed by the server", async () => {
     const fake = mount({ rows: [row(1), row(2, { status: "shortlisted" }), row(3, { status: "shortlisted" }), row(4, { status: "rejected" })] });
+    await boardView();
     expect(await screen.findByRole("region", { name: "Shortlisted" })).toHaveTextContent("2");
     expect(screen.getByRole("region", { name: "Applied" })).toHaveTextContent("1");
     expect(screen.getByRole("region", { name: "Rejected" })).toHaveTextContent("1");
@@ -73,14 +74,13 @@ describe("CompanyApplicantsLive: the company-wide view", () => {
 
   it("the header counts come from one count-only request per status", async () => {
     const fake = mount({ rows: [row(1), row(2, { status: "shortlisted" })] });
-    expect(await screen.findByText("2 applications · 1 awaiting first review")).toBeInTheDocument();
+    expect(await screen.findByText("2 applications, 1 awaiting first review")).toBeInTheDocument();
     expect(fake.asked.filter((q) => q.page_size === "1")).toHaveLength(7);
   });
 
   it("the list has a tab per status with its count, and the tab filters on the server", async () => {
     const fake = mount({ rows: [row(1), row(2, { status: "shortlisted" })] });
     const user = userEvent.setup();
-    await listView(user);
     expect(await screen.findByRole("tab", { name: /^all/i })).toHaveTextContent("2");
     await user.click(screen.getByRole("tab", { name: /shortlisted/i }));
     await waitFor(() => expect(fake.asked.some((q) => q.page_size === "20" && q.status === "shortlisted")).toBe(true));
@@ -88,10 +88,18 @@ describe("CompanyApplicantsLive: the company-wide view", () => {
     expect(screen.queryAllByText("Person 1")).toHaveLength(0);
   });
 
+  it("opens on the stage named in the address, and changing the stage changes the address", async () => {
+    const fake = mount({ at: "/company/candidates?stage=shortlisted", rows: [row(1), row(2, { status: "shortlisted" })] });
+    expect((await screen.findAllByText("Person 2")).length).toBeGreaterThan(0);
+    expect(fake.asked.filter((q) => q.page_size === "20").every((q) => q.status === "shortlisted")).toBe(true);
+    expect(screen.getByRole("tab", { name: /shortlisted/i })).toHaveAttribute("aria-selected", "true");
+    await userEvent.setup().click(screen.getByRole("tab", { name: /^all/i }));
+    expect((await screen.findAllByText("Person 1")).length).toBeGreaterThan(0);
+  });
+
   it("search is debounced and sent to the server (by name, email or reference)", async () => {
     const fake = mount({ rows: [row(1), row(2)] });
     const user = userEvent.setup();
-    await listView(user);
     await screen.findAllByText("Person 1");
     await user.type(screen.getByPlaceholderText(/search name, email or reference/i), "IH-000002");
     await waitFor(() => expect(fake.asked.some((q) => q.search === "IH-000002")).toBe(true));
@@ -102,7 +110,6 @@ describe("CompanyApplicantsLive: the company-wide view", () => {
   it("education, date range and ordering are sent as the server names them; a reversed range is flagged", async () => {
     const fake = mount();
     const user = userEvent.setup();
-    await listView(user);
     await screen.findAllByText("Person 1");
     await user.selectOptions(screen.getByLabelText("Education"), "master");
     await user.type(screen.getByLabelText("Applied from"), "2026-03-05");
@@ -115,7 +122,6 @@ describe("CompanyApplicantsLive: the company-wide view", () => {
     const rows = Array.from({ length: 45 }, (_, i) => row(i + 1));
     mount({ rows });
     const user = userEvent.setup();
-    await listView(user);
     expect(await screen.findByText("Page 1 of 3")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /next/i }));
     expect(await screen.findByText("Page 2 of 3")).toBeInTheDocument();
@@ -125,7 +131,6 @@ describe("CompanyApplicantsLive: the company-wide view", () => {
   it("an empty search says nothing matched and can be cleared", async () => {
     mount({ rows: [row(1)] });
     const user = userEvent.setup();
-    await listView(user);
     await user.type(await screen.findByPlaceholderText(/search name/i), "zzzz");
     expect(await screen.findByText("No candidates match")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /clear filters/i }));
@@ -149,6 +154,7 @@ describe("CompanyApplicantsLive: the company-wide view", () => {
   it("choosing a role switches to that role's pipeline (and its address)", async () => {
     mount({ rows: [row(1), row(2, { job: { id: "job-2", title: "Designer" } })] });
     const user = userEvent.setup();
+    await boardView(user);
     await screen.findByRole("region", { name: "Applied" });
     await user.selectOptions(screen.getByLabelText("Role"), "job-2");
     await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Candidates" }).closest("header")).toHaveTextContent("Designer"));
@@ -160,7 +166,7 @@ describe("CompanyApplicantsLive: one role", () => {
   it("opens on the job route with the server's own status_counts, and the role's name", async () => {
     const fake = mount({ at: "/company/jobs/job-1/candidates", rows: [row(1), row(2, { status: "shortlisted" }), row(3, { job: { id: "job-2", title: "Designer" } })] });
     await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Candidates" }).closest("header")).toHaveTextContent("Django Engineer"));
-    expect(await screen.findByText("2 applications · 1 awaiting first review")).toBeInTheDocument();
+    expect(await screen.findByText("2 applications, 1 awaiting first review")).toBeInTheDocument();
     expect(fake.asked.filter((q) => q.page_size === "1" && q.jobId === "job-1")).toHaveLength(1);
     expect(fake.asked.some((q) => q.jobId === null && q.page_size === "1")).toBe(false);
   });
@@ -187,7 +193,7 @@ describe("CompanyApplicantsLive: one role", () => {
 
   it("there is no export without a role (the server exports one role)", async () => {
     mount();
-    await screen.findByRole("region", { name: "Applied" });
+    await screen.findAllByText("Person 1");
     expect(screen.queryByRole("button", { name: /export csv/i })).not.toBeInTheDocument();
   });
 
@@ -202,7 +208,6 @@ describe("CompanyApplicantsLive: changing status in bulk", () => {
     const calls = [];
     mount({ rows: [row(1), row(2), row(3)], handlers: [route.patch("/applications/:id/status/", async ({ params, request }) => (calls.push([params.id, await request.json()]), json(apiApplication({ id: params.id, status: "shortlisted" }))))] });
     const user = userEvent.setup();
-    await listView(user);
     await screen.findAllByText("Person 1");
     const boxes = screen.getAllByRole("checkbox");
     await user.click(boxes[1]);
@@ -221,7 +226,6 @@ describe("CompanyApplicantsLive: changing status in bulk", () => {
   it("reports a partial failure honestly (some moved, some not)", async () => {
     mount({ rows: [row(1), row(2)], handlers: [route.patch("/applications/:id/status/", ({ params }) => (params.id === "app-2" ? detail(403, "Unauthorized access.", "permission_denied") : json(apiApplication({ id: params.id, status: "rejected" }))))] });
     const user = userEvent.setup();
-    await listView(user);
     await screen.findAllByText("Person 1");
     await user.click(screen.getAllByRole("checkbox")[0]);
     await user.click(screen.getByRole("button", { name: /change status…/i }));
@@ -235,7 +239,6 @@ describe("CompanyApplicantsLive: changing status in bulk", () => {
   it("a whole page can be selected at once (selection is cleared when the page changes, so it can never pass the 50 limit)", async () => {
     mount({ rows: Array.from({ length: 20 }, (_, i) => row(i + 1)) });
     const user = userEvent.setup();
-    await listView(user);
     await screen.findAllByText("Person 1");
     await user.click(screen.getAllByRole("checkbox")[0]);
     expect(screen.getByText("20 selected")).toBeInTheDocument();
@@ -244,8 +247,6 @@ describe("CompanyApplicantsLive: changing status in bulk", () => {
 
   it("a viewer has no checkboxes and no way to change status", async () => {
     mount({ memberRole: "viewer", rows: [row(1)] });
-    const user = userEvent.setup();
-    await listView(user);
     await screen.findAllByText("Person 1");
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: /change status/i })).not.toBeInTheDocument();
@@ -266,7 +267,6 @@ describe("CompanyApplicantsLive: errors and access", () => {
       return paged([row(1)], { count: 1 });
     })] });
     const user = userEvent.setup();
-    await listView(user);
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     fail = false;
     await user.click(screen.getByRole("button", { name: /try again/i }));
@@ -279,6 +279,7 @@ describe("CompanyApplicantsLive: errors and access", () => {
       if (q.get("status") === "interview" && q.get("page_size") === "10") return detail(500, "Something went wrong.", "server_error");
       return undefined;
     })] });
+    await boardView();
     expect((await screen.findAllByText("Person 1")).length).toBeGreaterThan(0);
     expect(within(screen.getByRole("region", { name: "Interview" })).getByRole("alert")).toBeInTheDocument();
   });
@@ -288,9 +289,7 @@ describe("CompanyApplicantsLive: the CV match column (Module 6)", () => {
   const scored = (n, cv_score, cv_label, extra = {}) => row(n, { cv_score, cv_label, ...extra });
 
   it("shows the score and the server's label, and an em dash when nothing is scored yet", async () => {
-    const user = userEvent.setup();
     mount({ rows: [scored(1, 84.5, "meets_threshold"), row(2)] });
-    await listView(user);
     const table = await screen.findByRole("table");
     const sara = within(table).getByText("Person 1").closest("tr");
     expect(within(sara).getByText("85%")).toBeInTheDocument();
@@ -299,25 +298,20 @@ describe("CompanyApplicantsLive: the CV match column (Module 6)", () => {
   });
 
   it("treats the list's -1 'not scored' sentinel as no score at all", async () => {
-    const user = userEvent.setup();
     mount({ rows: [row(1, { cv_score: -1, cv_label: null })] });
-    await listView(user);
     const table = await screen.findByRole("table");
     expect(within(within(table).getByText("Person 1").closest("tr")).getByText("—")).toBeInTheDocument();
     expect(screen.queryByText("-1%")).not.toBeInTheDocument();
   });
 
   it("links the score to that role's CV analysis", async () => {
-    const user = userEvent.setup();
     mount({ rows: [scored(1, 84.5, "meets_threshold")] });
-    await listView(user);
     expect(within(await screen.findByRole("table")).getByText("85%").closest("a")).toHaveAttribute("href", "/company/jobs/job-1/cv-analysis");
   });
 
   it("orders by best match through the server", async () => {
     const user = userEvent.setup();
     const fake = mount({ rows: [scored(1, 60, "not_shortlisted"), scored(2, 90, "meets_threshold")] });
-    await listView(user);
     await user.selectOptions(screen.getByLabelText("Order by"), "-cv_score");
     await waitFor(() => expect(fake.asked.some((q) => q.ordering === "-cv_score")).toBe(true));
   });
@@ -325,7 +319,6 @@ describe("CompanyApplicantsLive: the CV match column (Module 6)", () => {
   it("filters on a minimum match through min_cv_score, and ignores a nonsense value", async () => {
     const user = userEvent.setup();
     const fake = mount({ rows: [scored(1, 60, "not_shortlisted"), scored(2, 90, "meets_threshold")] });
-    await listView(user);
     await user.type(screen.getByLabelText("Minimum CV match"), "70");
     await waitFor(() => expect(fake.asked.some((q) => q.min_cv_score === "70")).toBe(true));
     await user.clear(screen.getByLabelText("Minimum CV match"));
@@ -335,6 +328,7 @@ describe("CompanyApplicantsLive: the CV match column (Module 6)", () => {
 
   it("shows the score on the board card too", async () => {
     mount({ rows: [scored(1, 90, "shortlisted", { status: "shortlisted" })] });
+    await boardView();
     const column = await screen.findByRole("region", { name: "Shortlisted" });
     expect(await within(column).findByText("90% match")).toBeInTheDocument();
   });

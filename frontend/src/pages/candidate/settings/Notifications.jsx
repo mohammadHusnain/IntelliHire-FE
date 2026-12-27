@@ -2,7 +2,7 @@ import LiveNotificationPreferences from "@/components/app/LiveNotificationPrefer
 import { SettingList, SettingRow } from "@/components/app/primitives";
 import { USE_MOCK_API } from "@/config/env";
 import { useCandidateRecord } from "@/store/candidateStore";
-import { Panel } from "./parts";
+import { Panel } from "@/components/app/SettingsLayout";
 
 const LIVE = [
   { label: "Email", fields: [{ key: "emailCommunities", title: "Community email updates", description: "Community invitations, decisions and new posts." }] },

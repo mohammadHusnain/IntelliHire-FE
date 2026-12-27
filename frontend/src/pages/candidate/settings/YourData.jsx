@@ -8,7 +8,7 @@ import { useRemote } from "@/hooks/useRemote";
 import { downloadFile } from "@/lib/csv";
 import { useCandidateActions, useCandidateRecord } from "@/store/candidateStore";
 import { toast } from "@/store/toastStore";
-import { Panel } from "./parts";
+import { Panel } from "@/components/app/SettingsLayout";
 
 /** Everything the server holds for this candidate, as one JSON document (files are not included). */
 async function serverExport() {

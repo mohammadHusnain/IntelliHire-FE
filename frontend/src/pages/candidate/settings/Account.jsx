@@ -3,7 +3,7 @@ import { FactList } from "@/components/app/primitives";
 import { useLogout } from "@/hooks/useLogout";
 import { formatDate } from "@/lib/candidateStats";
 import { useCandidateRecord } from "@/store/candidateStore";
-import { Panel } from "./parts";
+import { Panel } from "@/components/app/SettingsLayout";
 
 export default function Account() {
   const { profile } = useCandidateRecord();

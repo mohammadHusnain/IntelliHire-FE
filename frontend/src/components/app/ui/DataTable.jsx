@@ -6,8 +6,9 @@ const box = "h-4 w-4 cursor-pointer accent-ink";
 /**
  * Table on md+, stacked cards below. Rows are as high as the portal wants them (--row).
  * columns: [{ key, label, className?, cell(row) }]
+ * selection: `selected` (keys), `onToggle(key)`, `onToggleAll(on)`; `selectLabel(row)` names a box, `max` is how many may be chosen at once.
  */
-export function DataTable({ columns, rows, rowKey, onRowClick, selected, onToggle, onToggleAll, renderCard, empty, busy }) {
+export function DataTable({ columns, rows, rowKey, onRowClick, selected, onToggle, onToggleAll, selectLabel, max = Infinity, renderCard, empty, busy }) {
   const selectable = !!onToggle;
   const allOn = selectable && rows.length > 0 && rows.every((r) => selected.includes(rowKey(r)));
 
@@ -17,13 +18,13 @@ export function DataTable({ columns, rows, rowKey, onRowClick, selected, onToggl
   return (
     <>
       <Card className="hidden overflow-hidden md:block">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left text-[14px]">
+        <div className="relative overflow-x-auto">
+          <table className="data-table w-full min-w-[680px] text-left text-[14px]">
             <thead className="border-b border-[var(--line)] text-[13px] text-stone-500">
               <tr>
                 {selectable && (
                   <th className="w-10 px-4 py-3">
-                    <input type="checkbox" checked={allOn} onChange={(e) => onToggleAll(e.target.checked)} aria-label="Select all" className={box} />
+                    {onToggleAll ? <input type="checkbox" checked={allOn} onChange={(e) => onToggleAll(e.target.checked)} aria-label="Select all" className={box} /> : <span className="sr-only">Select</span>}
                   </th>
                 )}
                 {columns.map((c) => <th key={c.key} className={`px-4 py-3 font-medium ${c.className || ""}`}>{c.label}</th>)}
@@ -37,7 +38,7 @@ export function DataTable({ columns, rows, rowKey, onRowClick, selected, onToggl
                   <tr key={key} onClick={onRowClick ? () => onRowClick(row) : undefined} className={`h-[var(--row)] ${onRowClick ? "cursor-pointer" : ""} ${on ? "bg-stone-100" : "row-hover"}`}>
                     {selectable && (
                       <td className="px-4 py-2" onClick={(e) => e.stopPropagation()}>
-                        <input type="checkbox" checked={on} onChange={() => onToggle(key)} aria-label={`Select row ${i + 1}`} className={box} />
+                        <input type="checkbox" checked={on} onChange={() => onToggle(key)} disabled={!on && selected.length >= max} aria-label={selectLabel ? selectLabel(row) : `Select row ${i + 1}`} className={box} />
                       </td>
                     )}
                     {columns.map((c) => <td key={c.key} className={`px-4 py-2 align-middle ${c.className || ""}`}>{c.cell(row)}</td>)}

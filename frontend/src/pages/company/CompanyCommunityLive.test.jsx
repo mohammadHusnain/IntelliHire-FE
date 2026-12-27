@@ -40,6 +40,11 @@ function mount({ memberRole = "admin", communities = [apiCommunity()], handlers 
 
 const open = async (user) => user.click(await screen.findByRole("button", { name: /NUST Computer Science 2026/ }));
 
+const more = async (user, name) => {
+  await user.click(await screen.findByRole("button", { name: "More actions" }));
+  await user.click(screen.getByRole("menuitem", { name }));
+};
+
 describe("CompanyCommunityLive: the list", () => {
   it("shows the company's communities with who may join, from the server", async () => {
     mount();
@@ -108,8 +113,7 @@ describe("CompanyCommunityLive: one community", () => {
     expect(await screen.findByText("Sara Malik")).toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: "Requests" })).not.toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: "Invitations" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Edit$/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /archive/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument(); // edit, archive and remove
     expect(screen.queryByRole("button", { name: /new post/i })).not.toBeInTheDocument();
   });
 
@@ -123,7 +127,7 @@ describe("CompanyCommunityLive: one community", () => {
     await open(user);
     await user.click(await screen.findByRole("tab", { name: "Requests" }));
     expect(await screen.findByText("Requires graduation between 2025 and 2026.")).toBeInTheDocument();
-    expect(screen.getByText("You do not meet the requirements yet")).toBeInTheDocument();
+    expect(screen.getByText("Does not meet the requirements")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /approve/i }));
     await waitFor(() => expect(approved).toBe(true));
     await waitFor(() => expect(toasts()).toContain("Request approved"));
@@ -164,7 +168,7 @@ describe("CompanyCommunityLive: one community", () => {
     mount({ handlers: [route.delete("/company/communities/com-1/", async ({ request }) => (body = await request.json(), new Response(null, { status: 204 })))] });
     const user = userEvent.setup();
     await open(user);
-    await user.click(await screen.findByRole("button", { name: /remove community/i }));
+    await more(user, "Remove community");
     const dialog = await screen.findByRole("dialog", { name: /Remove NUST/ });
     expect(dialog).toHaveTextContent("Nothing is deleted");
     await user.type(within(dialog).getByLabelText(/Reason/), "duplicate of another group");
@@ -177,7 +181,7 @@ describe("CompanyCommunityLive: one community", () => {
     mount({ handlers: [route.post("/company/communities/com-1/archive/", () => (archived = true, json(apiCommunity({ status: "archived" }))))] });
     const user = userEvent.setup();
     await open(user);
-    await user.click(await screen.findByRole("button", { name: /archive/i }));
+    await more(user, "Archive");
     const dialog = await screen.findByRole("dialog", { name: /Archive NUST/ });
     expect(dialog).toHaveTextContent("Members and posts stay readable");
     await user.click(within(dialog).getByRole("button", { name: /^Archive$/ }));

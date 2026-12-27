@@ -109,6 +109,11 @@ html[data-area="admin"] {
 .stat-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--surface-r); background: var(--line); }
 .stat-strip > * { background: #FFFFFF; }
 .stat-strip > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+/* Seven small numbers fit in one row a step earlier than four big ones. */
+@media (min-width: 768px) {
+  .stat-strip-md { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .stat-strip-md > :last-child:nth-child(odd) { grid-column: auto; }
+}
 .stat-strip:not(:has(> :nth-child(2))) { width: fit-content; min-width: 240px; }
 @media (min-width: 1024px) {
   .stat-strip { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
@@ -120,20 +125,38 @@ html[data-area="admin"] {
 .side-layout > aside { display: contents; }
 .side-first { order: -1; }
 .wide-only { display: none; }
+@media (max-width: 1199px) {
+  [data-area] .data-table :is(th, td) { max-width: 200px; padding-inline: 10px; }
+}
 .action-bar { position: sticky; bottom: 0; z-index: 20; margin: 0 -16px; border-top: 1px solid var(--line); background: var(--page); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
 .action-bar :is(.btn-primary, .btn-secondary) { width: 100%; }
 @media (min-width: 1200px) {
   .side-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; align-items: start; gap: 32px; }
   .side-layout > aside { display: block; position: sticky; top: 96px; }
+  .side-long > aside { position: static; }
   .side-first { order: 0; }
   .wide-only { display: block; }
+  .wide-only:is(th, td) { display: table-cell; }
   .action-bar { position: static; margin: 16px 0 0; border: 0; padding: 0; }
+}
+
+/* What a long form waits for, always in reach at the bottom of the window. */
+.save-bar { position: sticky; bottom: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 32px -16px 0; border-top: 1px solid var(--line); background: var(--page); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+.save-state { margin-left: 8px; font-size: 13px; line-height: 20px; }
+@media (max-width: 639px) {
+  .save-bar :is(.btn-primary, .btn-secondary) { flex: 1; padding: 0 12px; }
+  .save-state { order: -1; width: 100%; margin: 0; }
 }
 
 /* A link that is not a button: dark words, a thin line under them. */
 .quiet-link { color: #0D0D0D; font-size: 14px; font-weight: 500; line-height: 20px; text-decoration: underline; text-decoration-color: #C9C4BE; text-underline-offset: 4px; transition: text-decoration-color 150ms; }
 .quiet-link:hover { text-decoration-color: #0D0D0D; }
 /* A quiet button inside a card or a toolbar. */
+[data-area] .text-brand-muted { color: #B93A12; }
+/* A button that is only an icon, as tall as the other buttons. */
+.btn-icon { display: inline-flex; width: var(--btn-h); height: var(--btn-h); flex-shrink: 0; align-items: center; justify-content: center; border-radius: 8px; color: #57534E; transition: background-color 150ms, color 150ms; }
+.btn-icon:hover { background: #F5F5F4; color: #0D0D0D; }
+.btn-icon:disabled { opacity: 0.5; }
 .btn-ghost { display: inline-flex; height: var(--btn-h); align-items: center; justify-content: center; gap: 8px; border-radius: var(--btn-r); padding: 0 12px; color: #57534E; font-size: 14px; font-weight: 500; white-space: nowrap; transition: background-color 150ms, color 150ms; }
 .btn-ghost:hover { background: #F5F5F4; color: #0D0D0D; }
 .btn-ghost:disabled { cursor: not-allowed; opacity: 0.5; }

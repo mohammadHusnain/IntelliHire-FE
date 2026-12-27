@@ -1,11 +1,13 @@
 import { useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Loader2, Lock, Pencil, Plus, Trash2, X } from "lucide-react";
-import { ActionDialog, Badge, Card, CardHeader } from "@/components/app/primitives";
+import { ArrowDown, ArrowUp, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ActionDialog, FormField, FormSection, Notice } from "@/components/app/primitives";
 import { jobFieldsApi } from "@/api/jobFieldsApi";
 import { LIMITS, blankFieldForm, fieldBody, fieldProblems, fieldTypeLabel, formFromField, isChoiceType, isTextType, mapFieldErrors, FIELD_TYPES } from "@/lib/jobMap";
 import { toast } from "@/store/toastStore";
 
 const ALWAYS_ASKED = ["Full name", "Email", "Phone number", "Highest education level", "Institution", "Graduation year", "CV"];
+
+const iconButton = "icon-btn flex h-11 w-11 items-center justify-center rounded-xl text-stone-500 hover:bg-stone-100 hover:text-ink disabled:opacity-40 sm:h-9 sm:w-9";
 
 /** A question written on a role that is not saved yet, in the same shape as a server field. */
 const localField = (id, form) => ({
@@ -133,42 +135,34 @@ export default function ApplicationFormBuilder({ job: given, canEdit, onChanged 
   const editingLocked = editor && editor.id !== null && locked; // a question that candidates may already have answered
 
   return (
-    <Card className="p-6">
-      <CardHeader title="Application form" subtitle="Candidates always answer the basics. Add your own questions below." />
+    <FormSection id="role-questions" title="Application form" hint="Candidates always answer the basics. Add your own questions below.">
+      <div className="space-y-1 text-[13px] leading-5 text-stone-500">
+        <p><span className="font-medium text-ink">Always asked:</span> {ALWAYS_ASKED.join(", ")}.</p>
+        {local && <p>Your questions are added when you save or publish the role.</p>}
+      </div>
 
-      <p className="mt-5 text-[12.5px] text-stone-500"><span className="font-semibold text-stone-600">Always asked:</span> {ALWAYS_ASKED.join(", ")}.</p>
-      {local && <p className="mt-2 text-[12.5px] text-stone-500">Your questions are added when you save or publish the role.</p>}
-
-      {(closed || expired) && (
-        <p role="status" className="mt-4 flex items-start gap-2 rounded-xl bg-stone-50 p-3 text-[13px] text-stone-600"><Lock size={15} className="mt-0.5 shrink-0" /> {closed ? "This role is closed, so its form is read-only. Reopen it to change the form." : "The deadline passed, so the form can't be changed. Close the role and reopen it with a new deadline."}</p>
-      )}
+      {(closed || expired) && <Notice>{closed ? "This role is closed, so its form is read-only. Reopen it to change the form." : "The deadline passed, so the form can't be changed. Close the role and reopen it with a new deadline."}</Notice>}
       {editable && locked && (
-        <p role="status" className="mt-4 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-[13px] leading-relaxed text-amber-800"><Lock size={15} className="mt-0.5 shrink-0" /> This role has {job.applicationsCount} {job.applicationsCount === 1 ? "application" : "applications"}. Questions can no longer be deleted, change type, become required or lose options, and new questions must be optional. You can still change labels, help text and order, and add options.</p>
+        <Notice tone="warning">This role has {job.applicationsCount} {job.applicationsCount === 1 ? "application" : "applications"}. Questions can no longer be deleted, change type, become required or lose options, and new questions must be optional. You can still change labels, help text and order, and add options.</Notice>
       )}
 
       {fields.length === 0 && !editor ? (
-        <p className="mt-5 rounded-2xl border border-dashed border-stone-300 p-5 text-center text-[13.5px] text-stone-500">No extra questions yet.</p>
-      ) : (
-        <ol className="mt-5 divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)]" aria-label="Custom questions">
+        <p className="border-t border-[var(--line)] pt-5 text-[14px] text-stone-600">No extra questions yet.</p>
+      ) : fields.length > 0 && (
+        <ol className="divide-y divide-[var(--line)] border-y border-[var(--line)]" aria-label="Custom questions">
           {fields.map((f, i) => (
-            <li key={f.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-              <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-2 text-[14.5px] font-semibold text-ink">
-                  {f.label}
-                  <Badge tone="neutral">{fieldTypeLabel(f.type)}</Badge>
-                  {f.required && <Badge tone="brand">Required</Badge>}
-                </p>
-                {f.options.length > 0 && <p className="mt-1 text-[12.5px] text-stone-500">{f.options.join(" · ")}</p>}
-                {f.helpText && <p className="mt-0.5 text-[12.5px] text-stone-500">{f.helpText}</p>}
+            <li key={f.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:gap-4">
+              <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                <p className="text-[14px] font-medium leading-5 text-ink">{f.label}</p>
+                <p className="text-[13px] leading-5 text-stone-500">{fieldTypeLabel(f.type)}{f.required && ", Required"}{f.options.length > 0 && `: ${f.options.join(", ")}`}</p>
+                {f.helpText && <p className="text-[13px] leading-5 text-stone-500">{f.helpText}</p>}
               </div>
               {editable && (
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <button type="button" disabled={busy || i === 0} onClick={() => move(i, -1)} aria-label={`Move ${f.label} up`} className="icon-btn flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--line)] text-stone-500 disabled:opacity-40"><ArrowUp size={15} /></button>
-                  <button type="button" disabled={busy || i === fields.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${f.label} down`} className="icon-btn flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--line)] text-stone-500 disabled:opacity-40"><ArrowDown size={15} /></button>
-                  <button type="button" disabled={busy} onClick={() => open(f)} aria-label={`Edit ${f.label}`} className="icon-btn flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--line)] text-stone-500 hover:text-brand disabled:opacity-40"><Pencil size={15} /></button>
-                  {!locked && (
-                    <button type="button" disabled={busy} onClick={() => setRemoving(f)} aria-label={`Delete ${f.label}`} className="icon-btn flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--line)] text-stone-400 hover:border-red-200 hover:text-red-600 disabled:opacity-40"><Trash2 size={15} /></button>
-                  )}
+                <div className="-ml-3 flex shrink-0 items-center sm:-mr-2 sm:ml-0">
+                  <button type="button" disabled={busy || i === 0} onClick={() => move(i, -1)} aria-label={`Move ${f.label} up`} className={iconButton}><ArrowUp size={16} /></button>
+                  <button type="button" disabled={busy || i === fields.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${f.label} down`} className={iconButton}><ArrowDown size={16} /></button>
+                  <button type="button" disabled={busy} onClick={() => open(f)} aria-label={`Edit ${f.label}`} className={iconButton}><Pencil size={16} /></button>
+                  {!locked && <button type="button" disabled={busy} onClick={() => setRemoving(f)} aria-label={`Delete ${f.label}`} className={iconButton}><Trash2 size={16} /></button>}
                 </div>
               )}
             </li>
@@ -177,75 +171,67 @@ export default function ApplicationFormBuilder({ job: given, canEdit, onChanged 
       )}
 
       {editor && (
-        <form onSubmit={save} noValidate className="mt-5 space-y-4 rounded-2xl border border-brand/30 bg-brand-soft/30 p-5" aria-label={editor.id === null ? "New question" : "Edit question"}>
-          <div>
-            <label htmlFor="q-label" className="mb-1.5 block text-[13px] font-medium text-stone-700">Question</label>
+        <form onSubmit={save} noValidate className="space-y-5 rounded-xl bg-stone-50 p-4 sm:p-5" aria-label={editor.id === null ? "New question" : "Edit question"}>
+          <FormField label="Question" htmlFor="q-label" error={editor.errors.label}>
             <input id="q-label" value={form.label} maxLength={LIMITS.fieldLabel} onChange={(e) => set("label", e.target.value)} aria-invalid={editor.errors.label ? "true" : undefined} className="field" placeholder="e.g. LinkedIn profile URL" autoFocus />
-            {editor.errors.label && <p role="alert" className="mt-1.5 text-[12.5px] text-red-600">{editor.errors.label}</p>}
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="q-type" className="mb-1.5 block text-[13px] font-medium text-stone-700">Answer type</label>
+          </FormField>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <FormField label="Answer type" htmlFor="q-type" error={editor.errors.type}>
               <select id="q-type" value={form.type} disabled={editingLocked} onChange={(e) => setEditor((s) => ({ ...s, form: { ...s.form, type: e.target.value, options: isChoiceType(e.target.value) ? s.form.options : [], maxLength: isTextType(e.target.value) ? s.form.maxLength : "" }, errors: { ...s.errors, type: "" } }))} className="field cursor-pointer">
                 {FIELD_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
               </select>
-              {editor.errors.type && <p role="alert" className="mt-1.5 text-[12.5px] text-red-600">{editor.errors.type}</p>}
-              {editingLocked && <p className="mt-1.5 text-[12px] text-stone-500">The type can&apos;t change once applications exist.</p>}
-            </div>
+              {editingLocked && <p className="mt-1.5 text-[13px] leading-5 text-stone-500">The type can&apos;t change once applications exist.</p>}
+            </FormField>
             {isTextType(form.type) && (
-              <div>
-                <label htmlFor="q-max" className="mb-1.5 block text-[13px] font-medium text-stone-700">Maximum length <span className="font-normal text-stone-400">(optional)</span></label>
+              <FormField label="Maximum length (optional)" htmlFor="q-max" error={editor.errors.maxLength}>
                 <input id="q-max" type="number" min="1" max={LIMITS.fieldMaxLength} value={form.maxLength} onChange={(e) => set("maxLength", e.target.value)} aria-invalid={editor.errors.maxLength ? "true" : undefined} className="field" />
-                {editor.errors.maxLength && <p role="alert" className="mt-1.5 text-[12.5px] text-red-600">{editor.errors.maxLength}</p>}
-              </div>
+              </FormField>
             )}
           </div>
           {isChoiceType(form.type) && (
-            <div>
-              <p className="mb-1.5 text-[13px] font-medium text-stone-700">Options <span className="font-normal text-stone-400">({LIMITS.options.min}–{LIMITS.options.max})</span></p>
+            <FormField label={`Options (${LIMITS.options.min} to ${LIMITS.options.max})`} error={editor.errors.options}>
               <ul className="space-y-2">
                 {form.options.map((o, i) => (
-                  <li key={i} className="flex gap-2">
-                    <input aria-label={`Option ${i + 1}`} value={o} maxLength={LIMITS.option} onChange={(e) => set("options", form.options.map((x, j) => (j === i ? e.target.value : x)))} className="field !h-10" />
+                  <li key={i} className="flex gap-1">
+                    <input aria-label={`Option ${i + 1}`} value={o} maxLength={LIMITS.option} onChange={(e) => set("options", form.options.map((x, j) => (j === i ? e.target.value : x)))} className="field" />
                     {!(editingLocked && editor.original?.options.includes(o)) && (
-                      <button type="button" onClick={() => set("options", form.options.filter((_, j) => j !== i))} aria-label={`Remove option ${i + 1}`} className="icon-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--line)] text-stone-400 hover:text-red-600"><X size={15} /></button>
+                      <button type="button" onClick={() => set("options", form.options.filter((_, j) => j !== i))} aria-label={`Remove option ${i + 1}`} className={`${iconButton} shrink-0`}><X size={16} /></button>
                     )}
                   </li>
                 ))}
               </ul>
-              <button type="button" disabled={form.options.length >= LIMITS.options.max} onClick={() => set("options", [...form.options, ""])} className="btn-secondary mt-2 !h-9 !px-3 text-[12.5px] disabled:opacity-50"><Plus size={14} /> Add option</button>
-              {editor.errors.options && <p role="alert" className="mt-1.5 text-[12.5px] text-red-600">{editor.errors.options}</p>}
-              {editingLocked && <p className="mt-1.5 text-[12px] text-stone-500">Existing options can&apos;t be removed or renamed once applications exist; you can add more.</p>}
-            </div>
+              <button type="button" disabled={form.options.length >= LIMITS.options.max} onClick={() => set("options", [...form.options, ""])} className="btn-secondary mt-2"><Plus size={16} /> Add option</button>
+              {editingLocked && <p className="mt-1.5 text-[13px] leading-5 text-stone-500">Existing options can&apos;t be removed or renamed once applications exist; you can add more.</p>}
+            </FormField>
           )}
-          <div>
-            <label htmlFor="q-help" className="mb-1.5 block text-[13px] font-medium text-stone-700">Help text <span className="font-normal text-stone-400">(optional)</span></label>
+          <FormField label="Help text (optional)" htmlFor="q-help" error={editor.errors.helpText}>
             <input id="q-help" value={form.helpText} maxLength={LIMITS.helpText} onChange={(e) => set("helpText", e.target.value)} aria-invalid={editor.errors.helpText ? "true" : undefined} className="field" />
-            {editor.errors.helpText && <p role="alert" className="mt-1.5 text-[12.5px] text-red-600">{editor.errors.helpText}</p>}
+          </FormField>
+          <div>
+            <label className="flex min-h-[24px] items-center gap-3 text-[14px] text-ink">
+              <input type="checkbox" checked={form.required} disabled={locked && !(editor.original?.required)} onChange={(e) => set("required", e.target.checked)} className="h-4 w-4 accent-ink" /> Candidates must answer this
+            </label>
+            {locked && !(editor.original?.required) && <p className="mt-1 text-[13px] leading-5 text-stone-500">A question can&apos;t become required once applications exist.</p>}
+            {editor.errors.required && <p role="alert" className="mt-1 text-[13px] text-red-700">{editor.errors.required}</p>}
           </div>
-          <label className="flex items-center gap-2.5 text-[13.5px] text-stone-700">
-            <input type="checkbox" checked={form.required} disabled={locked && !(editor.original?.required)} onChange={(e) => set("required", e.target.checked)} /> Candidates must answer this
-          </label>
-          {locked && !(editor.original?.required) && <p className="-mt-2 text-[12px] text-stone-500">A question can&apos;t become required once applications exist.</p>}
-          {editor.errors.required && <p role="alert" className="text-[12.5px] text-red-600">{editor.errors.required}</p>}
-          {editor.error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-[13px] text-red-700">{editor.error}</p>}
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setEditor(null)} disabled={busy} className="btn-secondary !h-10">Cancel</button>
-            <button type="submit" disabled={busy} className="btn-primary !h-10">{busy && <Loader2 size={15} className="animate-spin" />} {editor.id === null ? "Add question" : "Save question"}</button>
+          {editor.error && <Notice tone="danger">{editor.error}</Notice>}
+          <div className="flex gap-2">
+            <button type="submit" disabled={busy} className="btn-dark">{busy && <Loader2 size={16} className="animate-spin" />} {editor.id === null ? "Add question" : "Save question"}</button>
+            <button type="button" onClick={() => setEditor(null)} disabled={busy} className="btn-secondary">Cancel</button>
           </div>
         </form>
       )}
 
       {editable && !editor && (
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={() => open(null)} disabled={full || busy} className="btn-secondary disabled:opacity-50"><Plus size={15} /> Add a question</button>
-          {full && <span className="text-[12.5px] text-stone-500">A role can have at most {LIMITS.customFields} extra questions.</span>}
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" onClick={() => open(null)} disabled={full || busy} className="btn-secondary"><Plus size={16} /> Add a question</button>
+          {full && <span className="text-[13px] text-stone-500">A role can have at most {LIMITS.customFields} extra questions.</span>}
         </div>
       )}
 
       {removing && (
         <ActionDialog title={`Delete “${removing.label}”?`} message="The question is removed from the form." confirmLabel="Delete question" tone="danger" busy={busy} onConfirm={remove} onClose={() => !busy && setRemoving(null)} />
       )}
-    </Card>
+    </FormSection>
   );
 }

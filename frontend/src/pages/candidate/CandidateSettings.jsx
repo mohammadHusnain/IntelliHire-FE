@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PageHeader } from "@/components/app/primitives";
+import { SettingsLayout } from "@/components/app/SettingsLayout";
 import { USE_MOCK_API } from "@/config/env";
 import { useCandidateActions } from "@/store/candidateStore";
 import Account from "./settings/Account";
@@ -36,23 +36,8 @@ export default function CandidateSettings() {
   };
 
   return (
-    <div>
-      <PageHeader title="Settings" subtitle="Switches are saved the moment you change them." />
-      <div className="grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-8">
-        <nav aria-label="Settings sections" className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-          <ul className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-4 lg:mx-0 lg:flex-col lg:px-0">
-            {SECTIONS.map((s) => (
-              <li key={s.id} className="shrink-0">
-                <button type="button" onClick={() => go(s.id)} aria-current={open === s.id ? "page" : undefined}
-                  className={`flex h-11 w-full items-center whitespace-nowrap rounded-xl px-3 text-left text-[14px] font-medium transition-colors focus-visible:!outline-offset-[-2px] lg:h-10 ${open === s.id ? "bg-stone-100 text-ink" : "text-stone-600 hover:text-ink"}`}>
-                  {s.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className="min-w-0 space-y-6"><Section saved={saved} save={save} onSaved={onSaved} /></div>
-      </div>
-    </div>
+    <SettingsLayout subtitle="Switches are saved the moment you change them." sections={SECTIONS} open={open} onOpen={go}>
+      <Section saved={saved} save={save} onSaved={onSaved} />
+    </SettingsLayout>
   );
 }

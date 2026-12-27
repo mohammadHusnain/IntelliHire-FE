@@ -38,20 +38,24 @@ function mount({ memberRole = "admin", config = apiScreeningConfig(), progress =
   );
 }
 
+/** The ranking as a table; on a phone the same rows are cards. */
+const table = async () => within(await screen.findByRole("table"));
+const openSettings = async (user) => user.click(await screen.findByRole("button", { name: "Scoring settings" }));
+
 describe("CompanyCVAnalysis: progress and ranking", () => {
   it("shows the server's progress and ranked rows without substituting demo scores", async () => {
     mount({ progress: apiScreeningProgress({ percent_done: 66, completed: 2, not_analysed: 1 }) });
-    expect(await screen.findByText("Django Engineer · Review ranked applications and the evidence behind each match.")).toBeInTheDocument();
-    expect(await screen.findByText("Sara Malik")).toBeInTheDocument();
-    expect(screen.getByText("85 / 100")).toBeInTheDocument();
+    expect(await screen.findByText("Django Engineer")).toBeInTheDocument();
+    expect((await table()).getByText("Sara Malik")).toBeInTheDocument();
+    expect((await table()).getByText("85")).toHaveTextContent("85 / 100");
     expect(screen.getByText("66%")).toBeInTheDocument();
     expect(screen.getByText(/1 CV has never been analysed/)).toBeInTheDocument();
   });
 
   it("writes the server's cv_label in words, not as a title-cased key", async () => {
     mount();
-    expect(await screen.findByText("Meets threshold")).toBeInTheDocument();
-    expect(screen.getByText("Analysing")).toBeInTheDocument();
+    expect((await table()).getByText("Meets threshold")).toBeInTheDocument();
+    expect((await table()).getByText("Analysing")).toBeInTheDocument();
     expect(screen.queryByText("Meets Threshold")).not.toBeInTheDocument();
   });
 
@@ -74,15 +78,15 @@ describe("CompanyCVAnalysis: progress and ranking", () => {
     expect(await within(drawer).findByText("Strong backend skills with relevant experience.")).toBeInTheDocument();
     expect(within(drawer).getByText("AI-generated, for review by a person")).toBeInTheDocument();
     expect(within(drawer).getByText("Kubernetes")).toBeInTheDocument();
-    expect(within(drawer).getByText("MSc Computer Science · UCL · 2022")).toBeInTheDocument();
+    expect(within(drawer).getByText("MSc Computer Science, UCL, 2022")).toBeInTheDocument();
   });
 
   it("shows a retryable ranking error", async () => {
     let hits = 0;
     mount({ handlers: [route.get("/jobs/job-1/ranking/", () => ++hits === 1 ? detail(503, "Screening unavailable.", "service_unavailable") : paged(rankedRows, { count: rankedRows.length }))] });
     expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong");
-    await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByText("Sara Malik")).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
+    expect((await table()).getByText("Sara Malik")).toBeInTheDocument();
   });
 });
 
@@ -110,14 +114,16 @@ describe("CompanyCVAnalysis: beginning a run", () => {
       return json({ mode: "full", queued: 9 }, 202);
     })] });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("radio", { name: "Every CV again" }));
-    await user.click(screen.getByRole("button", { name: /run screening/i }));
-    const dialog = await screen.findByRole("dialog", { name: "Begin CV screening?" });
+    await user.click(await screen.findByRole("button", { name: /run screening/i }));
+    let dialog = await screen.findByRole("dialog", { name: "Begin CV screening?" });
+    await user.click(within(dialog).getByRole("radio", { name: "Every CV again" }));
     expect(dialog).toHaveTextContent("Reads every CV from scratch");
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(bodies).toEqual([]);
     await user.click(screen.getByRole("button", { name: /run screening/i }));
-    await user.click(within(await screen.findByRole("dialog", { name: "Begin CV screening?" })).getByRole("button", { name: "Run screening" }));
+    dialog = await screen.findByRole("dialog", { name: "Begin CV screening?" });
+    await user.click(within(dialog).getByRole("radio", { name: "Every CV again" }));
+    await user.click(within(dialog).getByRole("button", { name: "Run screening" }));
     await waitFor(() => expect(bodies).toEqual([{ mode: "full" }]));
   });
 
@@ -187,7 +193,7 @@ describe("CompanyCVAnalysis: out-of-date scores", () => {
 
   it("shows no banner when nothing is out of date", async () => {
     mount();
-    await screen.findByText("Sara Malik");
+    (await table()).getByText("Sara Malik");
     expect(screen.queryByRole("region", { name: "Scores are out of date" })).not.toBeInTheDocument();
   });
 });
@@ -201,6 +207,7 @@ describe("CompanyCVAnalysis: the screening settings", () => {
       return json(apiScreeningConfig({ ...body }));
     })] });
     const user = userEvent.setup();
+    await openSettings(user);
     await user.click(await screen.findByRole("switch", { name: "Shortlist at or above the threshold" }));
     await waitFor(() => expect(bodies).toEqual([{ auto_shortlist: true }]));
   });
@@ -209,6 +216,7 @@ describe("CompanyCVAnalysis: the screening settings", () => {
     let body;
     mount({ handlers: [route.put("/jobs/job-1/screening-config/", async ({ request }) => ((body = await request.json()), json(apiScreeningConfig({ ...body }))))] });
     const user = userEvent.setup();
+    await openSettings(user);
     await user.click(await screen.findByRole("switch", { name: /invite to a screening interview/i }));
     await waitFor(() => expect(body).toEqual({ invite_on_shortlist: true }));
   });
@@ -221,6 +229,7 @@ describe("CompanyCVAnalysis: the screening settings", () => {
       return json(apiScreeningConfig({ ...body }));
     })] });
     const user = userEvent.setup();
+    await openSettings(user);
     const skills = await screen.findByLabelText("Skills weight");
     await user.clear(skills);
     await user.type(skills, "60");
@@ -240,6 +249,7 @@ describe("CompanyCVAnalysis: the screening settings", () => {
   it("puts the server's weights error on the group", async () => {
     mount({ handlers: [route.put("/jobs/job-1/screening-config/", () => json({ weights: ["The four weights must add up to 100."] }, 400))] });
     const user = userEvent.setup();
+    await openSettings(user);
     const skills = await screen.findByLabelText("Skills weight");
     await user.clear(skills);
     await user.type(skills, "45");
@@ -263,20 +273,20 @@ describe("CompanyCVAnalysis: asking for one CV again", () => {
   it("offers Retry on a failed analysis and queues it", async () => {
     let hits = 0;
     mount({ rows: failedRows, handlers: [route.post("/applications/app-1/cv-analysis/rerun/", () => (hits += 1, json({ detail: "Analysis queued." }, 202)))] });
-    await userEvent.setup().click(await screen.findByRole("button", { name: "Analyse Sara Malik's CV again" }));
+    await userEvent.setup().click((await table()).getByRole("button", { name: "Analyse Sara Malik's CV again" }));
     await waitFor(() => expect(hits).toBe(1));
     await waitFor(() => expect(toasts()).toContain("Analysis queued"));
   });
 
   it("shows the server's message when that CV is already being analysed", async () => {
     mount({ rows: failedRows, handlers: [route.post("/applications/app-1/cv-analysis/rerun/", () => detail(409, "This CV is being analysed right now.", "analysis_in_progress"))] });
-    await userEvent.setup().click(await screen.findByRole("button", { name: "Analyse Sara Malik's CV again" }));
+    await userEvent.setup().click((await table()).getByRole("button", { name: "Analyse Sara Malik's CV again" }));
     expect(await screen.findByText("This CV is being analysed right now.")).toBeInTheDocument();
   });
 
   it("does not offer Retry on a completed analysis", async () => {
     mount();
-    await screen.findByText("Sara Malik");
+    (await table()).getByText("Sara Malik");
     expect(screen.queryByRole("button", { name: /CV again/ })).not.toBeInTheDocument();
   });
 });
@@ -312,9 +322,11 @@ describe("CompanyCVAnalysis: who may do what", () => {
     expect(await screen.findByRole("button", { name: /run screening/i })).toBeEnabled();
     expect(await screen.findByLabelText("Shortlist threshold")).toBeDisabled();
     expect(screen.getByRole("button", { name: "Save threshold" })).toBeDisabled();
+    await openSettings(user);
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Skills weight")).not.toBeInTheDocument();
     expect(screen.getByText("Only company admins and HR managers can change these settings.")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: /run screening/i }));
     await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Run screening" }));
     await waitFor(() => expect(bodies).toEqual([{ mode: "missing" }]));

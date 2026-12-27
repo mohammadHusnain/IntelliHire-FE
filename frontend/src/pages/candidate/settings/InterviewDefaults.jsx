@@ -4,7 +4,7 @@ import { Choice, FormField, SettingList, SettingRow } from "@/components/app/pri
 import { speechRecognitionSupported } from "@/hooks/useSpeechRecognition";
 import { DIFFICULTIES, INTERVIEW_TYPES, LENGTHS } from "@/lib/interview/questionBank";
 import { useCandidateRecord } from "@/store/candidateStore";
-import { Panel } from "./parts";
+import { Panel } from "@/components/app/SettingsLayout";
 
 const step = "icon-btn flex h-[var(--btn-h)] w-[var(--btn-h)] items-center justify-center rounded-xl border border-[#D6D3D1] text-ink disabled:opacity-40";
 

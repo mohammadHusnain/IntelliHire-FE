@@ -3,7 +3,7 @@ import { profileApi } from "@/api/profileApi";
 import { Notice, SettingList, SettingRow } from "@/components/app/primitives";
 import { USE_MOCK_API } from "@/config/env";
 import { useCandidateActions, useCandidateRecord } from "@/store/candidateStore";
-import { Panel } from "./parts";
+import { Panel } from "@/components/app/SettingsLayout";
 
 const DEMO = [
   { key: "profileVisible", title: "Visible to companies", description: "Let hiring companies find your profile." },
