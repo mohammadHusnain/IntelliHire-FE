@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Mic } from "lucide-react";
-import AppShell, { SidebarCallout, SidebarUserCard } from "@/components/app/AppShell";
+import AppShell from "@/components/app/AppShell";
+import { SidebarCallout, SidebarUserCard } from "@/components/app/shell/Sidebar";
 import { Avatar } from "@/components/app/HeaderMenus";
 import AnnouncementBanner from "@/components/app/AnnouncementBanner";
 import CommandPalette from "./CommandPalette";
@@ -31,7 +32,7 @@ export default function CandidateLayout() {
       pageMeta={PAGE_META}
       banner={<AnnouncementBanner audience="candidate" />}
       renderSidebarTop={(onNavigate) => (
-        <Link to="/candidate/interview/setup" onClick={onNavigate} className="btn-primary w-full">
+        <Link to="/candidate/interview/setup" onClick={onNavigate} className="btn-secondary w-full">
           <Mic size={16} /> Start interview
         </Link>
       )}

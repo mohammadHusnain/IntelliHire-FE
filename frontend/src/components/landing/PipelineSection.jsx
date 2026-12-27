@@ -1,119 +1,73 @@
-import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowRight, PenSquare, Share2, FileSearch, MessagesSquare, Code2, ClipboardCheck } from "lucide-react";
-import SectionHeading from "./SectionHeading";
-import useReducedMotion from "@/hooks/useReducedMotion";
+import { useState } from "react";
+import { RotateCcw } from "lucide-react";
+import logo from "@/assets/logo/logo-light.png";
+import useInView from "@/hooks/useInView";
+import Photo from "./Photo";
+import PillButton from "./PillButton";
+import SplitHeading from "./motion/SplitHeading";
+import Stairs from "./Stairs";
+import { STEPS } from "./pipeline/steps";
+import SectionPill from "./SectionPill";
+import "./pipeline/relay.css";
 
-const STEPS = [
-  { icon: PenSquare, title: "Create the role", desc: "Set the title, required skills, experience and any custom application fields. A dynamic application form is generated for you.", tag: "You" },
-  { icon: Share2, title: "Share the application link", desc: "Post it on LinkedIn, university groups, your talent communities or anywhere else. Every application lands in one place.", tag: "You" },
-  { icon: FileSearch, title: "AI analyses every CV", desc: "Skills, education, projects and experience are extracted and scored against the role, producing a ranked shortlist.", tag: "AI" },
-  { icon: MessagesSquare, title: "AI screening interview", desc: "Shortlisted candidates complete a first-round interview assessing communication, motivation and role understanding.", tag: "AI" },
-  { icon: Code2, title: "AI technical interview", desc: "Role-specific questions, personalised to each candidate's CV, test real technical depth.", tag: "AI" },
-  { icon: ClipboardCheck, title: "Your team decides", desc: "A structured report combines CV match, screening and technical results with strengths and risks. People make the final call.", tag: "You" },
-];
+// How the line leaves each step on the map: along the lane, or over to the other one. The way back up is drawn by the step it reaches.
+// In a list every leg simply goes down to the next step.
+const WAY = ["along", "down", "along", "along", "list", "up"];
 
+const BEAT = 720; // ms from one step to the next
+
+/** The hiring process as a relay between two lanes, you above and the AI below. A drop runs the line once when it is seen, and builds the stairs. */
 export default function PipelineSection() {
-  const listRef = useRef(null);
-  const [scrollFill, setFill] = useState(0);
-  const reduced = useReducedMotion();
-  const fill = reduced ? 1 : scrollFill;
-
-  useEffect(() => {
-    if (reduced) return;
-    let frame = 0;
-    const measure = () => {
-      frame = 0;
-      const el = listRef.current;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const anchor = window.innerHeight * 0.55;
-      setFill(Math.min(1, Math.max(0, (anchor - r.top) / r.height)));
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(measure);
-    };
-    measure();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      if (frame) cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-    };
-  }, [reduced]);
+  const [map, inView] = useInView({ threshold: 0.2 });
+  const [run, setRun] = useState(1);
+  const [listed, setListed] = useState(null);     // the step pointed at in the list
+  const [climbed, setClimbed] = useState(null);   // the one pointed at on the stairs
 
   return (
-    <section id="how-it-works" className="scroll-mt-24 border-y border-[var(--line)] bg-[#FBFAF9] py-24 sm:py-28">
-      <div className="mx-auto grid max-w-6xl gap-14 px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 lg:px-8">
-        <div className="lg:sticky lg:top-32 lg:self-start">
-          <SectionHeading
-            align="left"
-            eyebrow="How it works"
-            title={<>From job post to offer, <em>in six steps</em></>}
-            subtitle="AI handles the repetitive early rounds. Your team spends its time on the shortlist that matters."
-          />
-          <div className="mt-8 flex flex-wrap items-center gap-3 text-[13px] text-stone-500">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-white px-3 py-1.5">
-              <span className="h-2 w-2 rounded-full bg-ink" /> Your team
-            </span>
-            <span className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-white px-3 py-1.5">
-              <span className="h-2 w-2 rounded-full bg-brand" /> Handled by AI
-            </span>
-          </div>
-          <Link to="/register?role=company" className="btn-primary mt-8">
-            Set up your first role <ArrowRight size={16} className="btn-arrow" />
-          </Link>
+    <section id="how-it-works" className="py-20 sm:py-28">
+      <div className="lp-container">
+        <SectionPill className="mb-6">How it works</SectionPill>
+        <div className="flex flex-col items-start gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <SplitHeading className="lp-h2" lines={["From job post to offer,", "in six steps"]} dot />
+          <button type="button" onClick={() => setRun((n) => n + 1)} className="relay-again">
+            <RotateCcw size={16} strokeWidth={1.75} aria-hidden />Run it again
+          </button>
         </div>
 
-        <ol ref={listRef} className="relative">
-          <span aria-hidden className="absolute bottom-6 left-[23px] top-6 w-px bg-stone-200" />
-          <span
-            aria-hidden
-            className="absolute left-[23px] top-6 w-px origin-top bg-brand"
-            style={{ height: "calc(100% - 48px)", transform: `scaleY(${fill})` }}
-          />
-          {STEPS.map((s, i) => {
-            const Icon = s.icon;
-            const reached = fill >= (i + 0.35) / STEPS.length;
-            const ai = s.tag === "AI";
-            return (
-              <li key={s.title} className="relative flex gap-6 pb-10 last:pb-0">
-                <span
-                  className={`relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border transition-all duration-500 ease-[var(--ease-premium)] ${
-                    reached
-                      ? ai
-                        ? "border-brand bg-brand text-white shadow-[0_10px_24px_-10px_rgba(240,78,35,0.7)]"
-                        : "border-ink bg-ink text-white shadow-[0_10px_24px_-10px_rgba(13,13,13,0.6)]"
-                      : "border-[var(--line)] bg-white text-stone-400"
-                  }`}
-                >
-                  <Icon size={20} />
-                </span>
-                <div
-                  className={`surface surface-hover flex-1 p-5 transition-all duration-500 sm:p-6 ${
-                    reached ? "opacity-100" : "opacity-60"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-[12px] font-semibold tabular-nums text-stone-400">
-                      Step {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                        ai ? "bg-brand-soft text-brand" : "bg-stone-100 text-stone-600"
-                      }`}
-                    >
-                      {ai ? "AI" : "Your team"}
-                    </span>
-                  </div>
-                  <h3 className="mt-2 font-display text-[21px] font-medium tracking-[-0.015em] text-ink">{s.title}</h3>
-                  <p className="mt-1.5 text-[15px] leading-relaxed text-stone-500">{s.desc}</p>
+        <div ref={map} data-play={inView} data-pointed={climbed !== null} className="relay lp-stage" style={{ "--beat": `${BEAT}ms` }}>
+          <figure className="relay-photo">
+            <Photo name="candidate" alt="A candidate with headphones, working on a laptop by a window" sizes="(min-width: 75rem) 22rem, 100vw" className="h-full" />
+          </figure>
+          <ol key={run} className="contents">
+            {STEPS.map(({ who, title, desc, Show }, n) => (
+              <li
+                key={title}
+                data-who={who}
+                data-on={climbed === n}
+                className={`relay-step relay-${n + 1}`}
+                style={{ "--n": n }}
+                onPointerEnter={(e) => e.pointerType === "mouse" && setListed(n)}
+                onPointerLeave={() => setListed(null)}
+              >
+                <span aria-hidden="true" data-way={WAY[n]} className="relay-leg"><i /></span>
+                <span aria-hidden="true" className="relay-stop">{n + 1}</span>
+                <p className="relay-who"><span className="sr-only">Done by </span>{who}</p>
+                <div className="relay-show" aria-hidden="true"><Show /></div>
+                <div className="relay-text">
+                  <h3 className="text-[24px] font-medium leading-[1.15] tracking-[-0.02em] text-ink">{title}</h3>
+                  <p className="mt-2 text-[16px] leading-[1.5]">{desc}</p>
                 </div>
               </li>
-            );
-          })}
-        </ol>
+            ))}
+          </ol>
+          <div className="relay-ink">
+            <img src={logo} alt="IntelliHire" width={900} height={268} loading="lazy" className="h-8 w-auto self-start" />
+            <Stairs run={inView ? run : 0} beat={BEAT} shown={listed ?? climbed} onOver={setClimbed} className="relay-stairs" />
+            <p className="relay-said">{climbed === null ? "The AI runs three of the six. The last word is yours." : `${climbed + 1}. ${STEPS[climbed].title}`}</p>
+            <PillButton to="/register?role=company" arrow className="relay-start mt-5 self-start">Set up your first role</PillButton>
+          </div>
+        </div>
+        <p className="mt-6 text-[13px] leading-none text-[var(--grey-500)]">Sample data</p>
       </div>
     </section>
   );

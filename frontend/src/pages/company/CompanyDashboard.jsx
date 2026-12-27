@@ -1,9 +1,16 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowRight, Briefcase, CheckCircle2, ChevronRight, Clock, Plus, Share2, Sparkles, TrendingUp, Users,
+  ArrowRight,
+  Briefcase,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  Plus,
+  Share2,
+  Users,
 } from "lucide-react";
-import { Badge, Card, CardHeader, EmptyState, PageHeader, ProgressBar, StatTile } from "@/components/app/primitives";
+import { Badge, Card, CardHeader, EmptyState, PageHeader, ProgressBar, StatStrip, StatTile } from "@/components/app/primitives";
 import Reveal from "@/components/shared/Reveal";
 import { Avatar } from "@/components/app/HeaderMenus";
 import { PIPELINE, PIPELINE_META, companyStats, useCompanyRecord } from "@/store/companyStore";
@@ -81,9 +88,9 @@ export default function CompanyDashboard() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow={profile.companyName}
-        title={stats.needsReview ? <>{stats.needsReview} new {stats.needsReview === 1 ? "applicant" : "applicants"} to <em>review</em></> : <>Your hiring at <em>a glance</em></>}
-        subtitle={`${stats.openJobs} open ${stats.openJobs === 1 ? "role" : "roles"} · ${stats.active} candidates in play`}
+        context={profile.companyName}
+        title="Dashboard"
+        subtitle={`${stats.needsReview ? `${stats.needsReview} new ${stats.needsReview === 1 ? "applicant" : "applicants"} to review. ` : ""}${stats.openJobs} open ${stats.openJobs === 1 ? "role" : "roles"}, ${stats.active} candidates in play.`}
         actions={
           <>
             <Link to={ROUTES.COMPANY.CANDIDATES} className="btn-secondary">
@@ -96,18 +103,17 @@ export default function CompanyDashboard() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={Briefcase} label="Open roles" value={stats.openJobs} hint={`${stats.drafts} draft${stats.drafts === 1 ? "" : "s"}`} />
-        <StatTile icon={Users} label="Applicants" value={stats.applicants} hint={`${stats.needsReview} awaiting review`} delay={60} />
-        <StatTile icon={Sparkles} label="Shortlisted" value={stats.shortlisted} hint="at interview or beyond" delay={120} />
-        <StatTile icon={TrendingUp} label="Average CV match" value={stats.avgScore} suffix="/100" delay={180} />
-      </div>
+      <StatStrip>
+        <StatTile label="Open roles" value={stats.openJobs} hint={`${stats.drafts} draft${stats.drafts === 1 ? "" : "s"}`} />
+        <StatTile label="Applicants" value={stats.applicants} hint={`${stats.needsReview} awaiting review`} />
+        <StatTile label="Shortlisted" value={stats.shortlisted} hint="at interview or beyond" />
+        <StatTile label="Average CV match" value={stats.avgScore} suffix="/100" />
+      </StatStrip>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <Reveal className="min-w-0 lg:col-span-7">
           <Card className="h-full p-6">
             <CardHeader
-              icon={TrendingUp}
               title="Hiring pipeline"
               subtitle="Where every active candidate sits"
               action={
@@ -140,7 +146,6 @@ export default function CompanyDashboard() {
         <Reveal delay={100} className="min-w-0 lg:col-span-5">
           <Card className="flex h-full flex-col p-6">
             <CardHeader
-              icon={Briefcase}
               title="Roles by interest"
               subtitle="Open roles, most applicants first"
               action={
@@ -159,7 +164,7 @@ export default function CompanyDashboard() {
                         <span className="block truncate text-[12.5px] text-stone-500">{j.location} · {j.workplaceType}</span>
                       </span>
                       <span className="shrink-0 rounded-full bg-stone-100 px-2.5 py-1 text-[12px] font-semibold tabular-nums text-stone-600">{j.count}</span>
-                      <ChevronRight size={16} className="shrink-0 text-stone-300 transition-transform group-hover:translate-x-0.5" />
+                      <ChevronRight size={16} className="shrink-0 text-stone-300" />
                     </Link>
                   </li>
                 ))}
@@ -174,7 +179,6 @@ export default function CompanyDashboard() {
       <Reveal>
         <Card className="p-6">
           <CardHeader
-            icon={Users}
             title="Latest applicants"
             subtitle={stats.needsReview ? `${stats.needsReview} still at the Applied stage` : "Everyone has been reviewed"}
             action={
@@ -202,7 +206,7 @@ export default function CompanyDashboard() {
                       </span>
                       <span className={`hidden shrink-0 rounded-lg px-2.5 py-1 text-[13px] font-semibold tabular-nums xs:block ${tone.bg} ${tone.text}`}>{a.cvScore}</span>
                       <Badge tone={PIPELINE_META[a.stage]?.tone || "neutral"} className="hidden sm:inline-flex">{a.stage}</Badge>
-                      <ChevronRight size={17} className="shrink-0 text-stone-300 transition-transform group-hover:translate-x-0.5 group-hover:text-brand" />
+                      <ChevronRight size={17} className="shrink-0 text-stone-300 group-hover:text-brand" />
                     </Link>
                   </li>
                 );

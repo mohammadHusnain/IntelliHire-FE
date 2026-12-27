@@ -1,62 +1,67 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Briefcase, Download, FileText, GraduationCap, Loader2, Mail, MessageSquareText, Phone, Send, Sparkles, UserX, WifiOff } from "lucide-react";
-import { Badge, Card, CardHeader, EmptyState, PageHeader } from "@/components/app/primitives";
-import { Avatar } from "@/components/app/HeaderMenus";
-import Reveal from "@/components/shared/Reveal";
+import { Download, FileText } from "lucide-react";
+import { ActionMenu, Badge, Card, CardHeader, EmptyState, FactList, PageHeader, PageState, SideLayout } from "@/components/app/primitives";
 import CompanyBlocked from "@/components/company/CompanyBlocked";
 import AnswerValue from "@/components/applications/AnswerValue";
 import StatusDialog from "@/components/applications/StatusDialog";
-import TechnicalInterviewPanel from "@/components/company/TechnicalInterviewPanel";
-import ScreeningInvitePanel from "@/components/company/ScreeningInvitePanel";
+import ApplicantHistory from "@/components/company/applicants/ApplicantHistory";
+import ApplicantNotes from "@/components/company/applicants/ApplicantNotes";
+import ApplicantStages from "@/components/company/applicants/ApplicantStages";
 import CvAnalysisPanel from "@/components/company/CvAnalysisPanel";
+import ScreeningInvitePanel from "@/components/company/ScreeningInvitePanel";
+import TechnicalInterviewPanel from "@/components/company/TechnicalInterviewPanel";
 import { isBlocked } from "@/api/companyApi";
 import { applicationsApi } from "@/api/applicationsApi";
+import { cvAnalysisApi } from "@/api/cvAnalysisApi";
+import { interviewsApi } from "@/api/interviewsApi";
 import { useRemote } from "@/hooks/useRemote";
-import { LIMITS, canChangeStatus, cleanFileName, statusLabel, statusTone } from "@/lib/applicationMap";
-import { formatDate, relativeTime } from "@/lib/candidateStats";
+import { canChangeStatus, cleanFileName, statusLabel, statusTone } from "@/lib/applicationMap";
+import { formatDate } from "@/lib/candidateStats";
 import { openBlobInTab, saveBlob } from "@/lib/download";
 import { useAuthStore } from "@/store/authStore";
 import { toast } from "@/store/toastStore";
 import { ROUTES } from "@/config/routes";
 
-const when = (t) => (t ? new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
+/** The usual next step from each status: the page's main button. */
+const NEXT = {
+  submitted: { to: "under_review", label: "Start review" },
+  under_review: { to: "shortlisted", label: "Shortlist" },
+  shortlisted: { to: "interview", label: "Move to interview" },
+  interview: { to: "selected", label: "Select" },
+};
 
-/** One candidate: contact, education, the answers to the form, the CV, the status history and the team's notes. */
+/** One candidate: where they stand, the evidence for a decision (CV, screening, technical, answers), and what the team knows and did. */
 export default function CompanyApplicantLive() {
   const { id } = useParams();
   const detail = useRemote((o) => applicationsApi.get(id, o), [id]);
 
   if (isBlocked(detail.error)) return <CompanyBlocked onRetry={detail.reload} />;
   if (detail.error?.status === 404) {
-    return <EmptyState icon={UserX} title="Candidate not found" message="This application may not exist, or it belongs to another company." action={<Link to={ROUTES.COMPANY.CANDIDATES} className="btn-primary">Back to candidates</Link>} />;
+    return <EmptyState title="Candidate not found" message="This application may not exist, or it belongs to another company." action={<Link to={ROUTES.COMPANY.CANDIDATES} className="btn-primary">Back to candidates</Link>} />;
   }
-  if (detail.status === "error" && !detail.data) {
-    return (
-      <Card className="p-6">
-        <div role="alert" className="flex flex-col items-center gap-3 py-8 text-center">
-          <WifiOff size={26} className="text-stone-400" />
-          <p className="max-w-sm text-[14.5px] text-stone-600">{detail.error.message}</p>
-          <button type="button" onClick={detail.reload} className="btn-secondary">Try again</button>
-        </div>
-      </Card>
-    );
-  }
-  if (!detail.data) return <div className="flex justify-center py-24"><Loader2 className="animate-spin text-brand" size={26} aria-label="Loading the candidate" /></div>;
-  return <Applicant key={detail.data.id} initial={detail.data} />;
+  if (detail.data) return <Applicant key={detail.data.id} initial={detail.data} />;
+  if (detail.status === "error") return <PageState kind="error" title="Couldn't load this candidate" message={detail.error.message} onRetry={detail.reload} />;
+  return <PageState title="Loading the candidate" />;
 }
 
 function Applicant({ initial }) {
   const user = useAuthStore((s) => s.user);
   const canChange = canChangeStatus(user);
   const [a, setA] = useState(initial);
-  const [dialog, setDialog] = useState(null); // null | { initial }
+  // Loaded here, once: the stage bar and the panels below read the same answers.
+  const analysis = useRemote((o) => cvAnalysisApi.analysis(a.id, o), [a.id]);
+  const sessions = useRemote((o) => interviewsApi.listForApplication(a.id, o), [a.id]);
+  const [dialog, setDialog] = useState(null); // null | the status to start with
   const [dialogError, setDialogError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState("");
-  const [noteBusy, setNoteBusy] = useState(false);
-  const [noteError, setNoteError] = useState("");
   const [fileBusy, setFileBusy] = useState(false);
+  const next = NEXT[a.status];
+
+  const askStatus = (status) => {
+    setDialogError("");
+    setDialog(status);
+  };
 
   const changeStatus = async (status, text, options) => {
     setBusy(true);
@@ -70,26 +75,6 @@ function Applicant({ initial }) {
       if (error.status === 404) setDialog(null);
     } finally {
       setBusy(false);
-    }
-  };
-
-  const submitNote = async (e) => {
-    e.preventDefault();
-    if (noteBusy) return;
-    const text = note.trim();
-    if (!text) return setNoteError("Write something first");
-    setNoteBusy(true);
-    setNoteError("");
-    try {
-      const created = await applicationsApi.addNote(a.id, text);
-      setA((x) => ({ ...x, notes: [created, ...x.notes] }));
-      // Clear the box only if nothing new was typed while the note was being saved.
-      setNote((current) => (current.trim() === text ? "" : current));
-      toast({ title: "Note saved", message: "Your team can see it on this profile." });
-    } catch (error) {
-      setNoteError(error.fieldErrors?.text?.[0] || error.message);
-    } finally {
-      setNoteBusy(false);
     }
   };
 
@@ -125,130 +110,80 @@ function Applicant({ initial }) {
       setFileBusy(false);
     }
   };
+  const downloadResume = () => download(() => applicationsApi.downloadResume(a.id), a.resume.name);
+
+  const more = [
+    canChange && next && { label: "Change status", onSelect: () => askStatus("") },
+    a.resume && { label: "Open the CV", onSelect: openResume, disabled: fileBusy },
+    a.job && { label: "Open the role", to: `/company/jobs/${a.job.id}/preview` },
+  ].filter(Boolean);
 
   return (
-    <div className="space-y-6">
+    <div>
       <PageHeader
-        eyebrow={a.job?.title || "Candidate"}
-        title={<>{a.name}</>}
-        subtitle={`Applied ${formatDate(a.submittedAt)} · reference ${a.reference}`}
+        back={a.job ? { to: `/company/jobs/${a.job.id}/candidates`, label: "Candidates of this role" } : { to: ROUTES.COMPANY.CANDIDATES, label: "All candidates" }}
+        title={a.name}
+        context={<span className="flex flex-wrap items-center gap-x-3 gap-y-1"><Badge tone={statusTone(a.status)}>{statusLabel(a.status)}</Badge>{a.job?.title}</span>}
+        subtitle={`Applied ${formatDate(a.submittedAt)}, reference ${a.reference}`}
         actions={
           <>
-            <Link to={a.job ? `/company/jobs/${a.job.id}/candidates` : ROUTES.COMPANY.CANDIDATES} className="btn-secondary"><ArrowLeft size={16} /> {a.job ? "Back to the pipeline" : "All candidates"}</Link>
-            {canChange && <button type="button" onClick={() => { setDialogError(""); setDialog({ initial: "" }); }} className="btn-primary">Change status</button>}
-            {canChange && a.status !== "rejected" && <button type="button" onClick={() => { setDialogError(""); setDialog({ initial: "rejected" }); }} className="btn-secondary hover:!border-red-200 hover:!text-red-600">Reject</button>}
+            {canChange && <button type="button" onClick={() => askStatus(next?.to ?? "")} className="btn-primary">{next?.label ?? "Change status"}</button>}
+            {canChange && a.status !== "rejected" && <button type="button" onClick={() => askStatus("rejected")} className="btn-secondary">Reject</button>}
+            {more.length > 0 && <ActionMenu label="More actions" items={more} />}
           </>
         }
       />
 
-      <Reveal>
-        <Card className="p-6 sm:p-8">
-          <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
-            <div className="flex min-w-0 items-center gap-4">
-              <Avatar name={a.name} size={56} />
-              <div className="min-w-0">
-                <p className="truncate text-[18px] font-semibold text-ink">{a.name}</p>
-                <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                  <Badge tone={statusTone(a.status)}>{statusLabel(a.status)}</Badge>
-                  {a.job && <Link to={`/company/jobs/${a.job.id}/preview`} className="inline-flex items-center gap-1 text-[13px] text-stone-500 hover:text-brand"><Briefcase size={13} /> {a.job.title}</Link>}
-                </div>
-              </div>
-            </div>
-            {a.resume && (
-              <div className="flex shrink-0 gap-2">
-                <button type="button" onClick={openResume} disabled={fileBusy} className="btn-primary"><FileText size={15} /> View CV</button>
-                <button type="button" onClick={() => download(() => applicationsApi.downloadResume(a.id), a.resume.name)} disabled={fileBusy} className="btn-secondary"><Download size={15} /> Download</button>
-              </div>
+      <div className="space-y-6">
+        <ApplicantStages status={a.status} analysis={analysis} sessions={sessions} />
+
+        <SideLayout
+          long
+          side={
+            <>
+              <Card className="p-5">
+                <CardHeader title="Contact" />
+                <FactList
+                  className="mt-4"
+                  items={[
+                    ["Email", <a href={`mailto:${a.email}`} className="text-brand hover:underline">{a.email}</a>],
+                    ["Phone", <a href={`tel:${a.phone.replace(/[^\d+]/g, "")}`} className="text-brand hover:underline">{a.phone}</a>],
+                    ["Education", a.educationLabel],
+                    ["Institution", a.institution && `${a.institution}${a.graduationYear ? `, graduated ${a.graduationYear}` : ""}`],
+                  ]}
+                />
+                {a.resume && (
+                  <div className="mt-5 flex gap-2">
+                    <button type="button" onClick={openResume} disabled={fileBusy} className="btn-dark flex-1"><FileText size={16} /> View CV</button>
+                    <button type="button" onClick={downloadResume} disabled={fileBusy} aria-label="Download" title="Download the CV" className="btn-icon border border-[var(--line)]"><Download size={16} /></button>
+                  </div>
+                )}
+              </Card>
+              <ApplicantNotes applicationId={a.id} notes={a.notes} canAdd={canChange} onAdded={(note) => setA((x) => ({ ...x, notes: [note, ...x.notes] }))} />
+              <ApplicantHistory history={a.statusHistory} />
+            </>
+          }
+        >
+          <div id="cv" className="scroll-mt-24"><CvAnalysisPanel applicationId={a.id} jobId={a.job?.id} memberRole={user?.memberRole} analysis={analysis} /></div>
+          <div id="screening" className="scroll-mt-24"><ScreeningInvitePanel applicationId={a.id} applicationStatus={a.status} memberRole={user?.memberRole} sessions={sessions} /></div>
+          <div id="technical" className="scroll-mt-24"><TechnicalInterviewPanel applicationId={a.id} memberRole={user?.memberRole} sessions={sessions} /></div>
+          <Card className="p-5 sm:p-6">
+            <CardHeader title="Application answers" />
+            {a.answers.length === 0 ? <p className="mt-2 text-[14px] text-stone-600">This role has no extra questions.</p> : (
+              <ul className="mt-2 divide-y divide-[var(--line)]">
+                {a.answers.map((x) => (
+                  <li key={x.key} className="py-4 last:pb-0">
+                    <p className="text-[13px] leading-5 text-stone-500">{x.label}</p>
+                    <div className="mt-1 text-[14px] leading-6 text-ink"><AnswerValue answer={x} busy={fileBusy} onDownload={(key) => download(() => applicationsApi.downloadFile(a.id, key), x.value?.name)} /></div>
+                  </li>
+                ))}
+              </ul>
             )}
-          </div>
-          <dl className="mt-6 grid grid-cols-1 gap-4 text-[14px] sm:grid-cols-2">
-            <div><dt className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Email</dt><dd className="mt-1"><a href={`mailto:${a.email}`} className="inline-flex items-center gap-1.5 text-brand hover:underline"><Mail size={14} /> {a.email}</a></dd></div>
-            <div><dt className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Phone</dt><dd className="mt-1"><a href={`tel:${a.phone.replace(/[^\d+]/g, "")}`} className="inline-flex items-center gap-1.5 text-brand hover:underline"><Phone size={14} /> {a.phone}</a></dd></div>
-            <div><dt className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Education</dt><dd className="mt-1 inline-flex items-center gap-1.5 text-ink"><GraduationCap size={14} className="text-stone-400" /> {a.educationLabel}</dd></div>
-            <div><dt className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Institution</dt><dd className="mt-1 text-ink">{a.institution}{a.graduationYear ? ` · graduated ${a.graduationYear}` : ""}</dd></div>
-          </dl>
-        </Card>
-      </Reveal>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="min-w-0 space-y-6 lg:col-span-7">
-          <Reveal delay={40}>
-            <Card className="p-6">
-              <CardHeader icon={MessageSquareText} title="Application answers" subtitle="What they answered on the form" />
-              {a.answers.length === 0 ? (
-                <p className="mt-5 rounded-2xl border border-dashed border-stone-300 p-5 text-center text-[13.5px] text-stone-500">This role has no extra questions.</p>
-              ) : (
-                <ul className="mt-5 space-y-3">
-                  {a.answers.map((x) => (
-                    <li key={x.key} className="rounded-2xl border border-[var(--line)] p-4">
-                      <p className="text-[13.5px] font-semibold text-ink">{x.label}</p>
-                      <div className="mt-1.5 text-[13.5px] leading-relaxed text-stone-600"><AnswerValue answer={x} busy={fileBusy} onDownload={(key) => download(() => applicationsApi.downloadFile(a.id, key), x.value?.name)} /></div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-          </Reveal>
-
-          <Reveal delay={80}>
-            <Card className="p-6">
-              <CardHeader icon={MessageSquareText} title="Team notes" subtitle="Only your team can see these" />
-              {canChange && (
-                <form onSubmit={submitNote} noValidate className="mt-5">
-                  <label htmlFor="note-text" className="sr-only">Add a note</label>
-                  <textarea id="note-text" rows={3} maxLength={LIMITS.note} value={note} onChange={(e) => { setNote(e.target.value); setNoteError(""); }} placeholder="Add a note for your team" aria-invalid={noteError ? "true" : undefined} className="field !h-auto resize-none py-3" />
-                  <div className="mt-2 flex items-center justify-between gap-3">
-                    <span className="text-[12px] text-stone-400">{note.length}/{LIMITS.note}</span>
-                    <button type="submit" disabled={noteBusy} className="btn-primary !h-10">{noteBusy ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />} Save note</button>
-                  </div>
-                  {noteError && <p role="alert" className="mt-1.5 text-[12.5px] text-red-600">{noteError}</p>}
-                </form>
-              )}
-              {a.notes.length === 0 ? (
-                <p className="mt-5 text-[13.5px] text-stone-500">No notes yet.</p>
-              ) : (
-                <ul className="mt-5 space-y-3">
-                  {a.notes.map((n) => (
-                    <li key={n.id} className="rounded-2xl bg-stone-50 p-4">
-                      <p className="whitespace-pre-line text-[13.5px] leading-relaxed text-ink">{n.text}</p>
-                      <p className="mt-2 text-[12px] text-stone-500">{n.author || "A former teammate"} · {relativeTime(n.createdAt)}</p>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-          </Reveal>
-        </div>
-
-        <Reveal delay={120} className="min-w-0 lg:col-span-5">
-          <Card className="p-6">
-            <CardHeader icon={Sparkles} title="Status history" subtitle="Who moved them, and when" />
-            <ol className="mt-5 space-y-5">
-              {[...a.statusHistory].reverse().map((h, i, all) => (
-                <li key={`${h.at}-${i}`} className="flex gap-3">
-                  <div className="flex flex-col items-center">
-                    <span className="mt-1 h-2.5 w-2.5 rounded-full bg-brand" />
-                    {i < all.length - 1 && <span className="mt-1 w-px flex-1 bg-stone-200" />}
-                  </div>
-                  <div className="min-w-0 pb-1">
-                    <p className="text-[13.5px] font-semibold text-ink">{h.from ? <>{statusLabel(h.from)} <span className="text-stone-400">→</span> {statusLabel(h.to)}</> : `Applied`}</p>
-                    <p className="text-[12px] text-stone-500">{when(h.at)}{h.by ? ` · ${h.by}` : ""}</p>
-                    {h.note && <p className="mt-1.5 whitespace-pre-line rounded-xl bg-stone-50 p-2.5 text-[13px] text-stone-600">{h.note}</p>}
-                  </div>
-                </li>
-              ))}
-            </ol>
           </Card>
-        </Reveal>
+        </SideLayout>
       </div>
 
-      <CvAnalysisPanel applicationId={a.id} jobId={a.job?.id} memberRole={user?.memberRole} />
-
-      <ScreeningInvitePanel applicationId={a.id} applicationStatus={a.status} memberRole={user?.memberRole} />
-
-      <TechnicalInterviewPanel applicationId={a.id} memberRole={user?.memberRole} />
-
-      {dialog && <StatusDialog title={`Change status of ${a.name}`} current={a.status} initial={dialog.initial} busy={busy} error={dialogError} onConfirm={changeStatus} onClose={() => !busy && setDialog(null)} />}
+      {dialog !== null && <StatusDialog title={`Change status of ${a.name}`} current={a.status} initial={dialog} busy={busy} error={dialogError} onConfirm={changeStatus} onClose={() => !busy && setDialog(null)} />}
     </div>
   );
 }

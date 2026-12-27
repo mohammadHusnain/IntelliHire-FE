@@ -10,6 +10,11 @@ import { useToastStore } from "@/store/toastStore";
 import { setTokens } from "@/api/tokenStorage";
 import CompanyApplicantLive from "./CompanyApplicantLive";
 
+/** A status that has a usual next step keeps "Change status" under More. */
+const openChangeStatus = async (user) => {
+  await user.click(await screen.findByRole("button", { name: "More actions" }));
+  await user.click(screen.getByRole("menuitem", { name: "Change status" }));
+};
 const toasts = () => useToastStore.getState().toasts.map((t) => t.title);
 
 function mount({ memberRole = "admin", application = apiApplication(), handlers = [] } = {}) {
@@ -55,9 +60,11 @@ describe("CompanyApplicantLive: the profile", () => {
     expect(screen.getByRole("link", { name: /sara@example.com/ })).toHaveAttribute("href", "mailto:sara@example.com");
     expect(screen.getByRole("link", { name: /\+92 300 1234567/ })).toHaveAttribute("href", "tel:+923001234567");
     expect(screen.getByText("Bachelor's degree")).toBeInTheDocument();
-    expect(screen.getByText(/NUST · graduated 2020/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Senior Django Engineer/ })).toHaveAttribute("href", "/company/jobs/job-1/preview");
-    expect(screen.getByRole("link", { name: /back to the pipeline/i })).toHaveAttribute("href", "/company/jobs/job-1/candidates");
+    expect(screen.getByText("NUST, graduated 2020")).toBeInTheDocument();
+    expect(screen.getByText("Senior Django Engineer")).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "More actions" }));
+    expect(screen.getByRole("menuitem", { name: "Open the role" })).toHaveAttribute("href", "/company/jobs/job-1/preview");
+    expect(screen.getByRole("link", { name: "Candidates of this role" })).toHaveAttribute("href", "/company/jobs/job-1/candidates");
   });
 
   it("never shows made-up scores", async () => {
@@ -96,7 +103,7 @@ describe("CompanyApplicantLive: the profile", () => {
     ] }) });
     await screen.findByText("Strong portfolio");
     const items = screen.getAllByRole("listitem").filter((li) => /Hana HR|^Applied/.test(li.textContent));
-    expect(items[0]).toHaveTextContent("Applied → Shortlisted");
+    expect(items[0]).toHaveTextContent("Applied to Shortlisted");
     expect(items[0]).toHaveTextContent("Hana HR");
     expect(items.at(-1)).toHaveTextContent("Applied");
   });
@@ -160,7 +167,7 @@ describe("CompanyApplicantLive: status", () => {
     ] });
     mount({ handlers: [route.patch("/applications/app-1/status/", async ({ request }) => ((body = await request.json()), json(after)))] });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Change status" }));
+    await openChangeStatus(user);
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).queryByRole("option", { name: "Applied" })).not.toBeInTheDocument(); // the current status is not offered
     await user.selectOptions(within(dialog).getByLabelText("New status"), "shortlisted");
@@ -178,7 +185,7 @@ describe("CompanyApplicantLive: status", () => {
     let called = false;
     mount({ handlers: [route.patch("/applications/app-1/status/", () => ((called = true), json(apiApplication())))] });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Change status" }));
+    await openChangeStatus(user);
     await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Update status" }));
     expect(await screen.findByText("Choose the new status")).toBeInTheDocument();
     expect(called).toBe(false);
@@ -193,7 +200,7 @@ describe("CompanyApplicantLive: status", () => {
   it("the server's refusal stays in the dialog (the same status, a note that is too long)", async () => {
     mount({ handlers: [route.patch("/applications/app-1/status/", () => json({ status: ["The application already has this status."] }, 400))] });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Change status" }));
+    await openChangeStatus(user);
     const dialog = await screen.findByRole("dialog");
     await user.selectOptions(within(dialog).getByLabelText("New status"), "under_review");
     await user.click(within(dialog).getByRole("button", { name: "Update status" }));
@@ -204,7 +211,7 @@ describe("CompanyApplicantLive: status", () => {
   it("a viewer is refused by the server too: the message shows and nothing changes", async () => {
     mount({ handlers: [route.patch("/applications/app-1/status/", () => detail(403, "Unauthorized access.", "permission_denied"))] });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Change status" }));
+    await openChangeStatus(user);
     const dialog = await screen.findByRole("dialog");
     await user.selectOptions(within(dialog).getByLabelText("New status"), "rejected");
     await user.click(within(dialog).getByLabelText(/email the candidate/i)); // the status path, without an email
@@ -235,7 +242,7 @@ describe("CompanyApplicantLive: status", () => {
   it("says plainly that a plain status change is not emailed, and offers the email for a decision", async () => {
     mount();
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Change status" }));
+    await openChangeStatus(user);
     const dialog = await screen.findByRole("dialog");
     await user.selectOptions(within(dialog).getByLabelText("New status"), "shortlisted");
     expect(within(dialog).getByText(/candidate is not emailed about this change/i)).toBeInTheDocument();
@@ -251,7 +258,7 @@ describe("CompanyApplicantLive: status", () => {
       ],
     });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Change status" }));
+    await openChangeStatus(user);
     const dialog = await screen.findByRole("dialog");
     await user.selectOptions(within(dialog).getByLabelText("New status"), "rejected");
     await user.click(within(dialog).getByRole("button", { name: "Update status" }));
@@ -436,9 +443,9 @@ describe("CompanyApplicantLive: the CV analysis panel (Module 6)", () => {
     mount({ handlers: analysed() });
     const panel = (await screen.findByRole("heading", { name: "CV analysis" })).closest("section");
     await within(panel).findByText("85%");
-    expect(within(panel).queryByText("MSc Computer Science · UCL · 2022")).not.toBeInTheDocument();
+    expect(within(panel).queryByText("MSc Computer Science, UCL, 2022")).not.toBeInTheDocument();
     await userEvent.setup().click(within(panel).getByRole("button", { name: /show what was read/i }));
-    expect(await within(panel).findByText("MSc Computer Science · UCL · 2022")).toBeInTheDocument();
+    expect(await within(panel).findByText("MSc Computer Science, UCL, 2022")).toBeInTheDocument();
   });
 
   it("says plainly when a CV has not been analysed, and offers to analyse it", async () => {

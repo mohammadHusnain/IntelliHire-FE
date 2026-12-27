@@ -39,14 +39,19 @@ function mount({ memberRole = "admin", extraHandlers = [] } = {}) {
   return render(<MemoryRouter><CompanyEvaluation /></MemoryRouter>);
 }
 
+/** The ranking as a table; on a phone the same rows are cards. */
+const table = async () => within(await screen.findByRole("table"));
+const openSara = async (user) => user.click((await table()).getByRole("button", { name: "Sara Malik" }));
+
 describe("CompanyEvaluation", () => {
   it("renders server ranking and preserves partial/missing stage information", async () => {
     mount();
-    expect(await screen.findByRole("button", { name: /Sara Malik/ })).toBeInTheDocument();
-    expect(screen.getByText("1 missing")).toBeInTheDocument();
-    expect(screen.getByText("Ready")).toBeInTheDocument();
-    expect(screen.getByText("On hold")).toBeInTheDocument();
-    expect(screen.getByText("82")).toBeInTheDocument();
+    const rows = await table();
+    expect(rows.getByRole("button", { name: /Sara Malik/ })).toBeInTheDocument();
+    expect(rows.getByText("1 missing")).toBeInTheDocument();
+    expect(rows.getByText("Ready")).toBeInTheDocument();
+    expect(rows.getByText("On hold")).toBeInTheDocument();
+    expect(rows.getByText("82")).toBeInTheDocument();
   });
 
   it("persists weights only for privileged roles and sends normalized policy names", async () => {
@@ -54,7 +59,7 @@ describe("CompanyEvaluation", () => {
     server.use(route.put("/jobs/job-1/evaluation-weights/", async ({ request }) => ((update = await request.json()), json({ ...update, updated_at: "2026-11-13T10:00:00Z" }))));
     const user = userEvent.setup();
     mount();
-    await user.click(await screen.findByRole("button", { name: /manage weights/i }));
+    await user.click(await screen.findByRole("button", { name: "Edit weights" }));
     await user.clear(screen.getByRole("spinbutton", { name: "CV match weight" }));
     await user.type(screen.getByRole("spinbutton", { name: "CV match weight" }), "40");
     await user.clear(screen.getByRole("spinbutton", { name: "Technical weight" }));
@@ -66,10 +71,11 @@ describe("CompanyEvaluation", () => {
 
   it("makes weights and HR decisions read-only for viewers", async () => {
     mount({ memberRole: "viewer", extraHandlers: [route.get("/applications/app-1/evaluation/", () => json(evaluationDetail()))] });
-    await userEvent.setup().click(await screen.findByRole("button", { name: /manage weights/i }));
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Edit weights" }));
     expect(screen.getByText(/only company admins and hr managers/i)).toBeInTheDocument();
-    await userEvent.setup().click(screen.getByRole("button", { name: /sara malik/i }));
-    const dialog = await screen.findByRole("dialog", { name: /sara malik evaluation detail/i });
+    await userEvent.setup().click(screen.getByRole("button", { name: "Cancel" }));
+    await openSara(userEvent.setup());
+    const dialog = await screen.findByRole("dialog", { name: "Sara Malik" });
     expect(within(dialog).getByText(/read-only access to hr decisions/i)).toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: /record decision/i })).not.toBeInTheDocument();
   });
@@ -82,8 +88,8 @@ describe("CompanyEvaluation", () => {
     );
     const user = userEvent.setup();
     mount();
-    await user.click(await screen.findByRole("button", { name: /sara malik/i }));
-    const dialog = await screen.findByRole("dialog", { name: /sara malik evaluation detail/i });
+    await openSara(user);
+    const dialog = await screen.findByRole("dialog", { name: "Sara Malik" });
     await user.type(within(dialog).getByLabelText("Rationale"), "Strong role-relevant evidence");
     await user.selectOptions(within(dialog).getByLabelText("Outcome"), "on_hold");
     await user.click(within(dialog).getByRole("button", { name: /record decision/i }));
@@ -96,11 +102,10 @@ describe("CompanyEvaluation", () => {
     server.use(route.get("/jobs/job-1/evaluations/compare/", ({ request }) => (requested = new URL(request.url).searchParams.get("applications"), json({ applications: [] }))));
     const user = userEvent.setup();
     mount();
-    await screen.findByRole("button", { name: /sara malik/i });
-    await user.click(screen.getByRole("checkbox", { name: "Compare Sara Malik" }));
+    await user.click(await screen.findByRole("checkbox", { name: "Compare Sara Malik" }));
     await user.click(screen.getByRole("checkbox", { name: "Compare Ali Khan" }));
     await user.click(screen.getByRole("button", { name: /compare selected/i }));
     await waitFor(() => expect(requested).toBe("app-1,app-2"));
-    expect(await screen.findByText(/side-by-side api comparison/i)).toBeInTheDocument();
+    expect(await screen.findByText("Side by side")).toBeInTheDocument();
   });
 });

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, KeyRound, Loader2, Lock } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import AuthNotice from "@/components/auth/AuthNotice";
 import AuthLayout from "@/components/layout/AuthLayout";
 import AuthField from "@/components/shared/AuthField";
 import ForgotPasswordModal from "@/components/shared/ForgotPasswordModal";
@@ -53,38 +54,38 @@ export default function ResetPasswordPage() {
 
   return (
     <AuthLayout
-      headline={<>Choose a new password and <em className="!text-white/90">get back in.</em></>}
+      headline="Choose a new password and get back in"
       points={["Reset links work once", "You will be signed out everywhere", "Then log in with the new password"]}
     >
-      <h1 className="display text-[34px] sm:text-[40px]">Set a new password</h1>
+      <h1 className="display">Set a new password</h1>
 
       {missing ? (
-        <div role="alert" className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-[14px] text-amber-800">
-          This reset link is incomplete. Request a new one to continue.
-          <button type="button" onClick={() => setShowForgot(true)} className="link-brand ml-1 font-semibold">Send a new link</button>
-        </div>
+        <AuthNotice tone="error" className="mt-6">
+          This reset link is incomplete. Request a new one to continue.{" "}
+          <button type="button" onClick={() => setShowForgot(true)} className="link-brand">Send a new link</button>
+        </AuthNotice>
       ) : (
         <>
-          <p className="mt-2 text-[15px] text-stone-500">Use at least 8 characters that are hard to guess.</p>
+          <p className="auth-lead">Use at least 8 characters that are hard to guess.</p>
           {linkError && (
-            <div role="alert" className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-[14px] text-red-700">
+            <AuthNotice tone="error" className="mt-6">
               {linkError}{" "}
-              <button type="button" onClick={() => setShowForgot(true)} className="link-brand font-semibold">Send a new link</button>
-            </div>
+              <button type="button" onClick={() => setShowForgot(true)} className="link-brand">Send a new link</button>
+            </AuthNotice>
           )}
           <form ref={formRef} onSubmit={submit} noValidate className="mt-8 space-y-5">
-            <AuthField label="New password" icon={Lock} type="password" autoComplete="new-password" autoFocus value={password}
+            <AuthField label="New password" type="password" autoComplete="new-password" autoFocus value={password}
               onChange={(e) => { setPassword(e.target.value); setErrors((er) => ({ ...er, password: "" })); }} error={errors.password} />
-            <AuthField label="Confirm new password" icon={KeyRound} type="password" autoComplete="new-password" value={confirmPassword}
+            <AuthField label="Confirm new password" type="password" autoComplete="new-password" value={confirmPassword}
               onChange={(e) => { setConfirmPassword(e.target.value); setErrors((er) => ({ ...er, confirmPassword: "" })); }} error={errors.confirmPassword} />
-            <button type="submit" disabled={busy} className="btn-primary btn-lg w-full">
-              {busy ? <><Loader2 size={18} className="animate-spin" /> Saving…</> : <>Update password <ArrowRight size={18} className="btn-arrow" /></>}
+            <button type="submit" disabled={busy} className="btn-primary w-full">
+              {busy ? <><Loader2 size={18} aria-hidden className="animate-spin" /> Saving…</> : "Update password"}
             </button>
           </form>
         </>
       )}
 
-      <p className="mt-8 text-center text-[14px] text-stone-500">
+      <p className="mt-8">
         <Link to="/login" className="link-brand">Back to log in</Link>
       </p>
       {showForgot && <ForgotPasswordModal open onClose={() => setShowForgot(false)} />}

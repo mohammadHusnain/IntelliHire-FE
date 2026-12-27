@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { server } from "@/test/server";
@@ -39,9 +39,12 @@ describe("AdminReportsLive: platform analytics", () => {
 describe("AdminReportsLive: the AI usage report", () => {
   it("shows a row per feature per day, with the server's numbers", async () => {
     await mount();
-    expect((await screen.findAllByText("Cv extract")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("CV extract")).length).toBeGreaterThan(0);
     expect(screen.getByText("910 ms")).toBeInTheDocument();
-    expect(screen.getByText("1000")).toBeInTheDocument(); // prompt + completion tokens
+    const byFeature = within(screen.getAllByRole("table").at(-1)); // the first one holds the chart's numbers
+    expect(byFeature.getByText("1,000")).toBeInTheDocument(); // prompt + completion tokens
+    await userEvent.setup().click(screen.getByText("Day by day"));
+    expect(await screen.findAllByText("1 Jun 2026")).not.toHaveLength(0);
   });
 
   it("says plainly when there were no AI calls, rather than erroring", async () => {
@@ -53,7 +56,7 @@ describe("AdminReportsLive: the AI usage report", () => {
     const asked = [];
     await mount({ handlers: [route.get("/platform-admin/ai-usage/", ({ request }) => (asked.push(Object.fromEntries(new URL(request.url).searchParams)), paged([apiAiUsageRow()])))] });
     const user = userEvent.setup();
-    (await screen.findAllByText("Cv extract"))[0];
+    (await screen.findAllByText("CV extract"))[0];
     await user.selectOptions(screen.getByLabelText("Feature"), "cv_extract");
     await waitFor(() => expect(asked.at(-1).feature).toBe("cv_extract"));
     expect(asked[0]).toHaveProperty("from");
@@ -63,7 +66,7 @@ describe("AdminReportsLive: the AI usage report", () => {
   it("flags a reversed date range", async () => {
     await mount();
     const user = userEvent.setup();
-    (await screen.findAllByText("Cv extract"))[0];
+    (await screen.findAllByText("CV extract"))[0];
     await user.clear(screen.getByLabelText("From"));
     await user.type(screen.getByLabelText("From"), "2030-01-01");
     expect(await screen.findByRole("alert")).toHaveTextContent("start date is after the end date");
@@ -71,7 +74,7 @@ describe("AdminReportsLive: the AI usage report", () => {
 
   it("keeps the analytics on their own tab", async () => {
     await mount();
-    (await screen.findAllByText("Cv extract"))[0];
+    (await screen.findAllByText("CV extract"))[0];
     expect(screen.queryByText(/score distribution/i)).not.toBeInTheDocument();
   });
 });

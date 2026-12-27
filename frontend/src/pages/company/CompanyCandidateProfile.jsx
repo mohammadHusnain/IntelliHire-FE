@@ -1,11 +1,18 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
-  ArrowLeft, ArrowRight, Briefcase, Building2, Check, FileText, GraduationCap, Mail, MessageSquareText,
-  Phone, Send, Sparkles, UserX, X,
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  Check,
+  GraduationCap,
+  Mail,
+  Phone,
+  Send,
+  UserX,
+  X,
 } from "lucide-react";
-import { Badge, Card, CardHeader, EmptyState, PageHeader, ProgressBar, ScoreRing } from "@/components/app/primitives";
-import { ActionDialog } from "@/components/admin/primitives";
+import { ActionDialog, Badge, Card, CardHeader, EmptyState, PageHeader, ProgressBar, ScoreRing } from "@/components/app/primitives";
 import { Avatar } from "@/components/app/HeaderMenus";
 import Reveal from "@/components/shared/Reveal";
 import { PIPELINE, PIPELINE_META, useCompanyActions, useCompanyRecord } from "@/store/companyStore";
@@ -17,7 +24,7 @@ function QA({ items, title }) {
   if (!items?.length) return null;
   return (
     <div className="mt-5">
-      <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">{title}</p>
+      <p className="text-[12px] font-medium text-stone-500">{title}</p>
       <ul className="mt-3 space-y-3">
         {items.map((qa, i) => (
           <li key={i} className="rounded-2xl border border-[var(--line)] p-4">
@@ -90,8 +97,8 @@ export default function CompanyCandidateProfile() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow={job?.title || "Candidate"}
-        title={<>{a.name}</>}
+        context={job?.title}
+        title={a.name}
         subtitle={`Applied ${formatDate(a.appliedAt)} · via ${a.source}`}
         actions={
           <>
@@ -147,7 +154,7 @@ export default function CompanyCandidateProfile() {
       {/* Stage control */}
       <Reveal>
         <Card className="p-6">
-          <CardHeader icon={Sparkles} title="Pipeline stage" subtitle="Move them forward, or mark them as not proceeding" />
+          <CardHeader title="Pipeline stage" subtitle="Move them forward, or mark them as not proceeding" />
           <div className="mt-5 flex flex-wrap gap-2">
             {PIPELINE.map((s) => {
               const on = a.stage === s;
@@ -157,7 +164,7 @@ export default function CompanyCandidateProfile() {
                   type="button"
                   onClick={() => move(s)}
                   aria-pressed={on}
-                  className={`h-10 rounded-xl border px-4 text-[13px] font-semibold transition-all duration-200 ${
+                  className={`h-10 rounded-xl border px-4 text-[13px] font-semibold transition-colors duration-200 ${
                     on ? "border-ink bg-ink text-white" : "border-[var(--line)] bg-white text-stone-600 hover:border-stone-300 hover:text-ink"
                   }`}
                 >
@@ -182,11 +189,11 @@ export default function CompanyCandidateProfile() {
           {(a.matchedSkills.length > 0 || a.unmatchedSkills.length > 0) && (
             <Reveal>
               <Card className="p-6">
-                <CardHeader icon={Briefcase} title="Skills against this role" subtitle={job ? `Required for ${job.title}` : "Role removed"} />
+                <CardHeader title="Skills against this role" subtitle={job ? `Required for ${job.title}` : "Role removed"} />
                 <div className="mt-5 space-y-4">
                   {a.matchedSkills.length > 0 && (
                     <div>
-                      <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-emerald-600">Matched</p>
+                      <p className="mb-2 text-[12px] font-medium text-emerald-600">Matched</p>
                       <div className="flex flex-wrap gap-1.5">
                         {a.matchedSkills.map((s) => (
                           <span key={s} className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[12.5px] font-medium text-emerald-700">{s}</span>
@@ -196,7 +203,7 @@ export default function CompanyCandidateProfile() {
                   )}
                   {a.unmatchedSkills.length > 0 && (
                     <div>
-                      <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-amber-600">Gaps</p>
+                      <p className="mb-2 text-[12px] font-medium text-amber-600">Gaps</p>
                       <div className="flex flex-wrap gap-1.5">
                         {a.unmatchedSkills.map((s) => (
                           <span key={s} className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[12.5px] font-medium text-amber-700">{s}</span>
@@ -212,7 +219,7 @@ export default function CompanyCandidateProfile() {
           {(a.screeningQA.length > 0 || a.technicalQA.length > 0) && (
             <Reveal>
               <Card className="p-6">
-                <CardHeader icon={MessageSquareText} title="Interview answers" subtitle="What they said in each round" />
+                <CardHeader title="Interview answers" subtitle="What they said in each round" />
                 <QA items={a.screeningQA} title="Screening" />
                 <QA items={a.technicalQA} title="Technical" />
               </Card>
@@ -222,7 +229,7 @@ export default function CompanyCandidateProfile() {
           {(a.work.length > 0 || a.education.length > 0) && (
             <Reveal>
               <Card className="p-6">
-                <CardHeader icon={FileText} title="Background" subtitle="From their CV" />
+                <CardHeader title="Background" subtitle="From their CV" />
                 {a.work.length > 0 && (
                   <ul className="mt-5 space-y-3">
                     {a.work.map((w, i) => (
@@ -257,7 +264,7 @@ export default function CompanyCandidateProfile() {
         <div className="min-w-0 space-y-6 lg:col-span-5">
           <Reveal delay={80}>
             <Card className="p-6">
-              <CardHeader icon={MessageSquareText} title="Team notes" subtitle="Only your team can see these" />
+              <CardHeader title="Team notes" subtitle="Only your team can see these" />
               <form onSubmit={submitNote} className="mt-5">
                 <textarea
                   value={note}
@@ -276,7 +283,7 @@ export default function CompanyCandidateProfile() {
                   {notes.map((n) => (
                     <li key={n.id} className="rounded-xl bg-stone-50 p-3">
                       <p className="text-[13.5px] leading-relaxed text-stone-700">{n.text}</p>
-                      <p className="mt-1.5 text-[11.5px] text-stone-400">{relativeTime(n.at)}</p>
+                      <p className="mt-1.5 text-[12px] text-stone-400">{relativeTime(n.at)}</p>
                     </li>
                   ))}
                 </ul>
@@ -286,7 +293,7 @@ export default function CompanyCandidateProfile() {
 
           <Reveal delay={140}>
             <Card className="p-6">
-              <CardHeader icon={Sparkles} title="Stage history" subtitle="How they moved through the pipeline" />
+              <CardHeader title="Stage history" subtitle="How they moved through the pipeline" />
               <ol className="mt-5 space-y-4">
                 {[...a.history].reverse().map((h, i) => (
                   <li key={i} className="flex gap-3">
@@ -297,7 +304,7 @@ export default function CompanyCandidateProfile() {
                     <span className="min-w-0 flex-1 pb-1">
                       <span className="block text-[13.5px] font-semibold text-ink">{h.stage}</span>
                       {h.note && <span className="block text-[12.5px] text-stone-500">{h.note}</span>}
-                      <span className="block text-[11.5px] text-stone-400">{formatDate(h.at, { day: "numeric", month: "short" })}</span>
+                      <span className="block text-[12px] text-stone-400">{formatDate(h.at, { day: "numeric", month: "short" })}</span>
                     </span>
                   </li>
                 ))}

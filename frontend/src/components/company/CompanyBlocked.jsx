@@ -1,6 +1,5 @@
-import { useEffect } from "react";
-import { Ban, Loader2, LockKeyhole, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { useLogout } from "@/hooks/useLogout";
 
@@ -27,7 +26,6 @@ export default function CompanyBlocked({ onRetry }) {
 
   const key = companyStatus === "suspended" || companyStatus === "pending" || companyStatus === "rejected" ? companyStatus : "default";
   const { title, text } = MESSAGES[key];
-  const Icon = key === "default" ? LockKeyhole : Ban;
 
   const check = async () => {
     setChecking(true);
@@ -37,15 +35,12 @@ export default function CompanyBlocked({ onRetry }) {
   };
 
   return (
-    <div className="flex min-h-[60dvh] items-center justify-center px-6 text-center">
+    <div className="flex min-h-[60dvh] items-center justify-center text-center">
       <div role="alert" className="max-w-sm">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-600"><Icon size={26} /></span>
-        <h1 className="display mt-5 text-[28px]">{title}</h1>
-        <p className="mt-2 text-[15px] leading-relaxed text-stone-600">{text}</p>
+        <h1 className="text-[28px] font-semibold leading-9 tracking-[-0.015em] text-ink">{title}</h1>
+        <p className="mt-2 text-[14px] leading-6 text-stone-600">{text}</p>
         <div className="mt-6 flex items-center justify-center gap-2">
-          <button type="button" onClick={check} disabled={checking} className="btn-secondary">
-            {checking ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} Check again
-          </button>
+          <button type="button" onClick={check} disabled={checking} className="btn-secondary">{checking && <Loader2 size={16} className="animate-spin" />} Check again</button>
           <button type="button" onClick={logout} className="btn-secondary">Log out</button>
         </div>
       </div>

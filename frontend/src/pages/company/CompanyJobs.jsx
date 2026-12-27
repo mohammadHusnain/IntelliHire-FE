@@ -3,8 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   Briefcase, Check, Copy, Eye, MapPin, Plus, SearchX, Share2, Trash2, Users,
 } from "lucide-react";
-import { Badge, Card, EmptyState, PageHeader, StatTile } from "@/components/app/primitives";
-import { ActionDialog, SearchField, SelectField, Tabs } from "@/components/admin/primitives";
+import { ActionDialog, Badge, Card, EmptyState, PageHeader, SearchField, Select, StatStrip, StatTile, Tabs } from "@/components/app/primitives";
 import Reveal from "@/components/shared/Reveal";
 import { companyStats, useCompanyActions, useCompanyRecord } from "@/store/companyStore";
 import { relativeTime } from "@/lib/candidateStats";
@@ -77,7 +76,7 @@ export default function CompanyJobs() {
   if (!record.jobs.length) {
     return (
       <div>
-        <PageHeader eyebrow="Roles" title={<>Your <em>open roles</em></>} subtitle="Every role you post gets its own application link and pipeline." />
+        <PageHeader title="Roles" subtitle="Every role you post gets its own application link and pipeline." />
         <EmptyState
           icon={Briefcase}
           title="No roles yet"
@@ -91,8 +90,7 @@ export default function CompanyJobs() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Roles"
-        title={<>Your <em>open roles</em></>}
+        title="Roles"
         subtitle={`${stats.openJobs} open · ${stats.applicants} applicants in total`}
         actions={
           <Link to={ROUTES.COMPANY.JOB_CREATE} className="btn-primary">
@@ -101,12 +99,12 @@ export default function CompanyJobs() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={Briefcase} label="Open" value={stats.openJobs} />
-        <StatTile icon={Users} label="Applicants" value={stats.applicants} delay={60} />
-        <StatTile icon={Eye} label="Awaiting review" value={stats.needsReview} delay={120} />
-        <StatTile icon={Check} label="Shortlisted" value={stats.shortlisted} delay={180} />
-      </div>
+      <StatStrip>
+        <StatTile label="Open" value={stats.openJobs} />
+        <StatTile label="Applicants" value={stats.applicants} />
+        <StatTile label="Awaiting review" value={stats.needsReview} />
+        <StatTile label="Shortlisted" value={stats.shortlisted} />
+      </StatStrip>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <Tabs
@@ -120,7 +118,7 @@ export default function CompanyJobs() {
           ]}
         />
         <SearchField value={query} onChange={setQuery} placeholder="Search title, location or skill" className="flex-1" />
-        <SelectField label="Department" value={dept} onChange={setDept} options={[{ value: "all", label: "All departments" }, ...departments.map((d) => ({ value: d, label: d }))]} />
+        <Select label="Department" value={dept} onChange={setDept} options={[{ value: "all", label: "All departments" }, ...departments.map((d) => ({ value: d, label: d }))]} />
       </div>
 
       {rows.length === 0 ? (
@@ -151,9 +149,9 @@ export default function CompanyJobs() {
 
                 <div className="mt-4 flex flex-wrap gap-1.5">
                   {(j.skills || []).slice(0, 3).map((s) => (
-                    <span key={s} className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11.5px] font-medium text-stone-600">{s}</span>
+                    <span key={s} className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[12px] font-medium text-stone-600">{s}</span>
                   ))}
-                  {(j.skills || []).length > 3 && <span className="px-1 text-[11.5px] text-stone-400">+{j.skills.length - 3}</span>}
+                  {(j.skills || []).length > 3 && <span className="px-1 text-[12px] text-stone-400">+{j.skills.length - 3}</span>}
                 </div>
 
                 <div className="mt-auto pt-5">

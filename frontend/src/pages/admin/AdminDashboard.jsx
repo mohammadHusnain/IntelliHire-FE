@@ -1,11 +1,16 @@
 import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowRight, Briefcase, Building2, CheckCircle2, ChevronRight, Globe2, Mic, ScrollText, ShieldCheck,
-  TrendingUp, UserRound, Users,
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  ChevronRight,
+  Globe2,
+  ScrollText,
+  TrendingUp,
+  UserRound,
 } from "lucide-react";
-import { Badge, Card, CardHeader, EmptyState, PageHeader, Segmented, StatTile, TrendChart } from "@/components/app/primitives";
-import { ActionDialog } from "@/components/admin/primitives";
+import { ActionDialog, Badge, Card, CardHeader, EmptyState, PageHeader, Segmented, StatStrip, StatTile, TrendChart } from "@/components/app/primitives";
 import Reveal from "@/components/shared/Reveal";
 import { accountsApi } from "@/api/authApi";
 import { platformStats } from "@/lib/adminStats";
@@ -83,11 +88,10 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Admin"
-        title={queue ? <>{queue} {queue === 1 ? "item needs" : "items need"} <em>your review</em></> : <>Platform is <em>running clean</em></>}
+        title="Dashboard"
         subtitle={
           queue
-            ? "Approvals and requests are waiting. Everything else is healthy."
+            ? `${queue} ${queue === 1 ? "item is" : "items are"} waiting for your review.`
             : "No approvals or join requests are outstanding right now."
         }
         actions={
@@ -97,18 +101,17 @@ export default function AdminDashboard() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={Users} label="Accounts" value={totals.accounts} delta={deltas.signups || null} hint={`${recent.signups} new in 8 weeks`} />
-        <StatTile icon={Mic} label="Interviews" value={totals.interviews} delta={deltas.interviews || null} hint="practice sessions" delay={60} />
-        <StatTile icon={TrendingUp} label="Average score" value={totals.avgScore} suffix="/100" hint="across all interviews" delay={120} />
-        <StatTile icon={Briefcase} label="Open roles" value={totals.openJobs} hint={`${totals.communities} communities`} delay={180} />
-      </div>
+      <StatStrip>
+        <StatTile label="Accounts" value={totals.accounts} delta={deltas.signups || null} hint={`${recent.signups} new in 8 weeks`} />
+        <StatTile label="Interviews" value={totals.interviews} delta={deltas.interviews || null} hint="practice sessions" />
+        <StatTile label="Average score" value={totals.avgScore} suffix="/100" hint="across all interviews" />
+        <StatTile label="Open roles" value={totals.openJobs} hint={`${totals.communities} communities`} />
+      </StatStrip>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <Reveal className="min-w-0 lg:col-span-8">
           <Card className="h-full p-6">
             <CardHeader
-              icon={TrendingUp}
               title="Platform activity"
               subtitle="Per week, last eight weeks"
               action={<Segmented size="sm" ariaLabel="Metric" value={metric} onChange={setMetric} options={METRICS} />}
@@ -137,7 +140,7 @@ export default function AdminDashboard() {
 
         <Reveal delay={100} className="min-w-0 lg:col-span-4">
           <Card className="flex h-full flex-col p-6">
-            <CardHeader icon={ShieldCheck} title="Health" subtitle="Right now" />
+            <CardHeader title="Health" subtitle="Right now" />
             <ul className="mt-5 space-y-3">
               {[
                 { label: "Companies awaiting approval", value: pending.companies.length, to: ROUTES.ADMIN.COMPANIES, alert: pending.companies.length > 0 },
@@ -153,7 +156,7 @@ export default function AdminDashboard() {
                   >
                     <span className={`font-display text-[24px] font-medium tabular-nums ${r.alert ? "text-amber-700" : "text-ink"}`}>{r.value}</span>
                     <span className="min-w-0 flex-1 text-[13.5px] font-medium text-stone-600">{r.label}</span>
-                    <ChevronRight size={16} className="text-stone-300 transition-transform group-hover:translate-x-0.5" />
+                    <ChevronRight size={16} className="text-stone-300" />
                   </Link>
                 </li>
               ))}
@@ -176,7 +179,6 @@ export default function AdminDashboard() {
       <Reveal>
         <Card className="p-6">
           <CardHeader
-            icon={Building2}
             title="Companies awaiting approval"
             subtitle={pending.companies.length ? "Approve to let them sign in and post roles" : "Nothing waiting"}
             action={
@@ -219,7 +221,6 @@ export default function AdminDashboard() {
         <Reveal className="min-w-0">
           <Card className="h-full p-6">
             <CardHeader
-              icon={Globe2}
               title="Community join requests"
               subtitle={pending.requests.length ? "Candidates waiting on private communities" : "Nothing waiting"}
               action={
@@ -255,7 +256,6 @@ export default function AdminDashboard() {
         <Reveal delay={80} className="min-w-0">
           <Card className="h-full p-6">
             <CardHeader
-              icon={ScrollText}
               title="Recent admin actions"
               subtitle="Everything you change is recorded"
               action={

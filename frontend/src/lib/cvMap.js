@@ -38,7 +38,6 @@ export const RUN_MODES = [
   { value: "full", label: "Every CV again", description: "Reads every CV from scratch, including ones already analysed. Use after changing how CVs are read." },
   { value: "rescore", label: "Re-score only", description: "Recomputes scores from what was already read, without reading any CV again. Use after changing the role's skills or the weights." },
 ];
-export const runMode = (value) => RUN_MODES.find((mode) => mode.value === value) ?? RUN_MODES[0];
 
 /** The four scoring parts. They must add up to exactly 100; the server refuses anything else. */
 export const WEIGHT_FIELDS = [
@@ -91,8 +90,6 @@ export const validThreshold = (value) => /^\d{1,3}$/.test(String(value ?? "").tr
 export const scoreText = (value) => (value == null || value === "" ? "—" : String(Math.round(Number(value))));
 /** Badge tone for a score. The bands match the default threshold of 70. */
 export const scoreTone = (value) => (Number(value) >= 70 ? "success" : Number(value) >= 55 ? "warning" : "danger");
-/** ProgressBar colour for a score (the bar takes a class, not a tone name). */
-export const scoreBarTone = (value) => (Number(value) >= 70 ? "bg-emerald-500" : Number(value) >= 55 ? "bg-amber-500" : "bg-red-500");
 
 // Who may do what. These mirror Module6_CVAnalysis/permissions.py exactly, so the UI never
 // offers a control the server would refuse with a 403.

@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Building2, CheckCircle2, Globe2, ShieldCheck } from "lucide-react";
-import AppShell, { SidebarUserCard } from "@/components/app/AppShell";
+import AppShell from "@/components/app/AppShell";
+import { SidebarUserCard } from "@/components/app/shell/Sidebar";
 import Palette from "@/components/app/CommandPalette";
 import { Avatar, NotificationsPopover, UserMenu } from "@/components/app/HeaderMenus";
 import { ADMIN_NAV, ADMIN_PAGE_META } from "./nav";
@@ -96,27 +97,23 @@ export default function AdminLayout() {
     <AppShell
       homeTo={ROUTES.ADMIN.DASHBOARD}
       brandTag="Admin"
+      dark
       nav={nav}
       navLabel="Admin"
       pageMeta={ADMIN_PAGE_META}
       banner={
         announcement?.enabled && announcement.text?.trim() ? (
-          <div className="flex items-center justify-center gap-2 bg-ink px-4 py-2 text-center text-[12.5px] font-medium text-white">
+          <div className="flex items-center justify-center gap-2 bg-ink px-4 py-2 text-center text-[13px] font-medium text-white">
             Announcement live for {announcement.audience === "all" ? "everyone" : `${announcement.audience}s`}: “{announcement.text}”
           </div>
         ) : null
       }
-      renderSidebarTop={() => (
-        <div
-          className={`flex items-center gap-2.5 rounded-xl border p-3 ${
-            queue ? "border-amber-200 bg-amber-50 text-amber-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"
-          }`}
-        >
+      renderSidebarTop={() => USE_MOCK_API && (
+        // Counted from the demo's local records. With a real server those are empty and this would always say that nothing waits, so it is not drawn.
+        <p className="flex items-center gap-2 px-3 py-2 text-[13px] font-medium text-[var(--side-text)]">
           {queue ? <ShieldCheck size={16} className="shrink-0" /> : <CheckCircle2 size={16} className="shrink-0" />}
-          <p className="text-[12.5px] font-semibold leading-snug">
-            {queue ? `${queue} item${queue > 1 ? "s" : ""} need review` : "Nothing needs review"}
-          </p>
-        </div>
+          {queue ? `${queue} item${queue > 1 ? "s" : ""} need review` : "Nothing needs review"}
+        </p>
       )}
       renderSidebarBottom={() => (
         <SidebarUserCard

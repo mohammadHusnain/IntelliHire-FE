@@ -85,7 +85,8 @@ describe("AssessmentsPage: the history", () => {
       route.delete("/candidate/assessments/a1/", () => ((deleted = true), new Response(null, { status: 204 }))),
     ]);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /delete react\.js developer assessment/i }));
+    await user.click(await screen.findByRole("button", { name: /more for react\.js developer assessment/i }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
     await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(deleted).toBe(true));
     expect(await screen.findByText("No assessments yet")).toBeInTheDocument();

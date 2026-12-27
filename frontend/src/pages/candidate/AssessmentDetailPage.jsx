@@ -2,9 +2,9 @@
 // sitting, and lays the finished attempts side by side so the candidate can see what improved.
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { AlertTriangle, Clock, FileText, ListChecks, Loader2, Play, RefreshCw, Target } from "lucide-react";
-import { Badge, Card, CardHeader, PageHeader, StatTile } from "@/components/app/primitives";
-import { Busy, Err, ScoreBadge, StatusBadge } from "@/components/candidate/assessments/parts";
+import { Loader2 } from "lucide-react";
+import { Badge, Card, CardHeader, FactList, Notice, PageHeader, PageState, Row, RowList, ScoreMark, SideLayout } from "@/components/app/primitives";
+import { StatusBadge } from "@/components/candidate/assessments/parts";
 import { assessmentsApi as api } from "@/api/assessmentsApi";
 import { useRemote } from "@/hooks/useRemote";
 import { difficultyLabel, formatScore, formatTaken, generationMessage } from "@/lib/assessments";
@@ -21,11 +21,11 @@ function CompareTable({ attempts }) {
   const cell = (a, skill) => a.skill_breakdown.find((s) => s.skill.toLowerCase() === skill.toLowerCase());
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[420px] text-left text-[13px]">
+      <table className="w-full min-w-[420px] text-left tabular-nums text-[14px]">
         <thead>
-          <tr className="border-b border-[var(--line)] text-[11.5px] uppercase tracking-wide text-stone-400">
-            <th scope="col" className="py-2 pr-4 font-semibold">Attempt</th>
-            {ordered.map((a) => <th key={a.id} scope="col" className="px-3 py-2 font-semibold">#{a.number}</th>)}
+          <tr className="border-b border-[var(--line)] text-[13px] text-stone-500">
+            <th scope="col" className="py-2 pr-4 font-medium">Attempt</th>
+            {ordered.map((a) => <th key={a.id} scope="col" className="px-3 py-2 font-medium">#{a.number}</th>)}
           </tr>
         </thead>
         <tbody className="divide-y divide-[var(--line)]">
@@ -87,101 +87,89 @@ export default function AssessmentDetailPage() {
     }
   };
 
-  if (remote.status === "error" && !a) return <Err message={remote.error.status === 404 ? "This assessment was not found." : remote.error.message} onRetry={remote.reload} />;
-  if (!a) return <Busy label="Loading the assessment" />;
+  const all = <Link to="/candidate/assessments" className="btn-secondary">All assessments</Link>;
+  if (remote.status === "error" && !a) return <PageState kind="error" message={remote.error.status === 404 ? "This assessment was not found." : remote.error.message} onRetry={remote.reload} action={all} />;
+  if (!a) return <PageState title="Loading the assessment" />;
 
   const ready = a.generation_status === "ready";
   const resuming = !!a.open_attempt_id;
-  const best = a.best_score;
   const askedMore = ready && a.generated_questions < a.question_count;
 
+  const facts = (
+    <Card className="p-5">
+      <FactList items={[
+        ["Questions", ready ? a.generated_questions : a.question_count],
+        ["Time allowed", `${a.duration_minutes} min`],
+        ["Level", difficultyLabel(a.difficulty)],
+        ["Best score", a.best_score != null && formatScore(a.best_score)],
+        ["Attempts", a.attempts_count || "Not taken yet"],
+        ["Status", <StatusBadge key="s" status={a.status} />],
+        ["Created", formatDate(a.created_at)],
+      ]} />
+    </Card>
+  );
+  const bar = ready && (
+    <button type="button" onClick={start} disabled={busy === "start"} className="btn-primary btn-lg w-full">
+      {busy === "start" && <Loader2 size={16} className="animate-spin" />} {resuming ? "Resume test" : a.attempts_count ? "Retake test" : "Start test"}
+    </button>
+  );
+
   return (
-    <div className="space-y-6">
-      <PageHeader eyebrow={a.job_role} title={a.title} subtitle={a.skills.join(" · ")}
-        actions={<><Link to="/candidate/assessments" className="btn-secondary">All assessments</Link>{ready && (
-          <button type="button" onClick={start} disabled={busy === "start"} className="btn-primary">
-            {busy === "start" ? <Loader2 size={15} className="animate-spin" /> : <Play size={15} />} {resuming ? "Resume test" : a.attempts_count ? "Retake test" : "Start test"}
-          </button>
-        )}</>} />
+    <div>
+      <PageHeader context={a.job_role} title={a.title} subtitle={a.skills.join(", ")} actions={all} />
+      <SideLayout side={facts} bar={bar} first>
+        {writing && <Notice busy title="Writing your questions…">This page updates by itself. Longer tests take a little longer. Your time does not start until you press Start.</Notice>}
+        {a.generation_status === "failed" && (
+          <Notice tone="danger" title="The questions could not be written" action={<button type="button" onClick={retry} disabled={busy === "retry"} className="btn-primary">{busy === "retry" && <Loader2 size={16} className="animate-spin" />} Try again</button>}>
+            {generationMessage(a.generation_error)}
+          </Notice>
+        )}
 
-      {writing && (
-        <Card className="flex items-center gap-4 p-6" role="status">
-          <Loader2 size={22} className="animate-spin text-brand" />
-          <div>
-            <p className="text-[15px] font-semibold text-ink">Writing your questions…</p>
-            <p className="mt-0.5 text-[13px] text-stone-500">This page updates by itself. Longer tests take a little longer. Your time does not start until you press Start.</p>
-          </div>
-        </Card>
-      )}
+        {ready && (
+          <Card className="p-5 sm:p-6">
+            <CardHeader title="Before you start" subtitle="Read this once. You can resume if you get disconnected." />
+            <ul className="mt-4 max-w-[68ch] list-disc space-y-2 pl-5 text-[14px] leading-6 text-stone-700 marker:text-stone-400">
+              <li>The countdown of <strong className="font-semibold text-ink">{a.duration_minutes} minutes</strong> starts when you press Start, and it runs on our server: closing the tab does not pause it.</li>
+              <li>Each question has four options and exactly one is correct. You can change an answer until you submit.</li>
+              <li>Your answers are saved as you go. When the time runs out the test is submitted for you with the answers you gave.</li>
+              <li>Leaving a question blank counts as unanswered (no mark, no penalty beyond the missing mark).</li>
+              <li>After you submit you get your score, every explanation, a skill-by-skill breakdown and advice on what to study next.</li>
+            </ul>
+            {askedMore && <p className="mt-4 text-[13px] leading-5 text-amber-700">Only {a.generated_questions} of the {a.question_count} questions you asked for could be written well, so this test has {a.generated_questions}.</p>}
+          </Card>
+        )}
 
-      {a.generation_status === "failed" && (
-        <Card className="flex flex-wrap items-center gap-4 border-red-200 p-6">
-          <AlertTriangle size={22} className="text-red-600" />
-          <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-semibold text-ink">The questions could not be written</p>
-            <p className="mt-0.5 text-[13px] text-stone-500">{generationMessage(a.generation_error)}</p>
-          </div>
-          <button type="button" onClick={retry} disabled={busy === "retry"} className="btn-primary">
-            {busy === "retry" ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />} Try again
-          </button>
-        </Card>
-      )}
+        {a.attempts.length > 0 && (
+          <section>
+            <CardHeader title="Your attempts" subtitle="Newest first. Open one for the full report." className="mb-3" />
+            <RowList>
+              {a.attempts.map((t) => (
+                <Row key={t.id} title={`Attempt ${t.number}`} to={`/candidate/assessment-attempts/${t.id}/report`} action="Report"
+                  meta={`${formatDate(t.submitted_at || t.started_at)}, ${t.correct_count} of ${t.total_questions} correct, ${formatTaken(t.time_taken_seconds)}`}>
+                  <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    {t.auto_submitted && <Badge tone="warning">Time ran out</Badge>}
+                    <ScoreMark value={t.percentage} text={formatScore(t.percentage)} />
+                  </span>
+                </Row>
+              ))}
+            </RowList>
+          </section>
+        )}
+        {a.attempts.length > 1 && (
+          <Card className="p-5 sm:p-6">
+            <h2 className="mb-3 text-[16px] font-semibold leading-6 text-ink">Compare attempts</h2>
+            <CompareTable attempts={a.attempts} />
+          </Card>
+        )}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={ListChecks} label="Questions" value={ready ? a.generated_questions : a.question_count} hint={askedMore ? `${a.question_count} asked for` : "multiple choice"} />
-        <StatTile icon={Clock} label="Time allowed" value={`${a.duration_minutes}`} suffix=" min" />
-        <StatTile icon={Target} label="Difficulty" value={difficultyLabel(a.difficulty)} />
-        <StatTile icon={FileText} label="Best score" value={best != null ? formatScore(best) : "—"} hint={a.attempts_count ? `${a.attempts_count} attempt${a.attempts_count === 1 ? "" : "s"}` : "Not taken yet"} />
-      </div>
-
-      {ready && (
-        <Card className="p-6">
-          <CardHeader title="Before you start" subtitle="Read this once; you can resume if you get disconnected." />
-          <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[13.5px] leading-relaxed text-stone-600">
-            <li>The countdown of <strong>{a.duration_minutes} minutes</strong> starts when you press Start, and it runs on our server: closing the tab does not pause it.</li>
-            <li>Each question has four options and exactly one is correct. You can change an answer until you submit.</li>
-            <li>Your answers are saved as you go. When the time runs out the test is submitted for you with the answers you gave.</li>
-            <li>Leaving a question blank counts as unanswered (no mark, no penalty beyond the missing mark).</li>
-            <li>After you submit you get your score, every explanation, a skill-by-skill breakdown and advice on what to study next.</li>
-          </ul>
-          {askedMore && <p className="mt-3 text-[12.5px] text-amber-700">Only {a.generated_questions} of the {a.question_count} questions you asked for could be written well, so this test has {a.generated_questions}.</p>}
-        </Card>
-      )}
-
-      {a.job_description && (
-        <Card className="p-6">
-          <CardHeader title="Job description" />
-          <p className="mt-2 whitespace-pre-line text-[13.5px] leading-relaxed text-stone-600">{a.job_description}</p>
-          {a.instructions && <><p className="mt-4 text-[12px] font-semibold uppercase tracking-wide text-stone-400">Your instructions</p><p className="mt-1 whitespace-pre-line text-[13.5px] text-stone-600">{a.instructions}</p></>}
-        </Card>
-      )}
-
-      {a.attempts.length > 0 && (
-        <Card className="p-6">
-          <CardHeader title="Your attempts" subtitle="Newest first. Open one for the full report." />
-          <ul className="mt-3 divide-y divide-[var(--line)]">
-            {a.attempts.map((t) => (
-              <li key={t.id} className="flex flex-wrap items-center gap-3 py-3">
-                <span className="w-16 text-[13px] font-semibold text-ink">Attempt {t.number}</span>
-                <span className="min-w-0 flex-1 text-[12.5px] text-stone-500">
-                  {formatDate(t.submitted_at || t.started_at)} · {t.correct_count}/{t.total_questions} correct · {formatTaken(t.time_taken_seconds)}
-                </span>
-                {t.auto_submitted && <Badge tone="warning">Time ran out</Badge>}
-                <ScoreBadge value={t.percentage} />
-                <Link to={`/candidate/assessment-attempts/${t.id}/report`} className="btn-secondary !h-8 !px-3 text-[12px]">Report</Link>
-              </li>
-            ))}
-          </ul>
-          {a.attempts.length > 1 && (
-            <div className="mt-5">
-              <p className="mb-2 text-[13px] font-semibold text-ink">Compare attempts</p>
-              <CompareTable attempts={a.attempts} />
-            </div>
-          )}
-        </Card>
-      )}
-
-      <p className="flex items-center gap-2 text-[12px] text-stone-400"><StatusBadge status={a.status} /> Created {formatDate(a.created_at)}</p>
+        {a.job_description && (
+          <Card className="p-5 sm:p-6">
+            <CardHeader title="Job description" />
+            <p className="mt-3 max-w-[68ch] whitespace-pre-line text-[14px] leading-6 text-stone-700">{a.job_description}</p>
+            {a.instructions && <><p className="mt-5 text-[14px] font-medium text-ink">Your instructions</p><p className="mt-1 max-w-[68ch] whitespace-pre-line text-[14px] leading-6 text-stone-700">{a.instructions}</p></>}
+          </Card>
+        )}
+      </SideLayout>
     </div>
   );
 }

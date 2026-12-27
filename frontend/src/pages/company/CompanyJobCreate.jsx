@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Check, Eye, Loader2, Plus, Save, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Loader2, Plus, Save, X } from "lucide-react";
 import { Badge, Card, CardHeader, PageHeader } from "@/components/app/primitives";
 import AuthField from "@/components/shared/AuthField";
 import Reveal from "@/components/shared/Reveal";
@@ -91,8 +91,8 @@ export default function CompanyJobCreate() {
   return (
     <div className="pb-24">
       <PageHeader
-        eyebrow={existing ? "Edit role" : "New role"}
-        title={existing ? <>Edit <em>{existing.title}</em></> : <>Post a <em>new role</em></>}
+        context={existing?.title}
+        title={existing ? "Edit role" : "New role"}
         subtitle="Candidates see this, and the skills you list are what CVs are matched against."
         actions={
           <Link to={ROUTES.COMPANY.JOBS} className="btn-secondary">
@@ -105,7 +105,7 @@ export default function CompanyJobCreate() {
         <div className="min-w-0 space-y-5">
           <Reveal>
             <Card className="p-6">
-              <CardHeader icon={Plus} title="The basics" subtitle="What the job is and where it sits" />
+              <CardHeader title="The basics" subtitle="What the job is and where it sits" />
               <div className="mt-6 space-y-5">
                 <div>
                   <label className="mb-1.5 block text-[13px] font-medium text-stone-700">Role title</label>
@@ -129,7 +129,7 @@ export default function CompanyJobCreate() {
 
           <Reveal delay={60}>
             <Card className="p-6">
-              <CardHeader icon={Eye} title="The description" subtitle="What candidates read before applying" />
+              <CardHeader title="The description" subtitle="What candidates read before applying" />
               <div className="mt-6 space-y-5">
                 {[
                   { k: "description", label: "About the role", rows: 4, ph: "What the team does, what this person will own, and why it matters." },
@@ -156,7 +156,7 @@ export default function CompanyJobCreate() {
 
           <Reveal delay={120}>
             <Card className="p-6">
-              <CardHeader icon={Check} title="Skills to match" subtitle="CVs are scored against these" action={<span className="text-[12px] tabular-nums text-stone-400">{form.skills.length}/12</span>} />
+              <CardHeader title="Skills to match" subtitle="CVs are scored against these" action={<span className="text-[12px] tabular-nums text-stone-400">{form.skills.length}/12</span>} />
               <div className="mt-5">
                 <div className={`flex min-h-[52px] flex-wrap gap-1.5 rounded-2xl border p-2 ${errors.skills ? "border-red-300 bg-red-50/40" : "border-[var(--line)] bg-stone-50/60"}`}>
                   {form.skills.length === 0 && <p className="px-2 py-1.5 text-[13px] text-stone-400">Add the skills this role needs.</p>}
@@ -185,10 +185,10 @@ export default function CompanyJobCreate() {
                 </div>
                 {suggestions.length > 0 && (
                   <div className="mt-4">
-                    <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-stone-400">Suggested for {form.title}</p>
+                    <p className="mb-2 text-[12px] font-medium text-stone-500">Suggested for {form.title}</p>
                     <div className="flex flex-wrap gap-1.5">
                       {suggestions.map((s) => (
-                        <button key={s} type="button" onClick={() => addSkill(s)} className="rounded-full border border-[var(--line)] bg-white px-3 py-1.5 text-[12.5px] font-medium text-stone-600 transition-all duration-200 hover:-translate-y-px hover:border-brand/50 hover:bg-brand-soft hover:text-brand">
+                        <button key={s} type="button" onClick={() => addSkill(s)} className="rounded-full border border-[var(--line)] bg-white px-3 py-1.5 text-[12.5px] font-medium text-stone-600 transition-colors duration-200 hover:border-brand/50 hover:bg-brand-soft hover:text-brand">
                           + {s}
                         </button>
                       ))}
@@ -205,7 +205,7 @@ export default function CompanyJobCreate() {
             <Card className="overflow-hidden">
               <div className="relative bg-ink p-6 text-white">
                 <div aria-hidden className="bg-dot-grid-light pointer-events-none absolute inset-0 opacity-50" />
-                <p className="relative text-[12px] font-semibold uppercase tracking-[0.12em] text-white/50">Preview</p>
+                <p className="relative text-[12px] font-medium text-white/50">Preview</p>
                 <p className="relative mt-2 font-display text-[22px] font-medium leading-tight tracking-[-0.02em]">{form.title || "Untitled role"}</p>
                 <div className="relative mt-3 flex flex-wrap gap-2 text-[12px]">
                   <span className="rounded-full bg-white/10 px-2.5 py-1">{form.workplaceType}</span>
@@ -224,7 +224,7 @@ export default function CompanyJobCreate() {
                   ))}
                 </dl>
                 <div className="mt-5 border-t border-[var(--line)] pt-5">
-                  <p className="text-[12px] font-semibold uppercase tracking-wide text-stone-400">Hiring stages</p>
+                  <p className="text-[12px] font-medium text-stone-500">Hiring stages</p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {PIPELINE.map((s) => <Badge key={s} tone="neutral">{s}</Badge>)}
                   </div>

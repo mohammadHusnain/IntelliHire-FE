@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { server } from "@/test/server";
 import { apiJob, detail, json, route } from "@/test/fixtures";
 import { setTokens } from "@/api/tokenStorage";
 import { useAuthStore } from "@/store/authStore";
+import { interviewsApi } from "@/api/interviewsApi";
+import { useRemote } from "@/hooks/useRemote";
 import ScreeningInvitePanel from "@/components/company/ScreeningInvitePanel";
 import CompanyInterviews from "./CompanyInterviews";
 
@@ -18,10 +20,16 @@ const signIn = (memberRole) => {
   useAuthStore.setState({ isAuthenticated: true, isInitialized: true, user: { id: "u1", role: "company", status: "active", name: "Ali", memberRole, companyStatus: "approved" } });
 };
 
+/** The page loads the interviews once and hands them to the panel. */
+function Panel(props) {
+  const sessions = useRemote((o) => interviewsApi.listForApplication("app-1", o), []);
+  return <ScreeningInvitePanel applicationId="app-1" sessions={sessions} {...props} />;
+}
+
 function panel({ role = "admin", status = "shortlisted", sessions = [], handlers = [] } = {}) {
   signIn(role);
   server.use(...handlers, route.get("/applications/app-1/interviews/", () => json(sessions)));
-  render(<MemoryRouter><ScreeningInvitePanel applicationId="app-1" applicationStatus={status} memberRole={role} /></MemoryRouter>);
+  render(<MemoryRouter><Panel applicationStatus={status} memberRole={role} /></MemoryRouter>);
 }
 
 describe("ScreeningInvitePanel", () => {
@@ -87,11 +95,13 @@ function list({ rows = [session()], handlers = [] } = {}) {
 
 describe("CompanyInterviews", () => {
   it("lists the role's interviews with status, score and a link to the candidate", async () => {
-    list();
-    expect(await screen.findByText("Sara Malik")).toBeInTheDocument();
-    expect(screen.getAllByText("Evaluated").length).toBeGreaterThan(0);
-    expect(screen.getByText("80")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /open candidate/i })).toHaveAttribute("href", "/company/candidates/app-1");
+    list({ handlers: [route.get("/interviews/i1/", () => json({ id: "i1", status: "evaluated", overall_score: 80, report: {}, turns: [] }))] });
+    const table = within(await screen.findByRole("table")); // on a phone the same rows are cards
+    expect(table.getByText("Sara Malik")).toBeInTheDocument();
+    expect(table.getByText("Evaluated")).toBeInTheDocument();
+    expect(table.getByText("80")).toBeInTheDocument();
+    await userEvent.setup().click(table.getByRole("button", { name: "View" }));
+    expect(within(screen.getByRole("dialog", { name: "Sara Malik" })).getByRole("link", { name: /open candidate/i })).toHaveAttribute("href", "/company/candidates/app-1");
   });
 
   it("filters by kind and status through the server", async () => {

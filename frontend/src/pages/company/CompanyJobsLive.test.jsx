@@ -13,7 +13,7 @@ import CompanyJobsLive from "./CompanyJobsLive";
 const toasts = () => useToastStore.getState().toasts.map((t) => t.title);
 const counts = { open: 3, draft: 2, closed: 1 };
 
-function mount({ memberRole = "admin", rows = {}, handlers = [] } = {}) {
+function mount({ at = "/company/jobs", memberRole = "admin", rows = {}, handlers = [] } = {}) {
   setTokens({ access: "a", refresh: "r" });
   useAuthStore.setState({ isAuthenticated: true, isInitialized: true, user: { id: "u1", role: "company", status: "active", name: "Ali", email: "ali@acme.example", memberRole, companyStatus: "approved" } });
   const asked = [];
@@ -30,7 +30,7 @@ function mount({ memberRole = "admin", rows = {}, handlers = [] } = {}) {
     }),
   );
   render(
-    <MemoryRouter initialEntries={["/company/jobs"]}>
+    <MemoryRouter initialEntries={[at]}>
       <Routes>
         <Route path="/company/jobs" element={<CompanyJobsLive />} />
         <Route path="*" element={<Where />} />
@@ -43,6 +43,12 @@ function mount({ memberRole = "admin", rows = {}, handlers = [] } = {}) {
 const draft = (o = {}) => apiJobRow({ id: "job-d", title: "Draft Analyst", status: "draft", deadline: null, days_left: null, share_url: null, published_at: null, ...o });
 const closed = (o = {}) => apiJobRow({ id: "job-c", title: "Old Designer", status: "closed", days_left: null, ...o });
 
+const more = async (user, title) => user.click(await screen.findByRole("button", { name: `More for ${title}` }));
+const pick = async (user, title, name) => {
+  await more(user, title);
+  await user.click(await screen.findByRole("menuitem", { name }));
+};
+
 describe("CompanyJobsLive: the list", () => {
   it("asks the server for the open tab first, with counts per status", async () => {
     const asked = mount();
@@ -52,11 +58,17 @@ describe("CompanyJobsLive: the list", () => {
     expect(screen.getByRole("tab", { name: /drafts/i })).toHaveTextContent("2");
   });
 
-  it("shows the applications count (a link to the role's candidates) and the server's days left", async () => {
+  it("shows the applications count and the server's days left; the row opens the role's candidates", async () => {
     mount({ rows: { open: [apiJobRow({ applications_count: 4, days_left: 7 })] } });
     expect(await screen.findByText("4 applications")).toBeInTheDocument();
     expect(screen.getByText(/7 days left/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /4 applications/ })).toHaveAttribute("href", "/company/jobs/job-1/candidates");
+    expect(screen.getByRole("link", { name: "Senior Django Engineer" })).toHaveAttribute("href", "/company/jobs/job-1/candidates");
+  });
+
+  it("opens on the tab named in the address", async () => {
+    const asked = mount({ at: "/company/jobs?tab=draft", rows: { draft: [draft()] } });
+    expect(await screen.findByText("Draft Analyst")).toBeInTheDocument();
+    expect(asked.some((q) => q.status === "open" && q.page_size === "20")).toBe(false);
   });
 
   it("switches tab, search, department, type and ordering on the server and goes back to page 1", async () => {
@@ -149,16 +161,17 @@ describe("CompanyJobsLive: actions", () => {
     const writeText = vi.fn().mockResolvedValue();
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     await user.click(await screen.findByRole("tab", { name: /^all/i }));
-    await user.click(await screen.findByRole("button", { name: /copy application link for senior django engineer/i }));
+    await pick(user, "Senior Django Engineer", "Copy link");
     expect(writeText).toHaveBeenCalledWith("http://localhost:5173/apply/slug123456");
-    expect(screen.queryByRole("button", { name: /copy application link for draft analyst/i })).not.toBeInTheDocument();
+    await more(user, "Draft Analyst");
+    expect(screen.queryByRole("menuitem", { name: "Copy link" })).not.toBeInTheDocument();
   });
 
   it("reports a clipboard that is denied", async () => {
     mount();
     const user = userEvent.setup();
     Object.defineProperty(navigator, "clipboard", { value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) }, configurable: true });
-    await user.click(await screen.findByRole("button", { name: /copy application link/i }));
+    await pick(user, "Senior Django Engineer", "Copy link");
     await waitFor(() => expect(toasts()).toContain("Could not copy"));
   });
 
@@ -183,7 +196,7 @@ describe("CompanyJobsLive: actions", () => {
   it("closes an open role", async () => {
     let closedCalled = false;
     mount({ handlers: [route.post("/jobs/job-1/close/", () => ((closedCalled = true), json(apiJob({ status: "closed" }))))] });
-    await userEvent.setup().click(await screen.findByRole("button", { name: /^close$/i }));
+    await pick(userEvent.setup(), "Senior Django Engineer", "Close role");
     await waitFor(() => expect(closedCalled).toBe(true));
   });
 
@@ -200,14 +213,14 @@ describe("CompanyJobsLive: actions", () => {
         route.post("/jobs/job-1/close/", () => detail(409, "Only open jobs can be closed.", "invalid_state")),
       ],
     });
-    await userEvent.setup().click(await screen.findByRole("button", { name: /^close$/i }));
+    await pick(userEvent.setup(), "Senior Django Engineer", "Close role");
     await waitFor(() => expect(toasts()).toContain("Nothing changed"));
     await waitFor(() => expect(lists).toBeGreaterThan(1));
   });
 
   it("duplicates a role and opens the new draft", async () => {
     mount({ handlers: [route.post("/jobs/job-1/duplicate/", () => json(apiJob({ id: "job-copy", title: "Senior Django Engineer (copy)", status: "draft" }), 201))] });
-    await userEvent.setup().click(await screen.findByRole("button", { name: /duplicate senior django engineer/i }));
+    await pick(userEvent.setup(), "Senior Django Engineer", "Duplicate");
     expect(await screen.findByTestId("where")).toHaveTextContent("/company/jobs/job-copy/edit");
   });
 
@@ -216,9 +229,10 @@ describe("CompanyJobsLive: actions", () => {
     mount({ rows: { draft: [draft()], open: [apiJobRow()] }, handlers: [route.delete("/jobs/job-d/", () => ((removed = true), new Response(null, { status: 204 })))] });
     const user = userEvent.setup();
     expect(await screen.findByText("Senior Django Engineer")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^delete /i })).not.toBeInTheDocument();
+    await more(user, "Senior Django Engineer");
+    expect(screen.queryByRole("menuitem", { name: /delete/i })).not.toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: /drafts/i }));
-    await user.click(await screen.findByRole("button", { name: "Delete Draft Analyst" }));
+    await pick(user, "Draft Analyst", "Delete draft");
     expect(removed).toBe(false);
     await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete draft" }));
     await waitFor(() => expect(removed).toBe(true));
@@ -228,7 +242,7 @@ describe("CompanyJobsLive: actions", () => {
     mount({ rows: { draft: [draft()] }, handlers: [route.delete("/jobs/job-d/", () => detail(409, "Only draft jobs can be deleted.", "invalid_state"))] });
     const user = userEvent.setup();
     await user.click(await screen.findByRole("tab", { name: /drafts/i }));
-    await user.click(await screen.findByRole("button", { name: "Delete Draft Analyst" }));
+    await pick(user, "Draft Analyst", "Delete draft");
     await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete draft" }));
     await waitFor(() => expect(toasts()).toContain("Nothing changed"));
   });
@@ -268,26 +282,35 @@ describe("CompanyJobsLive: who sees what", () => {
     await user.click(await screen.findByRole("tab", { name: /^all/i }));
     await screen.findByText("Draft Analyst");
     expect(screen.queryByRole("link", { name: /post a role/i })).not.toBeInTheDocument();
-    for (const name of [/^edit$/i, /^publish$/i, /^close$/i, /reopen/i, /duplicate/i, /^delete /i]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /^edit$/i })).not.toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: /preview/i })).toHaveLength(3);
+    for (const name of [/^edit/i, /^publish$/i, /reopen/i]) expect(screen.queryByRole("button", { name }) || screen.queryByRole("link", { name })).toBeNull();
+    for (const title of ["Senior Django Engineer", "Draft Analyst", "Old Designer"]) {
+      await more(user, title);
+      expect(screen.getByRole("menuitem", { name: "Preview" })).toBeInTheDocument();
+      expect(screen.getAllByRole("menuitem").map((m) => m.textContent.trim()).filter((t) => !["Preview", "Copy link"].includes(t))).toEqual([]);
+    }
   });
 
   it("a recruiter can edit, publish and close but not delete or reopen", async () => {
     mount({ memberRole: "recruiter", rows: { all: [apiJobRow(), draft(), closed()] } });
-    await userEvent.setup().click(await screen.findByRole("tab", { name: /^all/i }));
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("tab", { name: /^all/i }));
     await screen.findByText("Draft Analyst");
     expect(screen.getByRole("button", { name: "Publish" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^close$/i })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^delete /i })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Edit Senior Django Engineer" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /reopen/i })).not.toBeInTheDocument();
+    await more(user, "Senior Django Engineer");
+    expect(screen.getByRole("menuitem", { name: "Close role" })).toBeInTheDocument();
+    await more(user, "Draft Analyst");
+    expect(screen.queryByRole("menuitem", { name: /delete/i })).not.toBeInTheDocument();
   });
 
   it("an HR manager can also delete drafts and reopen closed roles", async () => {
     mount({ memberRole: "hr_manager", rows: { all: [draft(), closed()] } });
-    await userEvent.setup().click(await screen.findByRole("tab", { name: /^all/i }));
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("tab", { name: /^all/i }));
     await screen.findByText("Draft Analyst");
-    expect(screen.getByRole("button", { name: "Delete Draft Analyst" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /reopen/i })).toBeInTheDocument();
+    await more(user, "Draft Analyst");
+    expect(screen.getByRole("menuitem", { name: "Delete draft" })).toBeInTheDocument();
   });
 });

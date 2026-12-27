@@ -1,46 +1,75 @@
-import { Link } from "react-router-dom";
-import { ArrowRight, Mic } from "lucide-react";
-import illustration from "@/assets/auth-illustration.webp";
-import Reveal from "@/components/shared/Reveal";
+import { useEffect, useRef, useState } from "react";
+import { m, useScroll, useTransform } from "motion/react";
+import useInView from "@/hooks/useInView";
+import useReducedMotion from "@/hooks/useReducedMotion";
+import SplitHeading from "./motion/SplitHeading";
+import PauseButton from "./PauseButton";
+import PillButton from "./PillButton";
+import mountDust from "./figures/dust";
+
+const STORY = ["A CV", "An interview", "A hire"];
+const INTERVIEW = 1;
+const HIRE = 2;
+
+/** The points of light and, under them, which of the three they show. `wish` is the picture asked for by what is pointed at. */
+function Dust({ wish }) {
+  const [box, near] = useInView({ threshold: 0.3, once: false });
+  const canvas = useRef(null);
+  const dust = useRef(null);
+  const reduced = useReducedMotion();
+  const [now, setNow] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    dust.current = mountDust(canvas.current, { onPicture: setNow });
+    return () => dust.current.destroy();
+  }, [reduced]);
+  useEffect(() => dust.current.play(near && !paused), [near, paused, reduced]);
+  useEffect(() => dust.current.steer(wish), [wish, reduced]);
+
+  return (
+    <div ref={box} className="lp-dust">
+      <canvas ref={canvas} role="img" aria-label="Points of light that form a CV, then a voice, then a tick" />
+      {!reduced && (
+        <div className="flex items-center justify-center gap-5">
+          <ol aria-hidden="true" className="flex gap-5 text-[15px]">
+            {STORY.map((name, n) => <li key={name} data-on={n === now} className="lp-dust-now">{name}</li>)}
+          </ol>
+          <PauseButton paused={paused} onToggle={() => setPaused((v) => !v)} what="the picture" />
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function FinalCta() {
+  const section = useRef(null);
+  const reduced = useReducedMotion();
+  const [wish, setWish] = useState(null);
+  const { scrollYProgress } = useScroll({ target: section, offset: ["start end", "start 0.3"] });
+  const dome = useTransform(scrollYProgress, [0, 1], [1, 0]);
+  const asks = (n) => ({ onPointerEnter: () => setWish(n), onPointerLeave: () => setWish(null), onFocus: () => setWish(n), onBlur: () => setWish(null) });
+
   return (
-    <section className="px-4 py-20 sm:px-6 sm:py-24">
-      <Reveal className="mx-auto max-w-6xl" y={24}>
-        <div className="relative isolate grid grid-cols-1 overflow-hidden rounded-[32px] bg-brand-art text-white lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-          <div aria-hidden className="bg-dot-grid-light pointer-events-none absolute inset-0 -z-10 opacity-70" />
-          <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 -z-10 h-80 w-80 rounded-full bg-white/10 blur-3xl" />
-
-          <div className="min-w-0 px-7 py-14 sm:px-12 sm:py-16 lg:py-20">
-            <h2 className="display max-w-xl text-[36px] !text-white sm:text-[48px] lg:text-[56px]">
-              Your next great hire is <em className="!text-white/85">one interview away.</em>
-            </h2>
-            <p className="mt-5 max-w-md text-[17px] leading-relaxed text-white/80">
-              Set up a role in minutes and let IntelliHire run the first rounds, or start practising
-              for the interview you want.
-            </p>
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <Link to="/register?role=company" className="btn-dark btn-lg">
-                Start hiring <ArrowRight size={18} className="btn-arrow" />
-              </Link>
-              <Link to="/register?role=individual" className="btn-on-dark btn-lg">
-                <Mic size={17} /> Practise free
-              </Link>
-            </div>
-          </div>
-
-          <div className="relative h-72 sm:h-80 lg:h-auto lg:min-h-[360px]">
-            <img
-              src={illustration}
-              alt="A candidate in an interview with an AI interviewer"
-              width={765}
-              height={1024}
-              loading="lazy"
-              className="absolute bottom-0 left-1/2 h-full w-auto max-w-none -translate-x-1/2 object-contain transition-transform duration-700 ease-[var(--ease-premium)] hover:scale-[1.02]"
-            />
+    <section ref={section} data-header="dark" className="lp-night relative">
+      {!reduced && (
+        <m.svg aria-hidden="true" viewBox="0 0 100 10" preserveAspectRatio="none" style={{ scaleY: dome }} className="lp-dome">
+          <path d="M0 10C22 10 26 0 50 0S78 10 100 10Z" fill="currentColor" />
+        </m.svg>
+      )}
+      <div className="lp-container grid items-center gap-x-10 gap-y-14 overflow-clip py-24 sm:py-28 lg:grid-cols-[minmax(0,13fr)_minmax(0,8fr)]">
+        <div>
+          <SplitHeading className="lp-h2 lp-h2-last" lines={["Your next great hire", "is one interview away"]} dot />
+          <p className="mt-6 max-w-[34rem] text-balance text-[18px] leading-[1.5]">
+            Set up a role in minutes and let IntelliHire run the first rounds, or start practising for the interview you want.
+          </p>
+          <div className="mt-12 flex flex-col gap-3 sm:flex-row">
+            <PillButton to="/register?role=company" arrow ink {...asks(HIRE)}>Start hiring</PillButton>
+            <PillButton to="/register?role=individual" ink className="lp-btn-line" {...asks(INTERVIEW)}>Practise free</PillButton>
           </div>
         </div>
-      </Reveal>
+        <Dust wish={wish} />
+      </div>
     </section>
   );
 }

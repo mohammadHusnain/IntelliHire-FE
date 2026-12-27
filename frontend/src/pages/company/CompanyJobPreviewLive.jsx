@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Check, Clock, Copy, Loader2, Pencil, SearchX, Users, WifiOff } from "lucide-react";
-import { Badge, Card, EmptyState, PageHeader } from "@/components/app/primitives";
-import Reveal from "@/components/shared/Reveal";
+import { Check, Copy, Loader2, XCircle } from "lucide-react";
+import { ActionMenu, Badge, Card, EmptyState, Notice, PageState } from "@/components/app/primitives";
 import CompanyBlocked from "@/components/company/CompanyBlocked";
 import ApplicationFormFields from "@/components/jobs/ApplicationFormFields";
 import JobSummary from "@/components/jobs/JobSummary";
@@ -37,21 +36,12 @@ export default function CompanyJobPreviewLive() {
 
   if (isBlocked(job.error) || isBlocked(schema.error)) return <CompanyBlocked onRetry={refresh} />;
   if (job.error?.status === 404 || schema.error?.status === 404) {
-    return <EmptyState icon={SearchX} title="Role not found" message="This role may have been deleted." action={<Link to={ROUTES.COMPANY.JOBS} className="btn-primary">Back to roles</Link>} />;
+    return <EmptyState title="Role not found" message="This role may have been deleted." action={<Link to={ROUTES.COMPANY.JOBS} className="btn-secondary">Back to roles</Link>} />;
   }
-  if ((job.status === "error" && !job.data) || (schema.status === "error" && !schema.data)) {
-    const error = job.error || schema.error;
-    return (
-      <Card className="p-6">
-        <div role="alert" className="flex flex-col items-center gap-3 py-8 text-center">
-          <WifiOff size={26} className="text-stone-400" />
-          <p className="max-w-sm text-[14.5px] text-stone-600">{error.message}</p>
-          <button type="button" onClick={refresh} className="btn-secondary">Try again</button>
-        </div>
-      </Card>
-    );
+  if (!job.data || !schema.data) {
+    const error = (!job.data && job.error) || (!schema.data && schema.error);
+    return <PageState kind={error ? "error" : "loading"} message={error?.message} onRetry={refresh} />;
   }
-  if (!job.data || !schema.data) return <div className="flex justify-center py-24"><Loader2 className="animate-spin text-brand" size={26} aria-label="Loading the preview" /></div>;
 
   const j = job.data;
   const s = schema.data;
@@ -82,60 +72,40 @@ export default function CompanyJobPreviewLive() {
   };
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        eyebrow="Role preview"
-        title={<>How candidates <em>see it</em></>}
-        subtitle="This is the page your application link opens."
-        actions={
-          <>
-            <Link to={ROUTES.COMPANY.JOBS} className="btn-secondary"><ArrowLeft size={16} /> Roles</Link>
-            {canEdit && j.status !== "closed" && <Link to={`/company/jobs/${j.id}/edit`} className="btn-secondary"><Pencil size={15} /> Edit</Link>}
-            {canEdit && j.status === "draft" && <button type="button" disabled={working} onClick={publish} className="btn-primary">{working && <Loader2 size={15} className="animate-spin" />} Publish</button>}
-            {canEdit && j.status === "open" && <button type="button" disabled={working} onClick={() => actions.close(j)} className="btn-secondary hover:!border-red-200 hover:!text-red-600">Close role</button>}
-            {canManage && j.status === "closed" && <button type="button" disabled={working} onClick={() => { setReopenError(""); setReopening(true); }} className="btn-primary">Reopen</button>}
-          </>
-        }
-      />
-
-      <Reveal>
-        <Card className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13.5px] text-stone-600">
-            <Badge tone={status.tone}>{status.label}</Badge>
-            {j.expired && <Badge tone="warning">Deadline passed</Badge>}
-            <Link to={`/company/jobs/${j.id}/candidates`} className="inline-flex items-center gap-1.5 hover:text-brand"><Users size={14} /> {j.applicationsCount} {j.applicationsCount === 1 ? "application" : "applications"}</Link>
-            {j.deadline && <span className="inline-flex items-center gap-1.5"><Clock size={14} /> {j.status === "open" && !j.expired ? `${j.daysLeft} ${j.daysLeft === 1 ? "day" : "days"} left · ` : ""}{formatDeadline(j.deadline)}</span>}
-            {j.status === "closed" && <span>{j.closeReason === "deadline" ? "Closed: the deadline passed" : "Closed by your team"}</span>}
-          </div>
-          {j.status === "open" && j.shareUrl ? (
-            <div className="flex min-w-0 items-center gap-2">
-              <input readOnly aria-label="Application link" value={j.shareUrl} onFocus={(e) => e.target.select()} className="field !h-10 min-w-0 flex-1 !text-[13px] sm:w-72" />
-              <button type="button" onClick={copy} className="btn-secondary !h-10 shrink-0">{copied ? <Check size={15} className="text-emerald-600" /> : <Copy size={15} />} Copy</button>
-            </div>
-          ) : j.status === "draft" ? (
-            <p className="text-[13px] text-stone-500">Publish the role to get its application link.</p>
-          ) : null}
-        </Card>
-      </Reveal>
-
-      <Reveal delay={60}>
-        <Card className="p-6 sm:p-8">
-          <JobSummary job={s.job} />
-        </Card>
-      </Reveal>
-
-      <Reveal delay={100}>
-        <Card className="p-6 sm:p-8">
-          <h2 className="display text-[24px]">The application form</h2>
-          <p className="mt-1 text-[14px] text-stone-500">Exactly what candidates fill in. Fields marked * are required.</p>
-          {!s.accepting && (
-            <p role="status" className="mt-4 rounded-xl bg-amber-50 p-3 text-[13.5px] text-amber-800">{s.message || "This role is not accepting applications."}</p>
+    <div>
+      <Card className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 text-[14px] text-stone-600 sm:px-5">
+        <div className="flex min-w-0 flex-1 basis-64 flex-wrap items-center gap-x-4 gap-y-1">
+          <Badge tone={status.tone}>{status.label}</Badge>
+          <Link to={`/company/jobs/${j.id}/candidates`} className="quiet-link tabular-nums">{j.applicationsCount} {j.applicationsCount === 1 ? "application" : "applications"}</Link>
+          {j.expired && <span className="text-amber-800">Deadline passed</span>}
+          {j.deadline && <span className="tabular-nums">{j.status === "open" && !j.expired && `${j.daysLeft} ${j.daysLeft === 1 ? "day" : "days"} left, `}{formatDeadline(j.deadline)}</span>}
+          {j.status === "closed" && <span>{j.closeReason === "deadline" ? "Closed: the deadline passed" : "Closed by your team"}</span>}
+          {j.status === "draft" && <span>Publish the role to get its application link.</span>}
+        </div>
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          {j.status === "open" && j.shareUrl && (
+            <>
+              <input readOnly aria-label="Application link" value={j.shareUrl} onFocus={(e) => e.target.select()} className="field min-w-0 basis-full sm:w-56 sm:basis-auto" />
+              <button type="button" onClick={copy} className="btn-primary flex-1 sm:flex-none">{copied ? <Check size={16} /> : <Copy size={16} />} Copy link</button>
+            </>
           )}
-          <div className="mt-6">
-            <ApplicationFormFields fields={s.fields} readOnly idPrefix="preview" />
-          </div>
-        </Card>
-      </Reveal>
+          {canEdit && j.status === "draft" && <button type="button" disabled={working} onClick={publish} className="btn-primary flex-1 sm:flex-none">{working && <Loader2 size={16} className="animate-spin" />} Publish</button>}
+          {canManage && j.status === "closed" && <button type="button" disabled={working} onClick={() => { setReopenError(""); setReopening(true); }} className="btn-primary flex-1 sm:flex-none">Reopen</button>}
+          {canEdit && j.status !== "closed" && <Link to={`/company/jobs/${j.id}/edit`} className="btn-secondary flex-1 sm:flex-none">Edit</Link>}
+          {canEdit && j.status === "open" && <ActionMenu label="More for this role" items={[{ label: "Close role", icon: XCircle, disabled: working, onSelect: () => actions.close(j) }]} />}
+        </div>
+      </Card>
+
+      <p className="mt-6 text-center text-[13px] text-stone-500">This is the page your application link opens.</p>
+      <Card className="mx-auto mt-3 max-w-[820px] p-5 sm:p-10">
+        <JobSummary job={s.job} />
+        <div className="mt-10 border-t border-[var(--line)] pt-8">
+          <h2 className="text-[20px] font-semibold leading-7 text-ink">The application form</h2>
+          <p className="mt-1 text-[14px] text-stone-500">Exactly what candidates fill in. Fields marked * are required.</p>
+          {!s.accepting && <Notice tone="warning" className="mt-4">{s.message || "This role is not accepting applications."}</Notice>}
+          <div className="mt-6"><ApplicationFormFields fields={s.fields} readOnly idPrefix="preview" /></div>
+        </div>
+      </Card>
 
       {reopening && <ReopenDialog title={j.title} busy={working} error={reopenError} onConfirm={reopen} onClose={() => setReopening(false)} />}
     </div>

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { BarChart3, Briefcase, Building2, Download, Mic, Printer, TrendingUp, Users } from "lucide-react";
-import { Card, CardHeader, EmptyState, PageHeader, ProgressBar, Segmented, StatTile, TrendChart } from "@/components/app/primitives";
+import { Download, Mic, Printer } from "lucide-react";
+import { Card, CardHeader, EmptyState, PageHeader, ProgressBar, Segmented, StatStrip, StatTile, TrendChart } from "@/components/app/primitives";
 import Reveal from "@/components/shared/Reveal";
 import { useCandidateStore } from "@/store/candidateStore";
 import { useCommunityStore } from "@/store/communityStore";
@@ -112,8 +112,7 @@ export default function AdminReports() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Analytics"
-        title={<>Platform <em>analytics</em></>}
+        title="Reports"
         subtitle="Computed from real accounts, interviews and approvals. Nothing here is sample data."
         actions={
           <>
@@ -132,17 +131,16 @@ export default function AdminReports() {
         <p className="text-[13px] text-stone-500">Trend window for the chart below</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={Users} label="Accounts" value={totals.accounts} hint={`${totals.candidates} candidates · ${totals.companies} companies`} />
-        <StatTile icon={Mic} label="Interviews" value={totals.interviews} hint="practice sessions" delay={60} />
-        <StatTile icon={TrendingUp} label="Average score" value={totals.avgScore} suffix="/100" delay={120} />
-        <StatTile icon={Briefcase} label="Open roles" value={totals.openJobs} hint={`${totals.communities} communities`} delay={180} />
-      </div>
+      <StatStrip>
+        <StatTile label="Accounts" value={totals.accounts} hint={`${totals.candidates} candidates · ${totals.companies} companies`} />
+        <StatTile label="Interviews" value={totals.interviews} hint="practice sessions" />
+        <StatTile label="Average score" value={totals.avgScore} suffix="/100" />
+        <StatTile label="Open roles" value={totals.openJobs} hint={`${totals.communities} communities`} />
+      </StatStrip>
 
       <Reveal>
         <Card className="p-6">
           <CardHeader
-            icon={TrendingUp}
             title="Growth"
             subtitle="Per week"
             action={
@@ -165,7 +163,7 @@ export default function AdminReports() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Reveal className="min-w-0">
               <Card className="h-full p-6">
-                <CardHeader icon={BarChart3} title="Score distribution" subtitle={`${sessions.length} interviews scored`} />
+                <CardHeader title="Score distribution" subtitle={`${sessions.length} interviews scored`} />
                 <ul className="mt-5 space-y-3.5">
                   {distribution.map((b, i) => (
                     <li key={b.label} className="animate-fade-in-up" style={{ animationDelay: `${i * 60}ms` }}>
@@ -182,7 +180,7 @@ export default function AdminReports() {
 
             <Reveal delay={80} className="min-w-0">
               <Card className="h-full p-6">
-                <CardHeader icon={TrendingUp} title="Average by skill" subtitle="Across every interview on the platform" />
+                <CardHeader title="Average by skill" subtitle="Across every interview on the platform" />
                 <ul className="mt-5 space-y-3.5">
                   {dimensions.map((d, i) => (
                     <li key={d.key} className="animate-fade-in-up" style={{ animationDelay: `${i * 60}ms` }}>
@@ -199,14 +197,14 @@ export default function AdminReports() {
 
             <Reveal delay={120} className="min-w-0">
               <Card className="h-full p-6">
-                <CardHeader icon={Mic} title="Most practised roles" subtitle="Where candidates spend their time" />
+                <CardHeader title="Most practised roles" subtitle="Where candidates spend their time" />
                 <Bars rows={roles} total={sessions.length} tone="bg-ink" />
               </Card>
             </Reveal>
 
             <Reveal delay={160} className="min-w-0">
               <Card className="h-full p-6">
-                <CardHeader icon={BarChart3} title="Interview types" subtitle="Mix of practice formats" />
+                <CardHeader title="Interview types" subtitle="Mix of practice formats" />
                 <Bars rows={types} total={sessions.length} />
               </Card>
             </Reveal>
@@ -222,7 +220,7 @@ export default function AdminReports() {
 
       <Reveal>
         <Card className="p-6">
-          <CardHeader icon={Building2} title="Company approval funnel" subtitle="From registration to decision" />
+          <CardHeader title="Company approval funnel" subtitle="From registration to decision" />
           <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
             {[
               { label: "Registered", value: funnel.registered, tone: "text-ink" },

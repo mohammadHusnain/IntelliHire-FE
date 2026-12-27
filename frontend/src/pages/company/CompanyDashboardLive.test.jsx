@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { server } from "@/test/server";
@@ -19,9 +19,11 @@ describe("CompanyDashboardLive", () => {
   it("shows every block from the server's numbers", async () => {
     mount(route.get("/company/dashboard/", () => json(apiDashboard())));
     expect(await screen.findByText("3 new applicants to", { exact: false })).toBeInTheDocument();
-    expect(screen.getByText("4 in the last 7 days")).toBeInTheDocument();
-    expect(screen.getByText("1 draft · 3 closed")).toBeInTheDocument();
-    expect(screen.getByText("Backend Engineer", { selector: "span.block" })).toBeInTheDocument();
+    expect(screen.getByText("2 open roles, 1 draft, 3 closed. 4 new applicants in the last 7 days.")).toBeInTheDocument();
+    expect(screen.getAllByText("Backend Engineer")).toHaveLength(2);
+    expect(within(screen.getByRole("navigation", { name: "Hiring stages" })).getAllByRole("link").map((l) => l.textContent)).toEqual(["Applied3", "Under review2", "Shortlisted2", "Interview1", "Selected1", "On hold0", "Rejected1"]);
+    expect(screen.getByRole("link", { name: /^Shortlisted/ })).toHaveAttribute("href", "/company/candidates?stage=shortlisted");
+    expect(screen.getByRole("link", { name: /1 draft not published/ })).toHaveAttribute("href", "/company/jobs?tab=draft");
     expect(screen.getByText("Sara Malik")).toBeInTheDocument();
     expect(screen.getByText("Your company profile is 40% complete")).toBeInTheDocument();
     expect(screen.getByText("1 pending invitation")).toBeInTheDocument();

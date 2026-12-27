@@ -1,0 +1,115 @@
+/* "AI assists. People decide." The sentence runs across two tiles on one baseline. Fetched together with the section. */
+.pr-halves { position: relative; display: grid; gap: 1rem; }
+.pr-half { position: relative; display: grid; grid-template: 1fr auto auto / minmax(0, 1fr); row-gap: 1.25rem; min-width: 0; overflow: clip; border-radius: 16px; padding: 1.5rem; }
+.pr-ai { background: var(--orange-light); color: var(--text-primary); }
+.pr-people { min-height: 36rem; isolation: isolate; background: var(--black); color: rgb(255 255 255 / 0.86); }
+.pr-people :focus-visible { outline-color: #fff; }
+.pr-people > .pr-words { grid-row: 2; color: #fff; }
+.pr-photo { position: absolute; inset: 0; z-index: -2; }
+.pr-photo img { object-position: 84% 55%; }
+/* A dark foot under the words. The faces above it stay as they were taken. */
+.pr-people::before { content: ""; position: absolute; inset: 40% 0 0; z-index: -1; background: linear-gradient(to top, rgb(var(--ink-rgb) / 0.9) 0, rgb(var(--ink-rgb) / 0.78) 44%, rgb(var(--ink-rgb) / 0.42) 66%, rgb(var(--ink-rgb) / 0.12) 86%, transparent); }
+
+.pr-words { white-space: nowrap; font-size: clamp(2.5rem, 13.2vw, 7rem); font-weight: 500; line-height: 0.95; letter-spacing: -0.045em; color: var(--text-primary); }
+/* The full stop: a ring until somebody decides. */
+.pr-stop { position: relative; display: inline-block; width: 0.17em; height: 0.17em; margin-left: 0.06em; border-radius: 50%; box-shadow: inset 0 0 0 max(2.5px, 0.026em) var(--orange); }
+.pr-stop::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--orange); transform: scale(0); transition: transform 320ms var(--ease-premium); }
+.pr-stop[data-decided="true"]::after { transform: none; }
+.pr-drop { position: absolute; z-index: 2; top: 0; left: 0; width: 64px; height: 64px; border-radius: 50%; background: var(--orange); opacity: 0; pointer-events: none; }
+
+/* The logo stands at full height, says one thing and shows the work behind it. */
+.pr-work { display: grid; width: 100%; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: clamp(1.25rem, 5vw, 2.5rem); }
+.pr-mark { width: auto; height: clamp(13rem, 21vw, 17.5rem); }
+/* Its dot nods once for each piece of work that is done. After it has left, a new one grows. */
+.pr-mark { overflow: visible; }
+.pr-dot { transform-box: fill-box; transform-origin: 50% 50%; transition: transform 520ms var(--ease-spring) 160ms; }
+.pr-mark[data-away="true"] .pr-dot { transform: scale(0); transition: none; }
+.pr-halves[data-play="true"] .pr-dot { animation: pr-nod 420ms ease-in-out 200ms 3; }
+@keyframes pr-nod { 40% { transform: translateY(-26%); } 75% { transform: scale(1.06, 0.94); } }
+.pr-says { position: relative; border-radius: 12px; background: var(--black); padding: 0.9rem 1.1rem; font-size: 17px; line-height: 1.4; color: #fff; }
+.pr-says::before { content: ""; position: absolute; top: 1.1rem; right: 100%; border: 8px solid transparent; border-right-color: var(--black); }
+.pr-done { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; border-bottom: 1px solid rgb(var(--ink-rgb) / 0.16); padding-block: 0.6rem; font-size: 16px; line-height: 1.4; }
+.pr-done b { font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.pr-foot { display: grid; grid-row: 3; gap: 1.25rem; }
+.pr-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.pr-choice { min-height: 3rem; border-radius: 999px; background: #fff; padding-inline: 1.5rem; font-size: 16px; font-weight: 500; white-space: nowrap; color: var(--text-primary); transition: background-color 160ms var(--ease-premium), scale 160ms var(--ease-premium); }
+.pr-choice:active { scale: 0.97; }
+.pr-choice[aria-pressed="true"] { background: var(--orange); }
+@media (hover: hover) { .pr-choice:not([aria-pressed="true"]):hover { background: var(--orange-light); } }
+
+/* The other three principles: open columns under one line, no boxes. */
+.pr-others { display: grid; gap: 2.5rem; margin-top: 3rem; }
+.pr-other { border-top: 1px solid var(--line-strong); padding-top: 1.75rem; }
+.pr-show { display: grid; align-items: center; min-height: 6.5rem; margin-bottom: 1.5rem; }
+.pr-title { font-size: 22px; font-weight: 500; line-height: 1.2; letter-spacing: -0.02em; color: var(--text-primary); }
+
+/* Own time: a day of 24 hours. The label slides along with its place, so it never leaves the day. */
+.pr-day { container-type: inline-size; position: relative; height: 5.5rem; border-bottom: 1px solid var(--line-strong); font-size: 13px; line-height: 1; }
+.pr-day::after { content: ""; position: absolute; inset: auto 0 0; height: 8px; background: repeating-linear-gradient(90deg, var(--line-strong) 0 1px, transparent 1px calc((100% - 1px) / 24)); }
+.pr-day-office { position: absolute; bottom: 0; left: 37.5%; width: 33.33%; height: 2.5rem; padding: 0.6rem 0 0; border-radius: 8px 8px 0 0; background: var(--line); text-align: center; color: var(--grey-500); }
+.pr-day-now { position: absolute; inset: 0; z-index: 1; transform: translateX(calc(var(--day) * 100%)); }
+.pr-day-now > span { position: absolute; inset: 0; animation-duration: 1200ms !important; }
+.pr-day-now i { position: absolute; bottom: -5.5px; left: -5.5px; width: 11px; height: 11px; border-radius: 50%; background: var(--orange); }
+.pr-day-now i::before { content: ""; position: absolute; bottom: 100%; left: 5px; width: 1px; height: 2.9rem; background: var(--orange); }
+.pr-day-now b { position: absolute; bottom: 3.5rem; left: 0; white-space: nowrap; border-radius: 999px; background: var(--black); padding: 7px 12px; font-weight: 500; font-variant-numeric: tabular-nums; color: #fff; transform: translateX(calc(var(--day) * -100%)); }
+.pr-day input { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; cursor: ew-resize; opacity: 0; touch-action: pan-y; }
+.pr-day:has(input:focus-visible) { outline: 2px solid var(--text-primary); outline-offset: 6px; border-radius: 4px; }
+@media (hover: hover) { .pr-day:hover .pr-day-now i { scale: 1.35; } .pr-day-now i { transition: scale 200ms var(--ease-premium); } }
+
+/* Same questions: a column is one question, a row is one candidate. */
+.pr-asks { display: flex; align-items: stretch; justify-content: space-between; font-size: 14px; line-height: 1; color: var(--text-primary); }
+.pr-asks-who, .pr-ask { display: grid; align-items: center; justify-items: center; gap: 10px; padding-block: 9px; }
+.pr-asks-who { justify-items: start; }
+.pr-asks-who > span { height: 14px; }
+.pr-ask { width: 32px; border: 1px solid var(--line-strong); border-radius: 999px; }
+.pr-ask i { width: 14px; height: 14px; border-radius: 50%; background: var(--black); }
+@media (hover: hover) { .pr-ask { transition: opacity 200ms var(--ease-premium); } .pr-asks:hover .pr-ask:not(:hover) { opacity: 0.3; } }
+.pr-ask:last-child { border-color: var(--orange); }
+.pr-ask:last-child i { background: var(--orange); }
+
+.pr-reason { display: grid; grid-template-columns: 8.25rem minmax(0, 1fr); align-items: center; gap: 0.75rem; }
+.pr-reason-line { height: 5px; border-radius: 9px; background: var(--line-strong); }
+.pr-reason-line i { display: block; height: 100%; border-radius: 9px; background: var(--black); transform-origin: 0 50%; }
+@media (max-width: 23.5rem) { .pr-reason { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+
+.lp-stage .ws-ask { animation: ws-ask 360ms var(--ease-premium) var(--at, 0ms) backwards; }
+.lp-stage .ws-ring { animation: ws-ring 300ms var(--ease-premium) var(--at, 0ms) backwards; }
+.lp-stage[data-play="false"] .ws-ask { transform: scale(0); }
+.lp-stage[data-play="false"] .ws-ring { opacity: 0.25; }
+@keyframes ws-ask { from { transform: scale(0); } }
+@keyframes ws-ring { from { opacity: 0.25; } }
+
+@media (min-width: 40rem) {
+  .pr-half { padding: 2rem; }
+  .pr-foot { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 2rem; }
+}
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .pr-others { gap: 2rem; }
+  .pr-other { display: grid; grid-template: auto 1fr / minmax(0, 5fr) minmax(0, 6fr); column-gap: 3rem; }
+  .pr-show { grid-row: span 2; margin-bottom: 0; }
+}
+@media (min-width: 64rem) {
+  .pr-halves { grid-template: minmax(25rem, 1fr) auto auto / minmax(0, 5fr) minmax(0, 7fr); gap: 0 1rem; }
+  /* Both tiles share their rows, so the two halves of the sentence stand on one line. */
+  .pr-half { grid-row: span 3; grid-template-rows: subgrid; }
+  .pr-people { min-height: 0; }
+  .pr-photo img { object-position: 60% 55%; }
+  .pr-others { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.75rem, 3vw, 3rem); margin-top: 4rem; }
+  .pr-words { font-size: clamp(4rem, 6.5vw, 6.15rem); }
+}
+
+/* The two halves of the sentence come together as the page scrolls. */
+@media (prefers-reduced-motion: no-preference) and (min-width: 64rem) {
+  @supports (animation-timeline: view()) {
+    .pr-half { animation: pr-meet linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+    .pr-ai { --from: -9%; }
+    .pr-people { --from: 7%; }
+  }
+}
+@keyframes pr-meet { from { transform: translate(var(--from), 3rem); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pr-stop::after, .pr-choice, .pr-dot { transition: none; }
+  .pr-halves .pr-dot { animation: none !important; }
+}

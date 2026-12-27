@@ -161,7 +161,8 @@ describe("History", () => {
       route.delete("/mock-interviews/s1/", () => (seen.push(1), new Response(null, { status: 204 }))),
     ]);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Delete session" }));
+    await user.click(await screen.findByRole("button", { name: /^more for/i }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete session" }));
     expect(await screen.findByText("Delete this practice session?")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByText("Delete this practice session?")).not.toBeInTheDocument();
@@ -176,7 +177,8 @@ describe("History", () => {
       route.delete("/mock-interviews/s1/", () => (deleted = true, new Response(null, { status: 204 }))),
     ]);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Delete session" }));
+    await user.click(await screen.findByRole("button", { name: /^more for/i }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete session" }));
     await user.click(await screen.findByRole("button", { name: "Delete" }));
     await waitFor(() => expect(deleted).toBe(true));
     expect(await screen.findByText("No practice sessions yet")).toBeInTheDocument();

@@ -2,29 +2,12 @@
 // the next screen waits for them.
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Loader2, Sparkles } from "lucide-react";
-import { Card, PageHeader } from "@/components/app/primitives";
+import { Loader2 } from "lucide-react";
+import { Choice, FactList, FormField, FormSection, Notice, NumberChoice, PageHeader, SideLayout } from "@/components/app/primitives";
 import SkillsInput from "@/components/jobs/SkillsInput";
-import { Choice, Err, Field } from "@/components/candidate/assessments/parts";
 import { assessmentsApi as api } from "@/api/assessmentsApi";
-import { DIFFICULTIES, DURATIONS, LIMITS, QUESTION_COUNTS, SKILL_SUGGESTIONS, clampNumber, emptyForm, toPayload, validateForm } from "@/lib/assessments";
-
-/** A preset chip row plus a number box, so a candidate can pick 20 or type 25. */
-function NumberChoice({ id, label, presets, value, onChange, min, max, unit, error }) {
-  return (
-    <Field label={label} htmlFor={id} error={error}>
-      <div className="flex flex-wrap items-center gap-2">
-        <Choice label={label} options={presets.map((n) => ({ value: n, label: `${n}` }))} value={Number(value)} onChange={onChange} />
-        <span className="text-[12px] text-stone-400">or</span>
-        <span className="inline-flex items-center gap-2">
-          <input id={id} type="number" inputMode="numeric" min={min} max={max} value={value} aria-invalid={error ? "true" : undefined}
-            onChange={(e) => onChange(e.target.value)} onBlur={() => onChange(clampNumber(value, min, max) || presets[1])} className="field !h-10 w-24 text-[14px]" />
-          <span className="text-[12.5px] text-stone-500">{unit}</span>
-        </span>
-      </div>
-    </Field>
-  );
-}
+import { DIFFICULTIES, DURATIONS, LIMITS, QUESTION_COUNTS, SKILL_SUGGESTIONS, clampNumber, difficultyLabel, emptyForm, toPayload, validateForm } from "@/lib/assessments";
+import { focusFirstError } from "@/lib/focusFirstError";
 
 export default function AssessmentCreatePage() {
   const navigate = useNavigate();
@@ -42,7 +25,7 @@ export default function AssessmentCreatePage() {
     event.preventDefault();
     const found = validateForm(form);
     setErrors(found);
-    if (Object.keys(found).length) return;
+    if (Object.keys(found).length) return focusFirstError();
     setBusy(true);
     setError("");
     setRunningId("");
@@ -57,7 +40,10 @@ export default function AssessmentCreatePage() {
       else {
         const fields = {};
         for (const name of Object.keys(e.fieldErrors || {})) fields[name] = e.field(name);
-        if (Object.keys(fields).length) setErrors(fields);
+        if (Object.keys(fields).length) {
+          setErrors(fields);
+          focusFirstError();
+        }
         setError(e.message);
       }
     } finally {
@@ -65,48 +51,57 @@ export default function AssessmentCreatePage() {
     }
   };
 
+  const clamp = (key, min, max, usual) => () => set(key)(clampNumber(form[key], min, max) || usual);
+
+  const summary = (
+    <div className="wide-only rounded-2xl border border-[var(--line)] p-5">
+      <p className="text-[16px] font-semibold leading-6 text-ink [overflow-wrap:anywhere]">{form.title.trim() || "New assessment"}</p>
+      <FactList className="mt-3" items={[["Role", form.job_role.trim()], ["Skills", form.skills.join(", ")], ["Level", difficultyLabel(form.difficulty)], ["Questions", form.question_count], ["Time", form.duration_minutes && `${form.duration_minutes} min`]]} />
+      <p className="mt-4 text-[13px] leading-5 text-stone-500">Writing 20 questions usually takes under a minute. The clock starts only when you start the test.</p>
+    </div>
+  );
+
+  const bar = (
+    <div className="space-y-3">
+      {error && <Notice tone="danger" action={runningId && <Link to={`/candidate/assessments/${runningId}`} className="btn-secondary">Go to the one being written</Link>}>{error}</Notice>}
+      <button type="submit" disabled={busy} className="btn-primary btn-lg w-full">{busy && <Loader2 size={16} className="animate-spin" />} Generate assessment</button>
+    </div>
+  );
+
   return (
-    <form onSubmit={submit} noValidate className="space-y-6">
-      <PageHeader eyebrow="Practice" title={<>New <em>assessment</em></>}
-        subtitle="Tell us the role and what to test. The AI writes the questions; you sit the test when you are ready, and the clock only starts then." />
-      <Card className="max-w-3xl space-y-6 p-6">
-        <Field label="Assessment title" htmlFor="as-title" error={errors.title}>
-          <input id="as-title" value={form.title} maxLength={LIMITS.title} onChange={(e) => set("title")(e.target.value)} className="field" placeholder="For example: React.js Developer Assessment" aria-invalid={errors.title ? "true" : undefined} />
-        </Field>
-        <Field label="Job role / position" htmlFor="as-role" error={errors.job_role}>
-          <input id="as-role" value={form.job_role} maxLength={LIMITS.role} onChange={(e) => set("job_role")(e.target.value)} className="field" placeholder="For example: Frontend Developer" aria-invalid={errors.job_role ? "true" : undefined} />
-        </Field>
-        <Field label="Job description" htmlFor="as-description" hint="Optional. Paste the responsibilities and requirements; the questions follow them." error={errors.job_description}>
-          <textarea id="as-description" value={form.job_description} maxLength={LIMITS.description} rows={5} onChange={(e) => set("job_description")(e.target.value)} className="field !h-auto py-3" />
-          <p className="mt-1 text-right text-[11.5px] text-stone-400">{form.job_description.length}/{LIMITS.description}</p>
-        </Field>
-        <div>
+    <form onSubmit={submit} noValidate>
+      <PageHeader title="New assessment" subtitle="Say what to test and the AI writes the questions. You take the test when you are ready."
+        actions={<Link to="/candidate/assessments" className="btn-secondary">Cancel</Link>} />
+      <SideLayout side={summary} bar={bar}>
+        <FormSection title="The job">
+          <FormField label="Assessment title" htmlFor="as-title" error={errors.title}>
+            <input id="as-title" value={form.title} maxLength={LIMITS.title} onChange={(e) => set("title")(e.target.value)} className="field" placeholder="For example: React.js Developer Assessment" aria-invalid={errors.title ? "true" : undefined} />
+          </FormField>
+          <FormField label="Job role / position" htmlFor="as-role" error={errors.job_role}>
+            <input id="as-role" value={form.job_role} maxLength={LIMITS.role} onChange={(e) => set("job_role")(e.target.value)} className="field" placeholder="For example: Frontend Developer" aria-invalid={errors.job_role ? "true" : undefined} />
+          </FormField>
+          <FormField label="Job description" htmlFor="as-description" hint="Optional. Paste the responsibilities and requirements; the questions follow them." error={errors.job_description} aside={`${form.job_description.length}/${LIMITS.description}`}>
+            <textarea id="as-description" value={form.job_description} maxLength={LIMITS.description} rows={5} onChange={(e) => set("job_description")(e.target.value)} className="field !h-auto py-3" />
+          </FormField>
+        </FormSection>
+
+        <FormSection title="Skills and level">
           <SkillsInput id="as-skills" label="Technologies and skills to test" value={form.skills} onChange={set("skills")} suggestions={SKILL_SUGGESTIONS} max={LIMITS.skills} error={errors.skills} />
-        </div>
-        <Field label="Difficulty">
-          <Choice label="Difficulty" options={DIFFICULTIES} value={form.difficulty} onChange={set("difficulty")} />
-        </Field>
-        <div className="grid gap-6 sm:grid-cols-2">
+          <FormField label="Difficulty" hint={DIFFICULTIES.find((d) => d.value === form.difficulty)?.hint}>
+            <Choice label="Difficulty" options={DIFFICULTIES} value={form.difficulty} onChange={set("difficulty")} />
+          </FormField>
+        </FormSection>
+
+        <FormSection title="Length and extras">
           <NumberChoice id="as-count" label="Number of questions" presets={QUESTION_COUNTS} value={form.question_count} onChange={set("question_count")}
-            min={LIMITS.minQuestions} max={LIMITS.maxQuestions} unit="questions" error={errors.question_count} />
+            onBlur={clamp("question_count", LIMITS.minQuestions, LIMITS.maxQuestions, QUESTION_COUNTS[1])} min={LIMITS.minQuestions} max={LIMITS.maxQuestions} unit="questions" error={errors.question_count} />
           <NumberChoice id="as-minutes" label="Time allowed" presets={DURATIONS} value={form.duration_minutes} onChange={set("duration_minutes")}
-            min={LIMITS.minMinutes} max={LIMITS.maxMinutes} unit="minutes" error={errors.duration_minutes} />
-        </div>
-        <Field label="Additional instructions" htmlFor="as-instructions" hint="Optional. For example: focus on hooks and performance, avoid trivia.">
-          <textarea id="as-instructions" value={form.instructions} maxLength={LIMITS.instructions} rows={3} onChange={(e) => set("instructions")(e.target.value)} className="field !h-auto py-3" />
-        </Field>
-
-        {error && <Err message={error} />}
-        {runningId && <Link to={`/candidate/assessments/${runningId}`} className="inline-block text-[13px] font-semibold text-brand underline">Go to the one being written</Link>}
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={busy} className="btn-primary">
-            {busy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />} Generate assessment
-          </button>
-          <Link to="/candidate/assessments" className="btn-secondary">Cancel</Link>
-          <p className="text-[12px] text-stone-400">Writing 20 questions usually takes under a minute.</p>
-        </div>
-      </Card>
+            onBlur={clamp("duration_minutes", LIMITS.minMinutes, LIMITS.maxMinutes, DURATIONS[1])} min={LIMITS.minMinutes} max={LIMITS.maxMinutes} unit="minutes" error={errors.duration_minutes} />
+          <FormField label="Additional instructions" htmlFor="as-instructions" hint="Optional. For example: focus on hooks and performance, avoid trivia.">
+            <textarea id="as-instructions" value={form.instructions} maxLength={LIMITS.instructions} rows={3} onChange={(e) => set("instructions")(e.target.value)} className="field !h-auto py-3" />
+          </FormField>
+        </FormSection>
+      </SideLayout>
     </form>
   );
 }

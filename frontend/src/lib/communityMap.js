@@ -35,7 +35,6 @@ export const POST_KINDS = [
   { value: "event", label: "Event" },
   { value: "announcement", label: "Announcement" },
 ];
-export const POST_STATUS = { published: { label: "Published", tone: "success" }, archived: { label: "Archived", tone: "neutral" } };
 
 /** A candidate's state on a discovery row, exactly as `discovery.states_for` reports it. */
 export const DISCOVERY_STATES = {
@@ -46,7 +45,6 @@ export const DISCOVERY_STATES = {
 };
 
 const labelOf = (map, value, fallback = "") => map[value]?.label ?? fallback;
-export const joinModeLabel = (v) => JOIN_MODES.find((m) => m.value === v)?.label ?? "";
 export const joinModeShort = (v) => JOIN_MODES.find((m) => m.value === v)?.short ?? "";
 export const communityStatusLabel = (v) => labelOf(COMMUNITY_STATUS, v, v ?? "");
 export const communityStatusTone = (v) => COMMUNITY_STATUS[v]?.tone ?? "neutral";
@@ -55,7 +53,6 @@ export const invitationStatusTone = (v) => INVITATION_STATUS[v]?.tone ?? "neutra
 export const requestStatusLabel = (v) => labelOf(REQUEST_STATUS, v, v ?? "");
 export const requestStatusTone = (v) => REQUEST_STATUS[v]?.tone ?? "neutral";
 export const postKindLabel = (v) => POST_KINDS.find((k) => k.value === v)?.label ?? v ?? "";
-export const postStatusLabel = (v) => labelOf(POST_STATUS, v, v ?? "");
 export const discoveryStateLabel = (v) => labelOf(DISCOVERY_STATES, v);
 export const discoveryStateTone = (v) => DISCOVERY_STATES[v]?.tone ?? "neutral";
 export const sourceLabel = (v) => MEMBERSHIP_SOURCES[v] ?? "";

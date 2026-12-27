@@ -1,106 +1,71 @@
 import { Link } from "react-router-dom";
-import { ArrowUpRight } from "lucide-react";
 import BrandLogo from "@/components/shared/BrandLogo";
+import VoiceHills from "@/components/landing/VoiceHills";
 import useSectionNav from "@/hooks/useSectionNav";
 
-const PLATFORM = [
-  { id: "platform", label: "For candidates" },
-  { id: "platform", label: "For companies" },
-  { id: "how-it-works", label: "Hiring pipeline" },
-  { id: "report", label: "Sample report" },
+// `section` links go to a part of this page; the others open another one.
+const COLUMNS = [
+  {
+    title: "Product",
+    links: [
+      { section: "for-candidates", label: "For candidates" },
+      { section: "for-companies", label: "For companies" },
+      { section: "how-it-works", label: "How it works" },
+      { section: "report", label: "Sample report" },
+    ],
+  },
+  {
+    title: "Get started",
+    links: [
+      { to: "/register?role=individual", label: "Practice interviews" },
+      { to: "/register?role=company", label: "Hire with IntelliHire" },
+      { to: "/login", label: "Log in" },
+    ],
+  },
+  {
+    title: "Learn",
+    links: [
+      { section: "disciplines", label: "Roles covered" },
+      { section: "faq", label: "FAQ" },
+    ],
+  },
 ];
-
-const ACCOUNT = [
-  { to: "/register?role=individual", label: "Practice interviews" },
-  { to: "/register?role=company", label: "Hire with IntelliHire" },
-  { to: "/login", label: "Log in" },
-];
-
-const RESOURCES = [
-  { id: "disciplines", label: "Roles covered" },
-  { id: "faq", label: "FAQ" },
-];
-
-const linkCls =
-  "group inline-flex items-center gap-1 text-left text-[14px] text-white/60 transition-colors hover:text-white";
 
 export default function PublicFooter() {
   const goTo = useSectionNav();
 
   return (
-    <footer className="relative overflow-hidden bg-ink text-white">
-      <div className="bg-dot-grid-light mask-radial pointer-events-none absolute inset-0 opacity-60" />
-      <div className="relative mx-auto max-w-6xl px-6 pt-20 lg:px-8">
-        <div className="grid gap-12 md:grid-cols-12">
-          <div className="md:col-span-12 lg:col-span-6">
-            <BrandLogo tone="light" />
-            <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-white/60">
-              AI-assisted interviews and hiring. Candidates practise until they are ready; companies
-              screen faster and still make every final decision themselves.
-            </p>
-          </div>
-
-          <FooterCol title="Platform">
-            {PLATFORM.map((l) => (
-              <li key={l.label}>
-                <button type="button" onClick={() => goTo(l.id)} className={linkCls}>
-                  {l.label}
-                </button>
-              </li>
-            ))}
-          </FooterCol>
-
-          <FooterCol title="Get started">
-            {ACCOUNT.map((l) => (
-              <li key={l.label}>
-                <Link to={l.to} className={linkCls}>
-                  {l.label}
-                  <ArrowUpRight
-                    size={13}
-                    className="opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100"
-                  />
-                </Link>
-              </li>
-            ))}
-          </FooterCol>
-
-          <FooterCol title="Resources">
-            {RESOURCES.map((l) => (
-              <li key={l.label}>
-                <button type="button" onClick={() => goTo(l.id)} className={linkCls}>
-                  {l.label}
-                </button>
-              </li>
-            ))}
-          </FooterCol>
+    <footer>
+      <div className="lp-container grid gap-12 py-16 sm:py-24 lg:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="flex flex-col items-start">
+          <BrandLogo />
+          <p className="mt-5 max-w-[24rem] text-[17px] leading-[1.5]">
+            AI-assisted interviews and hiring. Candidates practise until they are ready; companies screen faster and still make every final decision themselves.
+          </p>
+          <p className="mt-8 text-[15px] text-[var(--grey-500)] lg:mt-auto lg:pt-8">© {new Date().getFullYear()} IntelliHire. All rights reserved.</p>
         </div>
-
-        <div className="mt-16 flex flex-col items-start justify-between gap-3 border-t border-white/10 py-6 text-[13px] text-white/45 sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} IntelliHire. All rights reserved.</p>
-          <p>AI assists. People decide.</p>
+        <div className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3 lg:gap-x-16">
+          {COLUMNS.map(({ title, links }) => (
+            <nav key={title} aria-label={title}>
+              <p className="text-[15px] text-[var(--grey-500)]">{title}</p>
+              <ul className="mt-3">
+                {links.map(({ section, to, label }) => (
+                  <li key={label}>
+                    <Link
+                      to={to ?? `/#${section}`}
+                      onClick={section && ((e) => { e.preventDefault(); goTo(section); })}
+                      className="lp-foot-link"
+                    >
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
         </div>
       </div>
-
-      <div
-        aria-hidden
-        className="pointer-events-none relative -mb-[0.22em] select-none text-center font-display text-[22vw] font-semibold leading-none tracking-[-0.05em] text-transparent"
-        style={{
-          backgroundImage: "linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0))",
-          WebkitBackgroundClip: "text",
-          backgroundClip: "text",
-        }}
-      >
-        IntelliHire
-      </div>
+      <VoiceHills />
     </footer>
-  );
-}
-
-function FooterCol({ title, children }) {
-  return (
-    <div className="md:col-span-4 lg:col-span-2">
-      <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-white/40">{title}</p>
-      <ul className="mt-4 space-y-3">{children}</ul>
-    </div>
   );
 }

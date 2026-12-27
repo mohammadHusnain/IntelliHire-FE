@@ -1,9 +1,13 @@
 import { useCallback, useMemo, useState } from "react";
 import {
-  Building2, CheckCircle2, Download, ExternalLink, Globe, Mail, PauseCircle, SearchX, ShieldX, Users,
+  CheckCircle2,
+  Download,
+  ExternalLink,
+  Globe,
+  Mail,
+  SearchX,
 } from "lucide-react";
-import { Badge, Card, EmptyState, PageHeader, StatTile } from "@/components/app/primitives";
-import { ActionDialog, DataTable, Drawer, Field, SearchField, SelectField, Tabs } from "@/components/admin/primitives";
+import { ActionDialog, Badge, Card, DataTable, Drawer, EmptyState, Field, PageHeader, SearchField, Select, StatStrip, StatTile, Tabs } from "@/components/app/primitives";
 import Reveal from "@/components/shared/Reveal";
 import { accountsApi } from "@/api/authApi";
 import { ACCOUNT_STATUS } from "@/lib/accountStatus";
@@ -155,8 +159,7 @@ export default function AdminCompanies() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Companies"
-        title={<>Employer <em>accounts</em></>}
+        title="Companies"
         subtitle={counts.pending ? `${counts.pending} ${counts.pending === 1 ? "company is" : "companies are"} waiting for a decision.` : "Every employer account on the platform."}
         actions={
           <button type="button" onClick={exportCsv} className="btn-secondary">
@@ -165,17 +168,17 @@ export default function AdminCompanies() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={Building2} label="Companies" value={counts.all} hint={`${counts.active} active`} />
-        <StatTile icon={ShieldX} label="Awaiting approval" value={counts.pending} hint={counts.pending ? "Needs review" : "All clear"} delay={60} />
-        <StatTile icon={PauseCircle} label="Suspended" value={counts.suspended} delay={120} />
-        <StatTile icon={Users} label="Roles posted" value={jobs.length} delay={180} />
-      </div>
+      <StatStrip>
+        <StatTile label="Companies" value={counts.all} hint={`${counts.active} active`} />
+        <StatTile label="Awaiting approval" value={counts.pending} hint={counts.pending ? "Needs review" : "All clear"} />
+        <StatTile label="Suspended" value={counts.suspended} />
+        <StatTile label="Roles posted" value={jobs.length} />
+      </StatStrip>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <Tabs value={tab} onChange={setTab} options={TABS.map((t) => ({ ...t, count: counts[t.value], alert: t.value === "pending" }))} />
         <SearchField value={query} onChange={setQuery} placeholder="Search company, owner or email" className="flex-1" />
-        <SelectField
+        <Select
           label="Industry"
           value={industry}
           onChange={setIndustry}

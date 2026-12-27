@@ -66,13 +66,13 @@ const AuthField = forwardRef(function AuthField(
         )}
       </div>
       {error ? (
-        <p id={`${id}-err`} role="alert" className="mt-1.5 flex items-center gap-1.5 text-[12.5px] text-red-600 animate-fade-in">
+        <p id={`${id}-err`} role="alert" className="field-note mt-1.5 flex items-center gap-1.5 text-[12.5px] text-red-600 animate-fade-in">
           <AlertCircle size={13} className="shrink-0" /> {error}
         </p>
       ) : caps ? (
-        <p className="mt-1.5 text-[12.5px] font-medium text-amber-600 animate-fade-in">Caps Lock is on</p>
+        <p className="field-note mt-1.5 text-[12.5px] font-medium text-amber-600 animate-fade-in">Caps Lock is on</p>
       ) : hint ? (
-        <p id={`${id}-hint`} className="mt-1.5 text-[12.5px] text-stone-500">
+        <p id={`${id}-hint`} className="field-note mt-1.5 text-[12.5px] text-stone-500">
           {hint}
         </p>
       ) : null}

@@ -2,9 +2,9 @@
 // community team cannot read it. Blocking is here too. Live delivery arrives over the community WebSocket.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Ban, Loader2, MessageSquare, Send } from "lucide-react";
-import { EmptyState, PageHeader } from "@/components/app/primitives";
-import { ErrorPanel, InlineError, Loading } from "@/components/community/communityParts";
+import { ArrowLeft, Ban, Loader2, Send } from "lucide-react";
+import { EmptyState, PageHeader, PageState } from "@/components/app/primitives";
+import { ErrorPanel, InlineError } from "@/components/community/communityParts";
 import { createHubBus } from "@/components/community/hub/HubContext";
 import { PersonAvatar } from "@/components/community/hub/parts";
 import { directMessagesApi } from "@/api/communityHubApi";
@@ -60,48 +60,53 @@ export default function CommunityMessagesPage() {
   if (error && !threads) return <ErrorPanel message={error} onRetry={loadThreads} />;
 
   return (
-    <div className="space-y-5">
-      <PageHeader eyebrow="Talent communities" title={<>Private <em>messages</em></>} subtitle="Talk one to one with people who share a community with you. Only the two of you can read a conversation." />
-      <div className="grid gap-4 md:grid-cols-[300px_1fr]">
-        <aside aria-label="Conversations" className={`${threadId ? "hidden md:block" : ""}`}>
-          {threads === null ? (
-            <Loading label="Loading conversations" />
-          ) : threads.length === 0 && !threadId ? (
-            <EmptyState icon={MessageSquare} title="No conversations yet" message="Open a member's profile in one of your communities and send them a message." action={<Link to="/candidate/communities" className="btn-secondary">Your communities</Link>} />
-          ) : (
-            <ul className="space-y-1.5">
-              {threads.map((t) => (
-                <li key={t.id}>
-                  <button
-                    type="button"
-                    onClick={() => open(t.id)}
-                    aria-current={t.id === threadId ? "true" : undefined}
-                    className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left ${t.id === threadId ? "border-ink bg-white" : "border-[var(--line)] bg-white hover:bg-stone-50"}`}
-                  >
-                    <PersonAvatar person={t.other} size={38} />
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center justify-between gap-2">
-                        <span className="truncate text-[13.5px] font-semibold text-ink">{t.other.fullName}</span>
-                        <span className="shrink-0 text-[11px] text-stone-400">{ago(t.lastMessageAt)}</span>
-                      </span>
-                      <span className="block truncate text-[12px] text-stone-500">{t.lastMessage?.body}</span>
-                    </span>
-                    {t.unread > 0 && <span className="rounded-full bg-brand px-1.5 text-[11px] font-semibold text-white" aria-label={`${t.unread} unread`}>{t.unread}</span>}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+    <div>
+      <PageHeader title="Messages" subtitle="Talk one to one with people who share a community with you. Only the two of you can read a conversation." />
+      {threads?.length === 0 && !threadId ? (
+        <aside aria-label="Conversations">
+          <EmptyState title="No conversations yet" message="Open a member's profile in one of your communities and send them a message." action={<Link to="/candidate/communities" className="btn-secondary">Your communities</Link>} />
         </aside>
+      ) : (
+        <div className="surface grid h-[clamp(420px,calc(100dvh-240px),760px)] overflow-hidden md:grid-cols-[280px_minmax(0,1fr)] lg:grid-cols-[320px_minmax(0,1fr)]">
+          <aside aria-label="Conversations" className={`min-h-0 overflow-y-auto md:border-r md:border-[var(--line)] ${threadId ? "hidden md:block" : ""}`}>
+            {threads === null ? <p role="status" className="flex items-center justify-center gap-2 p-10 text-[14px] text-stone-500"><Loader2 size={18} aria-hidden className="animate-spin" /> Loading conversations</p> : (
+              <ul className="divide-y divide-[var(--line)]">
+                {threads.map((t) => (
+                  <li key={t.id}>
+                    <button
+                      type="button"
+                      onClick={() => open(t.id)}
+                      aria-current={t.id === threadId ? "true" : undefined}
+                      className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors focus-visible:!outline-offset-[-2px] ${t.id === threadId ? "bg-stone-100" : "hover:bg-stone-50"}`}
+                    >
+                      <PersonAvatar person={t.other} size={40} />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-baseline justify-between gap-2">
+                          <span className="truncate text-[14px] font-medium leading-5 text-ink">{t.other.fullName}</span>
+                          <span className="shrink-0 text-[12px] text-stone-500">{ago(t.lastMessageAt)}</span>
+                        </span>
+                        <span className={`block truncate text-[13px] leading-5 ${t.unread > 0 ? "font-medium text-ink" : "text-stone-500"}`}>{t.lastMessage?.body}</span>
+                      </span>
+                      {t.unread > 0 && <span className="min-w-[20px] rounded-full bg-brand px-1.5 text-center text-[12px] font-semibold leading-5 text-ink" aria-label={`${t.unread} unread`}>{t.unread}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </aside>
 
-        <section className={`${threadId ? "" : "hidden md:block"}`} aria-label="Conversation">
-          {threadId ? (
-            <Conversation key={threadId} threadId={threadId} summary={current} bus={bus} onBack={() => open("")} onChanged={loadThreads} />
-          ) : (
-            <EmptyState icon={MessageSquare} title="Choose a conversation" message="Your messages appear here." />
-          )}
-        </section>
-      </div>
+          <section className={`min-h-0 min-w-0 ${threadId ? "" : "hidden md:block"}`} aria-label="Conversation">
+            {threadId ? (
+              <Conversation key={threadId} threadId={threadId} summary={current} bus={bus} onBack={() => open("")} onChanged={loadThreads} />
+            ) : (
+              <div className="flex h-full flex-col items-center justify-center p-8 text-center">
+                <h2 className="text-[16px] font-semibold text-ink">Choose a conversation</h2>
+                <p className="mt-1 text-[14px] text-stone-500">Your messages appear here.</p>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
     </div>
   );
 }
@@ -217,35 +222,31 @@ function Conversation({ threadId, summary, bus, onBack, onChanged }) {
   };
 
   return (
-    <div className="flex h-[min(70vh,640px)] flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-white">
-      <header className="flex items-center gap-3 border-b border-[var(--line)] px-3 py-2.5">
-        <button type="button" onClick={onBack} className="text-[12.5px] font-semibold text-brand md:hidden">Back</button>
-        {other && <PersonAvatar person={other} size={34} />}
-        <p className="min-w-0 flex-1 truncate text-[14px] font-semibold text-ink">{other?.fullName || "Conversation"}</p>
-        {other && (
-          <button type="button" onClick={toggleBlock} className="flex items-center gap-1.5 text-[12px] font-semibold text-stone-500 hover:text-red-700">
-            <Ban size={14} /> {blocked ? "Unblock" : "Block"}
-          </button>
-        )}
+    <div className="flex h-full flex-col">
+      <header className="flex min-h-[64px] items-center gap-3 border-b border-[var(--line)] px-4 py-2">
+        <button type="button" onClick={onBack} aria-label="Back to conversations" className="icon-btn -ml-2 flex h-11 w-11 items-center justify-center rounded-xl text-ink hover:bg-stone-100 md:hidden"><ArrowLeft size={20} /></button>
+        {other && <PersonAvatar person={other} size={36} />}
+        <p className="min-w-0 flex-1 truncate text-[16px] font-semibold text-ink">{other?.fullName || "Conversation"}</p>
+        {other && <button type="button" onClick={toggleBlock} className="btn-ghost"><Ban size={16} /> {blocked ? "Unblock" : "Block"}</button>}
       </header>
-      <div ref={box} onScroll={() => { const el = box.current; if (el) stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }} className="flex-1 space-y-2 overflow-y-auto px-3 py-3" aria-live="polite">
-        {rows === null && !error && <Loading label="Loading messages" />}
-        {hasMore && <button type="button" onClick={older} className="mx-auto block text-[12.5px] font-semibold text-brand hover:underline">Load earlier messages</button>}
+      <div ref={box} onScroll={() => { const el = box.current; if (el) stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }} className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-4" aria-live="polite">
+        {rows === null && !error && <PageState title="Loading messages" className="!border-0" />}
+        {hasMore && <button type="button" onClick={older} className="quiet-link mx-auto mb-4 block">Load earlier messages</button>}
         {rows?.map((m) => {
           const theirs = other && m.senderId === other.id;
           return (
             <div key={m.id} className={`flex ${theirs ? "justify-start" : "justify-end"}`}>
-              <div className={`max-w-[80%] rounded-2xl px-3 py-2 ${theirs ? "bg-stone-100 text-stone-800" : "bg-brand text-white"}`}>
-                <p className="whitespace-pre-line break-words text-[13.5px] leading-relaxed">{m.body}</p>
-                <p className={`mt-0.5 text-[10.5px] ${theirs ? "text-stone-400" : "text-white/70"}`}>{ago(m.createdAt)}</p>
+              <div className={`max-w-[min(80%,560px)] rounded-2xl px-4 py-2.5 ${theirs ? "bg-stone-100 text-ink" : "bg-ink text-white"}`}>
+                <p className="whitespace-pre-line text-[14px] leading-6 [overflow-wrap:anywhere]">{m.body}</p>
+                <p className={`text-[12px] leading-4 ${theirs ? "text-stone-500" : "text-white/70"}`}>{ago(m.createdAt)}</p>
               </div>
             </div>
           );
         })}
       </div>
-      {error && <div className="px-3"><InlineError message={error} /></div>}
+      {error && <div className="px-4 pb-3"><InlineError message={error} /></div>}
       {canMessage ? (
-        <form onSubmit={send} className="flex gap-2 border-t border-[var(--line)] p-3" aria-label="Send a private message">
+        <form onSubmit={send} className="flex items-end gap-2 border-t border-[var(--line)] p-3" aria-label="Send a private message">
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -254,14 +255,14 @@ function Conversation({ threadId, summary, bus, onBack, onChanged }) {
             maxLength={2000}
             aria-label="Message"
             placeholder="Write a message"
-            className="field !h-auto min-h-[40px] flex-1 py-2"
+            className="field !h-auto min-h-[var(--btn-h)] flex-1 resize-none py-2"
           />
-          <button type="submit" disabled={busy || !text.trim()} aria-label="Send message" className="btn-primary !h-10 shrink-0 disabled:opacity-50">
-            {busy ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
+          <button type="submit" disabled={busy || !text.trim()} aria-label="Send message" className="btn-primary w-[var(--btn-h)] shrink-0 !px-0">
+            {busy ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
           </button>
         </form>
       ) : (
-        <p className="border-t border-[var(--line)] p-3 text-[12.5px] text-stone-500">You can read this conversation, but you cannot send more messages: you no longer share a community, or one of you blocked the other.</p>
+        <p className="border-t border-[var(--line)] p-4 text-[14px] leading-6 text-stone-600">You can read this conversation, but you cannot send more messages: you no longer share a community, or one of you blocked the other.</p>
       )}
     </div>
   );

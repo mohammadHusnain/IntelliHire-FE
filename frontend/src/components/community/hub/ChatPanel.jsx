@@ -1,20 +1,21 @@
 // The group chat of a community: one room, newest at the bottom, earlier messages on request, live delivery.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Loader2, Search, Send, X } from "lucide-react";
-import { ActionDialog } from "@/components/admin/primitives";
-import { EmptyState } from "@/components/app/primitives";
+import { Search, X } from "lucide-react";
+import { ActionMenu, EmptyState } from "@/components/app/primitives";
 import { InlineError, Loading } from "@/components/community/communityParts";
 import { communityHubApi } from "@/api/communityHubApi";
 import { ago, hubErrorText, prependOlder, upsert, withoutId } from "@/lib/communityHub";
 import { useDebounced } from "@/hooks/useDebounced";
-import { toast } from "@/store/toastStore";
-import { MessageSquare } from "lucide-react";
 import { useHub, useHubEvents } from "./HubContext";
-import { MentionPicker } from "./Composer";
-import { MoreMenu, PersonAvatar, PersonName, ReasonDrawer } from "./parts";
+import ContentDialog from "./ContentDialog";
+import { PersonAvatar, PersonName } from "./parts";
+import WriteBar from "./WriteBar";
+
+/** The same person going on within five minutes: their name is not said again. */
+const goesOn = (before, m) => Boolean(before?.sender && before.sender.id === m.sender?.id && !m.replyTo && new Date(m.createdAt) - new Date(before.createdAt) < 5 * 60000);
 
 export default function ChatPanel({ onRead }) {
-  const { communityId, me, isTeam, canWrite, writeNotice, openProfile } = useHub();
+  const { communityId, me, isTeam, canWrite, openProfile } = useHub();
   const [rows, setRows] = useState(null);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState("");
@@ -123,142 +124,92 @@ export default function ChatPanel({ onRead }) {
     }
   };
 
-  const gone = (id) => setRows((current) => withoutId(current || [], id));
-
   return (
-    <section aria-label="Group chat" className="flex h-[min(70vh,640px)] flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-white">
-      <div className="flex items-center gap-2 border-b border-[var(--line)] px-3 py-2">
+    <section aria-label="Group chat" className="surface flex h-[clamp(440px,calc(100dvh-300px),760px)] flex-col overflow-hidden">
+      <div className="flex min-h-[60px] items-center gap-2 border-b border-[var(--line)] py-2 pl-4 pr-2 sm:pl-5">
         {searching ? (
           <>
-            <input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search the chat" placeholder="Search messages or people" className="field !h-9 flex-1" />
-            <button type="button" aria-label="Close search" onClick={() => { setSearch(""); setSearching(false); }} className="icon-btn flex h-8 w-8 items-center justify-center rounded-full text-stone-500 hover:bg-stone-100"><X size={16} /></button>
+            <input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search the chat" placeholder="Search messages or people" className="field flex-1" />
+            <button type="button" aria-label="Close search" onClick={() => { setSearch(""); setSearching(false); }} className="btn-icon"><X size={18} /></button>
           </>
         ) : (
           <>
-            <p className="flex-1 text-[13px] font-semibold text-ink">{me.community.name} chat</p>
-            <button type="button" aria-label="Search the chat" onClick={() => setSearching(true)} className="icon-btn flex h-8 w-8 items-center justify-center rounded-full text-stone-500 hover:bg-stone-100"><Search size={16} /></button>
+            <h2 className="min-w-0 flex-1 truncate text-[16px] font-semibold text-ink">{me.community.name} chat</h2>
+            <button type="button" aria-label="Search the chat" onClick={() => setSearching(true)} className="btn-icon"><Search size={18} /></button>
           </>
         )}
       </div>
 
-      <div ref={box} onScroll={onScroll} className="flex-1 space-y-3 overflow-y-auto px-3 py-3" aria-live="polite">
+      <div ref={box} onScroll={onScroll} className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 sm:px-5" aria-live="polite">
         {rows === null && !error && <Loading label="Loading the chat" />}
         {error && <InlineError message={error} onRetry={load} />}
-        {hasMore && <button type="button" onClick={older} className="mx-auto block text-[12.5px] font-semibold text-brand hover:underline">Load earlier messages</button>}
+        {hasMore && <button type="button" onClick={older} className="quiet-link mx-auto mb-4">Load earlier messages</button>}
         {rows?.length === 0 && (
-          <EmptyState icon={MessageSquare} title={q ? "No messages match" : "No messages yet"} message={q ? "Try a different word or name." : "Say hello. Everyone in the community can read this chat."} />
+          <EmptyState className="flex-1 !border-0" title={q ? "No messages match" : "No messages yet"} message={q ? "Try a different word or name." : "Say hello. Everyone in the community can read this chat."} />
         )}
-        {rows?.map((m) => {
+        {rows?.map((m, i) => {
           const mine = m.sender?.id === me.userId;
+          const again = goesOn(rows[i - 1], m);
           return (
-            <div key={m.id} className="flex gap-2.5">
-              <PersonAvatar person={m.sender} size={30} onClick={() => openProfile(m.sender?.id)} />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <PersonName person={m.sender} onOpen={() => openProfile(m.sender?.id)} />
-                  <span className="text-[11px] text-stone-400">{ago(m.createdAt)}</span>
-                  <span className="ml-auto">
-                    <MoreMenu
-                      label="Message actions"
-                      items={[
-                        canWrite && { label: "Reply", onClick: () => setReplyTo(m) },
-                        mine && { label: "Delete", danger: true, onClick: () => setDialog({ kind: "delete", message: m }) },
-                        isTeam && !mine && { label: "Remove (moderator)", danger: true, onClick: () => setDialog({ kind: "remove", message: m }) },
-                        !mine && { label: "Report", onClick: () => setDialog({ kind: "report", message: m }) },
-                      ]}
-                    />
-                  </span>
-                </div>
-                {m.replyTo && (
-                  <p className="mb-0.5 truncate rounded-lg border-l-2 border-stone-300 bg-stone-50 px-2 py-1 text-[11.5px] text-stone-500">
-                    {m.replyTo.senderName}: {m.replyTo.body}
+            <div key={m.id} className={`flex gap-3 ${mine ? "justify-end" : ""} ${again ? "mt-1" : i ? "mt-5" : ""}`}>
+              {!mine && (again ? <span className="w-8 shrink-0" /> : <PersonAvatar person={m.sender} size={32} onClick={() => openProfile(m.sender?.id)} />)}
+              <div className="min-w-0 max-w-[600px]">
+                {!again && (
+                  <p className={`mb-1 flex flex-wrap items-center gap-x-2 text-[13px] leading-5 text-stone-500 ${mine ? "justify-end" : ""}`}>
+                    {mine ? <span className="font-medium text-ink">You</span> : <PersonName person={m.sender} onOpen={() => openProfile(m.sender?.id)} />}
+                    <span>{ago(m.createdAt)}</span>
                   </p>
                 )}
-                <p className="whitespace-pre-line break-words text-[13.5px] leading-relaxed text-stone-700">{m.body}</p>
+                <div className={`flex items-start gap-1 ${mine ? "flex-row-reverse" : ""}`}>
+                  <div className={`min-w-0 rounded-2xl px-4 py-2 ${mine ? "bg-ink text-white" : "bg-stone-100 text-ink"}`}>
+                    {m.replyTo && (
+                      <p className={`mb-1 truncate border-l-2 pl-2 text-[13px] leading-5 ${mine ? "border-white/40 text-white/80" : "border-stone-400 text-stone-600"}`}>
+                        {m.replyTo.senderName}: {m.replyTo.body}
+                      </p>
+                    )}
+                    <p className="whitespace-pre-line text-[14px] leading-6 [overflow-wrap:anywhere]">{m.body}</p>
+                  </div>
+                  <ActionMenu
+                    label="Message actions"
+                    className="shrink-0"
+                    items={[
+                      canWrite && { label: "Reply", onSelect: () => setReplyTo(m) },
+                      mine && { label: "Delete", danger: true, onSelect: () => setDialog({ ask: "delete", message: m }) },
+                      isTeam && !mine && { label: "Remove (moderator)", danger: true, onSelect: () => setDialog({ ask: "remove", message: m }) },
+                      !mine && { label: "Report", onSelect: () => setDialog({ ask: "report", message: m }) },
+                    ]}
+                  />
+                </div>
               </div>
             </div>
           );
         })}
       </div>
 
-      {canWrite ? (
-        <form onSubmit={send} className="space-y-1.5 border-t border-[var(--line)] p-3" aria-label="Send a message">
-          {replyTo && (
-            <p className="flex items-center gap-2 text-[12px] text-stone-500">
-              Replying to <strong className="text-ink">{replyTo.sender?.fullName}</strong>
-              <button type="button" onClick={() => setReplyTo(null)} className="font-semibold text-brand hover:underline">Cancel</button>
-            </p>
-          )}
-          <div className="flex gap-2">
-            <textarea
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form.requestSubmit(); } }}
-              rows={1}
-              maxLength={me.limits?.chatChars || 1000}
-              aria-label="Message"
-              placeholder="Write a message"
-              className="field !h-auto min-h-[40px] flex-1 py-2"
-            />
-            <button type="submit" disabled={busy || !text.trim()} aria-label="Send message" className="btn-primary !h-10 shrink-0 disabled:opacity-50">
-              {busy ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
-            </button>
-          </div>
-          <MentionPicker value={mentions} onChange={setMentions} />
-          {problem && <InlineError message={problem} />}
-        </form>
-      ) : (
-        <p className="border-t border-[var(--line)] p-3 text-[12.5px] text-stone-500">{writeNotice}</p>
-      )}
+      <div className="border-t border-[var(--line)] p-3">
+        {canWrite ? (
+          <WriteBar
+            name="Message"
+            label="Send a message"
+            placeholder="Write a message"
+            max={me.limits?.chatChars || 1000}
+            text={text}
+            onText={setText}
+            onSubmit={send}
+            busy={busy}
+            replyTo={replyTo && (replyTo.sender?.fullName || "a former member")}
+            onCancelReply={() => setReplyTo(null)}
+            mentions={mentions}
+            onMentions={setMentions}
+            problem={problem}
+            enterSends
+          />
+        ) : (
+          <p className="px-1 py-1 text-[14px] leading-6 text-stone-500">You can read the chat but not write in it.</p>
+        )}
+      </div>
 
-      {dialog?.kind === "delete" && (
-        <ActionDialog
-          title="Delete your message?"
-          message="It will disappear for everyone."
-          confirmLabel="Delete"
-          tone="danger"
-          onClose={() => setDialog(null)}
-          onConfirm={async () => {
-            try {
-              await communityHubApi.deleteChat(communityId, dialog.message.id);
-              gone(dialog.message.id);
-            } catch (e) {
-              toast({ title: hubErrorText(e), type: "error" });
-            }
-            setDialog(null);
-          }}
-        />
-      )}
-      {dialog?.kind === "remove" && (
-        <ReasonDrawer
-          title="Remove this message"
-          subtitle={dialog.message.sender?.fullName}
-          intro="The sender is told why. The message is hidden for everyone."
-          placeholder="Why is it being removed?"
-          confirmLabel="Remove message"
-          onClose={() => setDialog(null)}
-          onSubmit={async ({ reason }) => {
-            await communityHubApi.removeChat(communityId, dialog.message.id, reason);
-            gone(dialog.message.id);
-            setDialog(null);
-          }}
-        />
-      )}
-      {dialog?.kind === "report" && (
-        <ReasonDrawer
-          title="Report this message"
-          subtitle={dialog.message.sender?.fullName}
-          intro="The community team and the platform admins will look at it. The sender is not told who reported it."
-          label="What is wrong?"
-          confirmLabel="Send report"
-          onClose={() => setDialog(null)}
-          onSubmit={async ({ reason }) => {
-            await communityHubApi.report(communityId, { targetType: "message", targetId: dialog.message.id, reason });
-            toast({ title: "Reported", message: "Thank you. The team will take a look." });
-            setDialog(null);
-          }}
-        />
-      )}
+      {dialog && <ContentDialog ask={dialog.ask} type="message" id={dialog.message.id} author={dialog.message.sender?.fullName} onGone={() => setRows((current) => withoutId(current || [], dialog.message.id))} onClose={() => setDialog(null)} />}
     </section>
   );
 }
