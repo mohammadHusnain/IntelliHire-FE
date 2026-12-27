@@ -2,13 +2,14 @@
 // (`remaining_seconds`), saves every pick as it is made, and sends the final submit when the candidate presses the
 // button or the countdown reaches zero. Closing or reloading the tab loses nothing: starting again resumes the sitting.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Check, CloudOff, Loader2, Send, Timer } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ChevronDown, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { Notice, PageState } from "@/components/app/primitives";
 import ConfirmDialog from "@/components/shared/ConfirmDialog";
-import { Busy, Err } from "@/components/candidate/assessments/parts";
+import { SaveState, TimeLeft } from "@/components/candidate/SittingHeader";
 import { assessmentsApi as api } from "@/api/assessmentsApi";
 import { useCountdown } from "@/hooks/useCountdown";
-import { OPTION_LETTERS, answeredCount, formatClock, paletteState, pendingItems } from "@/lib/assessments";
+import { OPTION_LETTERS, answeredCount, paletteState, pendingItems } from "@/lib/assessments";
 import { toast } from "@/store/toastStore";
 
 const SAVE_DELAY_MS = 500;
@@ -28,6 +29,7 @@ export default function AssessmentTakePage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [announce, setAnnounce] = useState("");
+  const [listOpen, setListOpen] = useState(false);
   const [left, startCountdown] = useCountdown();
   const [clockOn, setClockOn] = useState(false);
 
@@ -187,13 +189,14 @@ export default function AssessmentTakePage() {
   }, [load.status, attempt, current]);
 
   if (load.status === "error") {
+    const gone = load.error.status === 404;
     return (
       <div className="mx-auto max-w-lg p-6">
-        <Err message={load.error.status === 404 ? "This test was not found." : load.error.message} onRetry={load.error.status === 404 ? undefined : retryLoad} />
+        <PageState kind="error" message={gone ? "This test was not found." : load.error.message} onRetry={gone ? undefined : retryLoad} action={<Link to="/candidate/assessments" className="btn-secondary">All assessments</Link>} />
       </div>
     );
   }
-  if (load.status !== "ready" || !attempt) return <Busy label="Loading your test" />;
+  if (load.status !== "ready" || !attempt) return <div className="mx-auto max-w-lg p-6"><PageState title="Loading your test" /></div>;
 
   const questions = attempt.questions;
   const question = questions[current];
@@ -201,77 +204,77 @@ export default function AssessmentTakePage() {
   const unanswered = questions.length - done;
   const low = left > 0 && left <= LOW_SECONDS;
   const picked = answers[question.id];
+  const last = current === questions.length - 1;
 
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--bg,#faf9f7)]">
-      <header className="sticky top-0 z-20 border-b border-[var(--line)] bg-white/95">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+    <div className="flex min-h-dvh flex-col bg-stone-50">
+      <header className="sticky top-0 z-30 border-b border-[var(--line)] bg-white">
+        <div className="mx-auto flex max-w-[1104px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[14px] font-semibold text-ink">{attempt.title}</p>
-            <p className="text-[12px] text-stone-500" aria-live="polite">
-              Question {current + 1} of {questions.length} · {done} answered
-            </p>
+            <p className="truncate text-[14px] font-semibold leading-5 text-ink">{attempt.title}</p>
+            <p className="text-[13px] leading-5 text-stone-500" aria-live="polite">Question {current + 1} of {questions.length}, {done} answered</p>
           </div>
-          <span className="flex items-center gap-1.5 text-[12px] text-stone-500" aria-live="polite">
-            {saveState === "error" ? <><CloudOff size={14} className="text-red-600" /> Not saved, retrying</> : saveState === "saving" ? <><Loader2 size={14} className="animate-spin" /> Saving</> : <><Check size={14} className="text-emerald-600" /> Saved</>}
-          </span>
+          <SaveState state={saveState} />
           <span aria-hidden="true" className="basis-full sm:hidden" />
-          <span role="timer" aria-label="Time left" className={`mr-auto flex items-center gap-1.5 sm:mr-0 rounded-full px-3.5 py-1.5 text-[15px] font-semibold tabular-nums ${low ? "bg-red-50 text-red-700" : "bg-stone-100 text-ink"}`}>
-            <Timer size={15} /> {formatClock(left)}
-          </span>
-          <button type="button" onClick={() => setConfirm(true)} disabled={submitting} className="btn-primary !h-10">
-            {submitting ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />} Submit
-          </button>
+          <TimeLeft seconds={left} low={low} />
+          <button type="button" onClick={() => setConfirm(true)} disabled={submitting} className="btn-secondary">{submitting && <Loader2 size={16} className="animate-spin" />} Submit</button>
         </div>
-        <div className="h-1 bg-stone-100" aria-hidden><div className="h-full bg-brand transition-[width]" style={{ width: `${(done / questions.length) * 100}%` }} /></div>
+        <div className="h-1 bg-stone-100" aria-hidden><div className="h-full bg-ink" style={{ width: `${(done / questions.length) * 100}%` }} /></div>
       </header>
 
       <span className="sr-only" role="status" aria-live="assertive">{announce}</span>
 
-      <main className="mx-auto grid w-full max-w-6xl flex-1 gap-6 px-4 py-6 lg:grid-cols-[1fr_260px]">
-        <section aria-labelledby="question-text" className="rounded-[20px] border border-[var(--line)] bg-white p-6 shadow-sm sm:p-8">
-          <p className="text-[12px] font-medium text-stone-500">{question.topic}</p>
-          <h1 id="question-text" className="mt-2 whitespace-pre-line text-[19px] font-semibold leading-snug text-ink">{question.text}</h1>
-          <div role="radiogroup" aria-labelledby="question-text" className="mt-6 space-y-3">
-            {question.options.map((option, index) => {
-              const on = picked === index;
-              return (
-                <button key={index} type="button" role="radio" aria-checked={on} onClick={() => choose(question, index)} disabled={submitting}
-                  className={`flex w-full items-start gap-3 rounded-2xl border p-4 text-left text-[14.5px] transition ${on ? "border-brand bg-brand-soft text-ink" : "border-[var(--line)] bg-white text-stone-700 hover:border-stone-400"}`}>
-                  <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12.5px] font-bold ${on ? "bg-brand text-white" : "bg-stone-100 text-stone-600"}`}>{OPTION_LETTERS[index]}</span>
-                  <span className="whitespace-pre-line pt-0.5">{option}</span>
-                </button>
-              );
-            })}
+      <main className="mx-auto flex w-full max-w-[1104px] flex-1 flex-col gap-4 px-4 pt-4 sm:px-6 sm:pt-8 lg:grid lg:content-start lg:grid-cols-[minmax(0,1fr)_240px] lg:items-start lg:gap-8">
+        <div className="flex min-w-0 flex-1 flex-col lg:block">
+          <section aria-labelledby="question-text" className="surface mb-4 p-5 sm:p-8">
+            <p className="text-[13px] leading-5 text-stone-500">{question.topic}</p>
+            <h1 id="question-text" className="mt-1 whitespace-pre-line text-[20px] font-semibold leading-7 text-ink [overflow-wrap:anywhere]">{question.text}</h1>
+            <div role="radiogroup" aria-labelledby="question-text" className="mt-6 space-y-3">
+              {question.options.map((option, index) => {
+                const on = picked === index;
+                return (
+                  <button key={index} type="button" role="radio" aria-checked={on} onClick={() => choose(question, index)} disabled={submitting}
+                    className={`flex min-h-[56px] w-full items-center gap-4 rounded-2xl border px-4 py-3 text-left text-[14px] leading-6 transition-colors ${on ? "border-ink bg-stone-50 text-ink shadow-[inset_0_0_0_1px_#0D0D0D]" : "border-[#D6D3D1] bg-white text-stone-700 hover:border-[#A8A29E] hover:text-ink"}`}>
+                    <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold ${on ? "bg-ink text-white" : "bg-stone-100 text-stone-600"}`}>{OPTION_LETTERS[index]}</span>
+                    <span className="min-w-0 whitespace-pre-line [overflow-wrap:anywhere]">{option}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-5 text-[13px] leading-5 text-stone-500">Choose the option again to clear your answer.<span className="hidden lg:inline"> On a keyboard: 1 to 4 to answer, the left and right arrow keys to move.</span></p>
+          </section>
+          {submitError && <Notice tone="danger" className="mb-4">{submitError}</Notice>}
+          <div className="action-bar !z-10 !mt-auto flex gap-3 sm:!-mx-6 sm:!px-6 lg:!static lg:!mx-0 lg:justify-between lg:!border-0 lg:!bg-transparent lg:!px-0">
+            <button type="button" onClick={() => setCurrent((c) => c - 1)} disabled={current === 0} className="btn-secondary lg:!w-auto"><ChevronLeft size={16} /> Previous</button>
+            {last
+              ? <button type="button" onClick={() => setConfirm(true)} disabled={submitting} className="btn-primary lg:!w-auto">Finish</button>
+              : <button type="button" onClick={() => setCurrent((c) => c + 1)} className="btn-primary lg:!w-auto">Next <ChevronRight size={16} /></button>}
           </div>
-          <p className="mt-4 text-[12px] text-stone-400">Choose the option again to clear your answer. Shortcuts: 1–4 to answer, ← → to move.</p>
-          <div className="mt-6 flex items-center justify-between">
-            <button type="button" onClick={() => setCurrent((c) => c - 1)} disabled={current === 0} className="btn-secondary"><ChevronLeft size={16} /> Previous</button>
-            {current < questions.length - 1
-              ? <button type="button" onClick={() => setCurrent((c) => c + 1)} className="btn-primary">Next <ChevronRight size={16} /></button>
-              : <button type="button" onClick={() => setConfirm(true)} disabled={submitting} className="btn-primary">Finish <Send size={15} /></button>}
-          </div>
-        </section>
+        </div>
 
-        <aside aria-label="Question navigator" className="h-fit rounded-[20px] border border-[var(--line)] bg-white p-5 shadow-sm lg:sticky lg:top-24">
-          <p className="text-[13px] font-semibold text-ink">Questions</p>
-          <div className="mt-3 grid grid-cols-5 gap-2">
-            {questions.map((q, i) => {
-              const state = paletteState(q, answers, i === current);
-              return (
-                <button key={q.id} type="button" onClick={() => setCurrent(i)} aria-label={`Question ${i + 1}, ${state === "open" ? "unanswered" : state === "answered" ? "answered" : "current"}`}
-                  aria-current={i === current ? "true" : undefined}
-                  className={`h-9 rounded-lg border text-[12.5px] font-semibold ${state === "current" ? "border-ink bg-ink text-white" : state === "answered" ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-[var(--line)] bg-white text-stone-500"}`}>
-                  {i + 1}
-                </button>
-              );
-            })}
+        <aside aria-label="Question navigator" className="order-first lg:sticky lg:top-[104px] lg:order-none">
+          <button type="button" aria-expanded={listOpen} aria-controls="question-list" onClick={() => setListOpen((v) => !v)} className="btn-secondary w-full justify-between lg:!hidden">
+            All questions <ChevronDown size={16} aria-hidden className={`transition-transform duration-150 ${listOpen ? "rotate-180" : ""}`} />
+          </button>
+          <div id="question-list" className={`${listOpen ? "mt-2" : "hidden"} surface p-4 lg:mt-0 lg:block`}>
+            <p className="text-[14px] font-semibold text-ink">Questions</p>
+            <div className="mt-3 grid grid-cols-6 gap-2 sm:grid-cols-10 lg:grid-cols-5">
+              {questions.map((q, i) => {
+                const state = paletteState(q, answers, i === current);
+                return (
+                  <button key={q.id} type="button" onClick={() => { setCurrent(i); setListOpen(false); }} aria-label={`Question ${i + 1}, ${state === "open" ? "unanswered" : state === "answered" ? "answered" : "current"}`}
+                    aria-current={i === current ? "true" : undefined}
+                    className={`h-11 rounded-xl border text-[13px] font-medium tabular-nums transition-colors lg:h-9 ${state === "current" ? "border-ink bg-ink text-white" : state === "answered" ? "border-transparent bg-[#E7E5E4] text-ink" : "border-[#D6D3D1] bg-white text-stone-500 hover:border-[#A8A29E]"}`}>
+                    {i + 1}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-stone-500">
+              <span className="flex items-center gap-2"><i className="h-3 w-3 rounded bg-[#E7E5E4]" /> Answered</span>
+              <span className="flex items-center gap-2"><i className="h-3 w-3 rounded border border-[#D6D3D1]" /> Not answered</span>
+            </div>
           </div>
-          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-stone-500">
-            <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-emerald-200" /> Answered</span>
-            <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm border border-stone-300" /> Not answered</span>
-          </div>
-          {submitError && <Err message={submitError} />}
         </aside>
       </main>
 

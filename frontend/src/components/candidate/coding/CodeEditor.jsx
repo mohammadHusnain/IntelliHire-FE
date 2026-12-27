@@ -22,19 +22,21 @@ const LANGUAGE = {
 };
 
 const FIXED_HEIGHT = EditorView.theme({
-  "&": { fontSize: "13.5px", borderRadius: "12px", overflow: "hidden" },
+  "&": { fontSize: "13px", borderRadius: "8px", overflow: "hidden" },
   ".cm-scroller": { fontFamily: "var(--font-mono)", lineHeight: "1.55" },
-  ".cm-gutters": { background: "#faf9f7", border: "none" },
+  ".cm-gutters": { background: "#FAFAF9", color: "#78716C", border: "none" },
 });
 
+/** `height` "100%" fills the place it is given. */
 export default function CodeEditor({ value, onChange, mode = "python", readOnly = false, height = "420px", label = "Code editor" }) {
   const extensions = useMemo(
     () => [...(LANGUAGE[mode] || LANGUAGE.python)(), FIXED_HEIGHT, EditorView.lineWrapping, keymap.of([indentWithTab]), EditorView.contentAttributes.of({ "aria-label": label })],
     [mode, label],
   );
   return (
-    <div className="overflow-hidden rounded-xl border border-[var(--line)] bg-white" data-testid="code-editor">
+    <div className={`overflow-hidden rounded-xl border border-[var(--line)] bg-white ${height === "100%" ? "h-full" : ""}`} data-testid="code-editor">
       <CodeMirror
+        className={height === "100%" ? "h-full" : undefined}
         value={value}
         height={height}
         extensions={extensions}

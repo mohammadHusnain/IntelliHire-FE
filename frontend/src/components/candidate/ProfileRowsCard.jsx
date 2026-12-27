@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
-import { Card, CardHeader } from "@/components/app/primitives";
+import { Card, CardHeader, FormField } from "@/components/app/primitives";
 import AuthField from "@/components/shared/AuthField";
 import { mapFieldErrors, profileApi } from "@/api/profileApi";
 import { toast } from "@/store/toastStore";
 
 const MAX_ROWS = 50;
+
+// The server sends a plain day ("2024-07-08"); the time keeps it in the right month everywhere.
+const month = (day) => (day ? new Date(`${day}T00:00`).toLocaleDateString("en-GB", { month: "short", year: "numeric" }) : "");
 
 const EDUCATION = {
   title: "Education",
@@ -22,7 +25,7 @@ const EDUCATION = {
     { name: "grade", label: "Grade" },
   ],
   numeric: ["start_year", "end_year"],
-  summary: (r) => ({ title: [r.degree, r.field_of_study].filter(Boolean).join(", ") || r.institution, meta: `${r.institution} · ${r.start_year}–${r.end_year ?? "present"}` }),
+  summary: (r) => ({ title: [r.degree, r.field_of_study].filter(Boolean).join(", ") || r.institution, meta: `${r.institution}, ${r.start_year} to ${r.end_year ?? "present"}` }),
 };
 
 const EXPERIENCE = {
@@ -39,7 +42,7 @@ const EXPERIENCE = {
     { name: "description", label: "What you did", textarea: true },
   ],
   numeric: [],
-  summary: (r) => ({ title: r.position, meta: `${r.company} · ${r.start_date} – ${r.is_current ? "present" : r.end_date}` }),
+  summary: (r) => ({ title: r.position, meta: `${r.company}, ${month(r.start_date)} to ${r.is_current ? "present" : month(r.end_date)}` }),
 };
 
 function toPayload(config, values) {
@@ -121,44 +124,40 @@ function RowsCard({ config, rows, onRowsChange }) {
     }
   };
 
+  const iconButton = "icon-btn flex h-[var(--btn-h)] w-[var(--btn-h)] items-center justify-center rounded-xl text-stone-500 hover:bg-stone-100 hover:text-ink disabled:opacity-50";
+
   return (
-    <Card className="p-6">
+    <Card className="p-5 sm:p-6">
       <CardHeader
         title={config.title}
         subtitle={config.subtitle}
-        action={
-          editing === null && (
-            <button type="button" onClick={() => open(null)} disabled={full} className="btn-secondary !h-9 !px-3 text-[13px] disabled:opacity-50">
-              <Plus size={14} /> Add
-            </button>
-          )
-        }
+        action={editing === null && <button type="button" onClick={() => open(null)} disabled={full} aria-label={`Add ${config.noun}`} className="btn-secondary"><Plus size={16} /> Add</button>}
       />
 
-      {rows.length === 0 && editing === null && <p className="mt-5 text-[13.5px] text-stone-500">Nothing added yet.</p>}
+      {rows.length === 0 && editing === null && <p className="mt-4 text-[14px] text-stone-500">Nothing added yet.</p>}
 
-      <ul className="mt-5 space-y-2">
-        {rows.map((row) => {
-          const { title, meta } = config.summary(row);
-          return (
-            <li key={row.id} className="flex items-start gap-3 rounded-2xl border border-[var(--line)] p-3.5">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[14px] font-semibold text-ink">{title}</p>
-                <p className="truncate text-[12.5px] text-stone-500">{meta}</p>
-              </div>
-              <button type="button" onClick={() => open(row)} aria-label={`Edit ${title}`} className="icon-btn flex h-8 w-8 items-center justify-center rounded-full text-stone-500 hover:bg-stone-100">
-                <Pencil size={14} />
-              </button>
-              <button type="button" onClick={() => remove(row.id)} disabled={removing === row.id} aria-label={`Delete ${title}`} className="icon-btn flex h-8 w-8 items-center justify-center rounded-full text-stone-500 hover:bg-red-50 hover:text-red-600">
-                {removing === row.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      {rows.length > 0 && (
+        <ul className="mt-4 divide-y divide-[var(--line)] border-t border-[var(--line)]">
+          {rows.map((row) => {
+            const { title, meta } = config.summary(row);
+            return (
+              <li key={row.id} className="flex items-center gap-2 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[14px] font-medium leading-5 text-ink [overflow-wrap:anywhere]">{title}</p>
+                  <p className="text-[13px] leading-5 text-stone-500 [overflow-wrap:anywhere]">{meta}</p>
+                </div>
+                <button type="button" onClick={() => open(row)} aria-label={`Edit ${title}`} className={iconButton}><Pencil size={16} /></button>
+                <button type="button" onClick={() => remove(row.id)} disabled={removing === row.id} aria-label={`Delete ${title}`} className={iconButton}>
+                  {removing === row.id ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
       {editing !== null && (
-        <form onSubmit={save} noValidate className="mt-5 grid grid-cols-1 gap-4 rounded-2xl border border-[var(--line)] bg-stone-50/60 p-4 sm:grid-cols-2">
+        <form onSubmit={save} noValidate className="mt-4 grid gap-x-4 gap-y-5 border-t border-[var(--line)] pt-5 sm:grid-cols-2">
           {config.fields.map((field) => {
             if (field.hideWhenCurrent && values.is_current) return null;
             const common = {
@@ -170,28 +169,27 @@ function RowsCard({ config, rows, onRowsChange }) {
                 setErrors((er) => ({ ...er, [field.name]: "" }));
               },
             };
+            const id = `${config.noun}-${field.name}`;
             return field.textarea ? (
               <div key={field.name} className="sm:col-span-2">
-                <label className="mb-1.5 block text-[13px] font-medium text-stone-700">{field.label}</label>
-                <textarea rows={3} {...{ value: common.value, onChange: common.onChange }} className="field !h-auto resize-none py-3" aria-invalid={common.error ? "true" : undefined} />
-                {common.error && <p role="alert" className="mt-1.5 text-[12.5px] text-red-600">{common.error}</p>}
+                <FormField label={field.label} htmlFor={id} error={common.error}>
+                  <textarea id={id} rows={3} value={common.value} onChange={common.onChange} className="field !h-auto resize-none py-3" aria-invalid={common.error ? "true" : undefined} />
+                </FormField>
               </div>
             ) : (
               <AuthField key={field.name} type={field.type || "text"} {...common} />
             );
           })}
           {config === EXPERIENCE && (
-            <label className="flex items-center gap-2 text-[13.5px] text-stone-700 sm:col-span-2">
-              <input type="checkbox" checked={values.is_current} onChange={(e) => setValues((v) => ({ ...v, is_current: e.target.checked, end_date: e.target.checked ? "" : v.end_date }))} />
+            <label className="flex min-h-[44px] items-center gap-3 text-[14px] text-stone-700 sm:col-span-2">
+              <input type="checkbox" checked={values.is_current} onChange={(e) => setValues((v) => ({ ...v, is_current: e.target.checked, end_date: e.target.checked ? "" : v.end_date }))} className="h-4 w-4 accent-[#0D0D0D]" />
               I currently work here
             </label>
           )}
-          {errors.non_field_errors && <p role="alert" className="text-[12.5px] text-red-600 sm:col-span-2">{errors.non_field_errors}</p>}
+          {errors.non_field_errors && <p role="alert" className="text-[13px] text-red-700 sm:col-span-2">{errors.non_field_errors}</p>}
           <div className="flex justify-end gap-2 sm:col-span-2">
-            <button type="button" onClick={close} className="btn-secondary !h-9">Cancel</button>
-            <button type="submit" disabled={busy} className="btn-primary !h-9">
-              {busy ? <><Loader2 size={15} className="animate-spin" /> Saving…</> : "Save"}
-            </button>
+            <button type="button" onClick={close} className="btn-ghost">Cancel</button>
+            <button type="submit" disabled={busy} className="btn-dark">{busy ? <><Loader2 size={16} className="animate-spin" /> Saving…</> : "Save"}</button>
           </div>
         </form>
       )}

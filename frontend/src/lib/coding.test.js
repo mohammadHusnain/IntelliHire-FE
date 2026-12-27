@@ -46,7 +46,7 @@ describe("coding labels and messages", () => {
 
   it("titles a challenge that has no title yet", () => {
     expect(challengeTitle({ title: "Two Sum" })).toBe("Two Sum");
-    expect(challengeTitle({ title: "", language: "java", difficulty: "advanced" })).toBe("Java · Advanced challenge");
+    expect(challengeTitle({ title: "", language: "java", difficulty: "advanced" })).toBe("Advanced Java challenge");
   });
 
   it("turns server codes into sentences, and never shows a raw code", () => {

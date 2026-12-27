@@ -2,9 +2,9 @@
 // resumes) a sitting, and lists the finished attempts so the candidate can see whether they improved.
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { AlertTriangle, Loader2, Play, RefreshCw } from "lucide-react";
-import { Badge, Card, CardHeader, PageHeader, StatStrip, StatTile } from "@/components/app/primitives";
-import { Busy, Err, ScoreBadge, StatusBadge } from "@/components/candidate/coding/parts";
+import { Loader2 } from "lucide-react";
+import { Badge, Card, CardHeader, FactList, Notice, PageHeader, PageState, Row, RowList, ScoreMark, SideLayout } from "@/components/app/primitives";
+import { StatusBadge } from "@/components/candidate/coding/parts";
 import { codingApi as api } from "@/api/codingApi";
 import { useRemote } from "@/hooks/useRemote";
 import { challengeTitle, difficultyLabel, formatScore, formatTaken, generationMessage, kindLabel, languageLabel, RATING_LABEL } from "@/lib/coding";
@@ -52,85 +52,81 @@ export default function CodingDetailPage() {
     }
   };
 
-  if (remote.status === "error" && !c) return <Err message={remote.error.status === 404 ? "This challenge was not found." : remote.error.message} onRetry={remote.reload} />;
-  if (!c) return <Busy label="Loading the challenge" />;
+  const all = <Link to="/candidate/coding" className="btn-secondary">All challenges</Link>;
+  if (remote.status === "error" && !c) return <PageState kind="error" message={remote.error.status === 404 ? "This challenge was not found." : remote.error.message} onRetry={remote.reload} action={all} />;
+  if (!c) return <PageState title="Loading the challenge" />;
 
   const ready = c.generation_status === "ready";
   const resuming = !!c.open_attempt_id;
 
+  const facts = (
+    <Card className="p-5">
+      <FactList items={[
+        ["Language", languageLabel(c.language)],
+        ["Kind", kindLabel(c.kind)],
+        ["Level", difficultyLabel(c.difficulty)],
+        ["Time allowed", `${c.duration_minutes} min`],
+        ["Tests", ready && c.tests_count],
+        ["Best score", c.best_score != null && formatScore(c.best_score)],
+        ["Attempts", c.attempts_count || "Not attempted yet"],
+        ["Status", <StatusBadge key="s" status={c.status} />],
+        ["Created", formatDate(c.created_at)],
+      ]} />
+    </Card>
+  );
+  const bar = ready && (
+    <button type="button" onClick={start} disabled={busy === "start"} className="btn-primary btn-lg w-full">
+      {busy === "start" && <Loader2 size={16} className="animate-spin" />} {resuming ? "Resume challenge" : c.attempts_count ? "Try again" : "Start challenge"}
+    </button>
+  );
+
   return (
-    <div className="space-y-6">
-      <PageHeader context={languageLabel(c.language)} title={challengeTitle(c)} subtitle={`${difficultyLabel(c.difficulty)} · ${kindLabel(c.kind)}${c.topic ? ` · ${c.topic}` : ""}`}
-        actions={<><Link to="/candidate/coding" className="btn-secondary">All challenges</Link>{ready && (
-          <button type="button" onClick={start} disabled={busy === "start"} className="btn-primary">
-            {busy === "start" ? <Loader2 size={15} className="animate-spin" /> : <Play size={15} />} {resuming ? "Resume challenge" : c.attempts_count ? "Try again" : "Start challenge"}
-          </button>
-        )}</>} />
+    <div>
+      <PageHeader title={challengeTitle(c)} subtitle={c.topic || undefined} actions={all} />
+      <SideLayout side={facts} bar={bar} first>
+        {writing && <Notice busy title="Writing your problem and checking its tests…">This page updates by itself. Your time does not start until you press Start.</Notice>}
+        {c.generation_status === "failed" && (
+          <Notice tone="danger" title="The problem could not be written" action={<button type="button" onClick={retry} disabled={busy === "retry"} className="btn-primary">{busy === "retry" && <Loader2 size={16} className="animate-spin" />} Try again</button>}>
+            {generationMessage(c.generation_error)}
+          </Notice>
+        )}
 
-      {writing && (
-        <Card className="flex items-center gap-4 p-6" role="status">
-          <Loader2 size={22} className="animate-spin text-brand" />
-          <div>
-            <p className="text-[15px] font-semibold text-ink">Writing your problem and checking its tests…</p>
-            <p className="mt-0.5 text-[13px] text-stone-500">This page updates by itself. Your time does not start until you press Start.</p>
-          </div>
-        </Card>
-      )}
+        {ready && (
+          <Card className="p-5 sm:p-6">
+            <CardHeader title="Before you start" subtitle="Read this once. You can resume if you get disconnected." />
+            <ul className="mt-4 max-w-[68ch] list-disc space-y-2 pl-5 text-[14px] leading-6 text-stone-700 marker:text-stone-400">
+              <li>The countdown of <strong className="font-semibold text-ink">{c.duration_minutes} minutes</strong> starts when you press Start, and it runs on our server: closing the tab does not pause it.</li>
+              <li>You get the problem, a few visible examples and an editor with syntax highlighting. Your code is saved as you type.</li>
+              <li><strong className="font-semibold text-ink">Run tests</strong> as often as you like to see expected and actual output, compile errors and runtime errors. You can also run on your own input.</li>
+              <li>When you submit, or when the time runs out, your code is graded on every test, including hidden ones you cannot see. The score is the share of tests passed.</li>
+              <li>The report shows your code, which tests passed, how fast it ran and a review of your approach with ideas to improve it.</li>
+            </ul>
+          </Card>
+        )}
 
-      {c.generation_status === "failed" && (
-        <Card className="flex flex-wrap items-center gap-4 border-red-200 p-6">
-          <AlertTriangle size={22} className="text-red-600" />
-          <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-semibold text-ink">The problem could not be written</p>
-            <p className="mt-0.5 text-[13px] text-stone-500">{generationMessage(c.generation_error)}</p>
-          </div>
-          <button type="button" onClick={retry} disabled={busy === "retry"} className="btn-primary">
-            {busy === "retry" ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />} Try again
-          </button>
-        </Card>
-      )}
-
-      <StatStrip>
-        <StatTile label="Language" value={languageLabel(c.language)} hint={ready ? `${c.tests_count} tests` : undefined} />
-        <StatTile label="Time allowed" value={`${c.duration_minutes}`} suffix=" min" />
-        <StatTile label="Difficulty" value={difficultyLabel(c.difficulty)} />
-        <StatTile label="Best score" value={c.best_score != null ? formatScore(c.best_score) : "—"} hint={c.attempts_count ? `${c.attempts_count} attempt${c.attempts_count === 1 ? "" : "s"}` : "Not attempted yet"} />
-      </StatStrip>
-
-      {ready && (
-        <Card className="p-6">
-          <CardHeader title="Before you start" subtitle="Read this once; you can resume if you get disconnected." />
-          <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[13.5px] leading-relaxed text-stone-600">
-            <li>The countdown of <strong>{c.duration_minutes} minutes</strong> starts when you press Start, and it runs on our server: closing the tab does not pause it.</li>
-            <li>You get the problem, a few visible examples and an editor with syntax highlighting. Your code is saved as you type.</li>
-            <li><strong>Run tests</strong> as often as you like to see expected and actual output, compile errors and runtime errors. You can also run on your own input.</li>
-            <li>When you submit, or when the time runs out, your code is graded on every test, including hidden ones you cannot see. The score is the share of tests passed.</li>
-            <li>The report shows your code, which tests passed, how fast it ran and a review of your approach with ideas to improve it.</li>
-          </ul>
-        </Card>
-      )}
-
-      {c.attempts.length > 0 && (
-        <Card className="p-6">
-          <CardHeader title="Your attempts" subtitle="Newest first. Open one for the full report." />
-          <ul className="mt-3 divide-y divide-[var(--line)]">
-            {c.attempts.map((t) => (
-              <li key={t.id} className="flex flex-wrap items-center gap-3 py-3">
-                <span className="w-20 text-[13px] font-semibold text-ink">Attempt {t.number}</span>
-                <span className="min-w-0 flex-1 text-[12.5px] text-stone-500">
-                  {formatDate(t.submitted_at || t.started_at)} · {t.grading_status === "graded" ? `${t.tests_passed}/${t.tests_total} tests` : "grading…"} · {formatTaken(t.time_taken_seconds)} · {t.runs_count} run{t.runs_count === 1 ? "" : "s"}
-                </span>
-                {t.auto_submitted && <Badge tone="warning">Time ran out</Badge>}
-                {t.performance_rating && <Badge tone="neutral">{RATING_LABEL[t.performance_rating] || t.performance_rating}</Badge>}
-                {t.grading_status === "graded" ? <ScoreBadge value={t.percentage} /> : <Badge tone="warning">{t.grading_status === "failed" ? "Grading failed" : "Grading"}</Badge>}
-                <Link to={`/candidate/coding-attempts/${t.id}/report`} className="btn-secondary !h-8 !px-3 text-[12px]">Report</Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-
-      <p className="flex items-center gap-2 text-[12px] text-stone-400"><StatusBadge status={c.status} /> Created {formatDate(c.created_at)}</p>
+        {c.attempts.length > 0 && (
+          <section>
+            <CardHeader title="Your attempts" subtitle="Newest first. Open one for the full report." className="mb-3" />
+            <RowList>
+              {c.attempts.map((t) => (
+                <Row key={t.id} title={`Attempt ${t.number}`} to={`/candidate/coding-attempts/${t.id}/report`} action="Report"
+                  meta={[
+                    formatDate(t.submitted_at || t.started_at),
+                    t.grading_status === "graded" && `${t.tests_passed} of ${t.tests_total} tests`,
+                    formatTaken(t.time_taken_seconds),
+                    `${t.runs_count} run${t.runs_count === 1 ? "" : "s"}`,
+                    t.performance_rating && `speed: ${(RATING_LABEL[t.performance_rating] || t.performance_rating).toLowerCase()}`,
+                  ].filter(Boolean).join(", ")}>
+                  <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    {t.auto_submitted && <Badge tone="warning">Time ran out</Badge>}
+                    {t.grading_status === "graded" ? <ScoreMark value={t.percentage} text={formatScore(t.percentage)} /> : <Badge tone="warning">{t.grading_status === "failed" ? "Grading failed" : "Grading"}</Badge>}
+                  </span>
+                </Row>
+              ))}
+            </RowList>
+          </section>
+        )}
+      </SideLayout>
     </div>
   );
 }

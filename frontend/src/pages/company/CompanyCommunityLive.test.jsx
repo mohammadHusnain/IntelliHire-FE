@@ -55,7 +55,7 @@ describe("CompanyCommunityLive: the list", () => {
 
   it("says plainly when a community has no requirements", async () => {
     mount({ communities: [apiCommunity({ filters: { universities: [], degrees: [], grad_year_from: null, grad_year_to: null, skills: [], skill_mode: "any" } })] });
-    expect(await screen.findByText("Open to every candidate — no requirements.")).toBeInTheDocument();
+    expect(await screen.findByText("Open to every candidate, no requirements.")).toBeInTheDocument();
   });
 
   it("offers nothing to create for a viewer, and an empty state that says so", async () => {

@@ -1,7 +1,7 @@
 // The pieces that render a community, its filters, its people and its posts (Module 12).
 // Shared by the company workspace and the candidate screens so the two cannot drift apart.
-import { AlertTriangle, Loader2 } from "lucide-react";
-import { Badge, Card } from "@/components/app/primitives";
+import { TriangleAlert } from "lucide-react";
+import { Badge, Card, Notice, PageState } from "@/components/app/primitives";
 import {
   communityStatusLabel,
   communityStatusTone,
@@ -13,33 +13,9 @@ import {
   safeUrl,
 } from "@/lib/communityMap";
 
-export function Loading({ label }) {
-  return (
-    <div className="flex items-center justify-center gap-2 py-10 text-[13px] text-stone-500">
-      <Loader2 size={18} className="animate-spin text-brand" /> <span>{label}</span>
-    </div>
-  );
-}
-
-export function InlineError({ message, onRetry }) {
-  return (
-    <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-[12.5px] text-red-800">
-      <span className="min-w-0 flex-1">{message}</span>
-      {onRetry && <button type="button" onClick={onRetry} className="font-semibold underline">Retry</button>}
-    </div>
-  );
-}
-
-export function ErrorPanel({ message, onRetry }) {
-  return (
-    <Card className="p-6">
-      <div role="alert" className="py-8 text-center">
-        <p className="text-[14px] text-stone-600">{message}</p>
-        <button type="button" onClick={onRetry} className="btn-secondary mt-4">Try again</button>
-      </div>
-    </Card>
-  );
-}
+export const Loading = ({ label }) => <PageState title={label} />;
+export const InlineError = ({ message, onRetry }) => <Notice tone="danger" className="mt-3" onRetry={onRetry}>{message}</Notice>;
+export const ErrorPanel = ({ message, onRetry }) => <PageState kind="error" message={message} onRetry={onRetry} />;
 
 export function CommunityStatusBadge({ status }) {
   return <Badge tone={communityStatusTone(status)}>{communityStatusLabel(status)}</Badge>;
@@ -58,7 +34,7 @@ export function StateBadge({ state }) {
 /** Who a community is for. An empty filter restricts nothing, and that is said in words. */
 export function FilterChips({ filters, className = "" }) {
   if (noRestrictions(filters)) {
-    return <p className={`text-[12px] text-stone-500 ${className}`}>Open to every candidate — no requirements.</p>;
+    return <p className={`text-[13px] leading-5 text-stone-500 ${className}`}>Open to every candidate, no requirements.</p>;
   }
   const years =
     filters.gradYearFrom && filters.gradYearTo
@@ -74,7 +50,7 @@ export function FilterChips({ filters, className = "" }) {
       {filters.degrees.map((value) => <Badge key={`d-${value}`} tone="neutral">{value}</Badge>)}
       {years && <Badge tone="neutral">{years}</Badge>}
       {filters.skills.length > 0 && (
-        <Badge tone="brand">{filters.skillMode === "all" ? "All of" : "Any of"}: {filters.skills.join(", ")}</Badge>
+        <Badge tone="neutral">{filters.skillMode === "all" ? "All of" : "Any of"}: {filters.skills.join(", ")}</Badge>
       )}
     </div>
   );
@@ -86,14 +62,14 @@ export function FilterChips({ filters, className = "" }) {
  */
 export function EligibilityNote({ eligible, reasons = [], className = "" }) {
   if (eligible === null || eligible === undefined) return null;
-  if (eligible) return <p className={`text-[12.5px] text-emerald-700 ${className}`}>You meet the requirements.</p>;
+  if (eligible) return <p className={`text-[13px] leading-5 text-emerald-700 ${className}`}>You meet the requirements.</p>;
   return (
-    <div className={`rounded-xl border border-amber-200 bg-amber-50 p-3 ${className}`}>
-      <p className="flex items-start gap-2 text-[12.5px] font-semibold text-amber-900">
-        <AlertTriangle size={14} className="mt-0.5 shrink-0" /> You do not meet the requirements yet
+    <div className={`rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[13px] leading-5 ${className}`}>
+      <p className="flex items-start gap-2 font-medium text-amber-900">
+        <TriangleAlert size={16} aria-hidden className="mt-0.5 shrink-0" /> You do not meet the requirements yet
       </p>
       {reasons.length > 0 && (
-        <ul className="mt-1.5 list-disc space-y-0.5 pl-7 text-[12.5px] text-amber-900">
+        <ul className="mt-1 list-disc space-y-0.5 pl-10 text-amber-900">
           {reasons.map((reason) => <li key={reason}>{reason}</li>)}
         </ul>
       )}

@@ -12,10 +12,10 @@ export function PersonAvatar({ person, size = 36, onClick }) {
   const face = person?.avatarUrl ? (
     <img src={person.avatarUrl} alt="" className="h-full w-full object-cover" />
   ) : (
-    <span className="text-[12px] font-semibold text-stone-600">{initials(name)}</span>
+    <span className="text-[12px] font-medium text-ink">{initials(name)}</span>
   );
   const box = (
-    <span style={{ width: size, height: size }} className="flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-stone-100">
+    <span style={{ width: size, height: size }} className="flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E7E2DB]">
       {face}
     </span>
   );

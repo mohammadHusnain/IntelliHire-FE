@@ -66,6 +66,29 @@ export function SearchField({ value, onChange, placeholder = "Search", className
   );
 }
 
+/** One filter with a few answers, in a line that scrolls sideways on a phone. */
+export function FilterPills({ options, value, onChange, label }) {
+  return (
+    <div role="group" aria-label={label} className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            aria-pressed={on}
+            disabled={o.disabled}
+            onClick={() => onChange(o.value)}
+            className={`h-11 shrink-0 rounded-xl px-3 text-[14px] font-medium transition-colors focus-visible:!outline-offset-[-2px] disabled:opacity-40 sm:h-9 ${on ? "bg-stone-100 text-ink" : "text-stone-500 hover:text-ink"}`}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /** The browser's own select, so it works with every keyboard and phone, in our frame. */
 export function Select({ value, onChange, options, label, className = "" }) {
   return (

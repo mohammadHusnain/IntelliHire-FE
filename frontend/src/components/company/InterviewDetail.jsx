@@ -53,7 +53,7 @@ export default function InterviewDetail({ value }) {
         </div>
       )}
       <FitChecks fit={report.fit} />
-      {hasReport ? <InterviewInsights report={report} audience="hr" /> : value.report_message ? (
+      {hasReport ? <InterviewInsights report={report} /> : value.report_message ? (
         <p className="rounded-lg bg-stone-50 px-3 py-2.5 text-[13px] text-stone-600">{value.report_message}</p>
       ) : null}
       <div>

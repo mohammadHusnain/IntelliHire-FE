@@ -155,6 +155,7 @@ export default function LiveInterviewRoom({ token, practice }) {
             <span className="tabular-nums text-stone-500">{secondsLeft != null ? clock(secondsLeft) : ""}</span>
           </span>
         )}
+        {practice && phase === "ready" && <Link to="/candidate/reports" className="quiet-link">Leave</Link>}
       </header>
 
       <main className="mx-auto max-w-2xl p-5">
@@ -172,7 +173,7 @@ export default function LiveInterviewRoom({ token, practice }) {
 
         {(phase === "ready" || phase === "connecting") && summary && (
           <div className="rounded-2xl border border-[var(--line)] bg-white p-6">
-            <p className="text-[12px] font-semibold uppercase tracking-wide text-brand">{kind}</p>
+            <p className={practice ? "text-[14px] text-stone-500" : "text-[12px] font-semibold uppercase tracking-wide text-brand"}>{kind}</p>
             <h1 className="mt-1 text-[22px] font-semibold text-ink">{summary.role_title}</h1>
             {summary.company_name && <p className="text-[13px] text-stone-500">{summary.company_name}</p>}
             <ul className="mt-5 space-y-2 text-[13px] leading-relaxed text-stone-600">

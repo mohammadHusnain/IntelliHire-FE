@@ -298,7 +298,7 @@ export default function InterviewSetup() {
               </div>
 
               <div className="p-6">
-                <p className="text-[12px] font-mediumr text-stone-500">First questions</p>
+                <p className="text-[12px] font-medium text-stone-500">First questions</p>
                 {preview.length ? (
                   <ol className="mt-3 space-y-2.5">
                     {preview.slice(0, 3).map((q, i) => (

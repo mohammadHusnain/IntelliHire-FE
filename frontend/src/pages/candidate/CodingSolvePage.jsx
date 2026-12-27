@@ -3,14 +3,16 @@
 // submit when the candidate presses the button or the countdown reaches zero. Hidden tests are graded on the server
 // after submitting and are never sent here. Closing or reloading the tab loses nothing: starting again resumes.
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { Check, CloudOff, Loader2, Play, Send, Terminal, Timer } from "lucide-react";
-import { Badge } from "@/components/app/primitives";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { Loader2, Play } from "lucide-react";
+import { Notice, PageState, Segmented } from "@/components/app/primitives";
 import ConfirmDialog from "@/components/shared/ConfirmDialog";
-import { Busy, CaseBadge, CaseCard, Err, Pre } from "@/components/candidate/coding/parts";
+import ProblemPanel from "@/components/candidate/coding/ProblemPanel";
+import ResultsPanel from "@/components/candidate/coding/ResultsPanel";
+import { SaveState, TimeLeft } from "@/components/candidate/SittingHeader";
 import { codingApi as api } from "@/api/codingApi";
 import { useCountdown } from "@/hooks/useCountdown";
-import { difficultyLabel, formatClock, kindLabel, languageLabel, runMessage, runSummary } from "@/lib/coding";
+import { difficultyLabel, kindLabel, languageLabel, runMessage } from "@/lib/coding";
 import { toast } from "@/store/toastStore";
 
 const CodeEditor = lazy(() => import("@/components/candidate/coding/CodeEditor"));
@@ -19,6 +21,8 @@ const SAVE_DELAY_MS = 1000;
 const RETRY_MS = 8000;
 const SUBMIT_RETRY_MS = 3000;
 const LOW_SECONDS = 60;
+// On a phone there is room for one of the three.
+const VIEWS = [{ value: "problem", label: "Problem" }, { value: "code", label: "Code" }, { value: "results", label: "Results" }];
 
 export default function CodingSolvePage() {
   const { id } = useParams();
@@ -28,6 +32,7 @@ export default function CodingSolvePage() {
   const [code, setCode] = useState("");
   const [saveState, setSaveState] = useState("saved");
   const [tab, setTab] = useState("tests");
+  const [view, setView] = useState("problem");
   const [running, setRunning] = useState(false);
   const [run, setRun] = useState(null);
   const [runError, setRunError] = useState("");
@@ -121,6 +126,7 @@ export default function CodingSolvePage() {
     if (finished.current || running) return;
     setRunning(true);
     setRunError("");
+    setView("results");
     clearTimeout(saveTimer.current);
     try {
       await chain.current; // a save in flight lands first; the run itself keeps the code too
@@ -221,125 +227,60 @@ export default function CodingSolvePage() {
   }, [load.status, execute]);
 
   if (load.status === "error") {
+    const gone = load.error.status === 404;
     return (
       <div className="mx-auto max-w-lg p-6">
-        <Err message={load.error.status === 404 ? "This sitting was not found." : load.error.message} onRetry={load.error.status === 404 ? undefined : retryLoad} />
+        <PageState kind="error" message={gone ? "This sitting was not found." : load.error.message} onRetry={gone ? undefined : retryLoad} action={<Link to="/candidate/coding" className="btn-secondary">All challenges</Link>} />
       </div>
     );
   }
-  if (load.status !== "ready" || !attempt) return <Busy label="Loading your challenge" />;
+  if (load.status !== "ready" || !attempt) return <div className="mx-auto max-w-lg p-6"><PageState title="Loading your challenge" /></div>;
 
   const problem = attempt.problem;
   const low = left > 0 && left <= LOW_SECONDS;
   const canRun = !running && !submitting && runsLeft !== 0;
-  const isSql = problem.language === "sql";
+  const only = (name, shown) => (view === name ? shown : "hidden");
 
   return (
-    <div className="flex h-screen min-h-[640px] flex-col bg-[var(--bg,#faf9f7)]">
+    <div className="flex h-dvh min-h-[560px] flex-col bg-stone-50">
       <header className="z-20 border-b border-[var(--line)] bg-white">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[14px] font-semibold text-ink">{problem.title}</p>
-            <p className="flex flex-wrap items-center gap-1.5 text-[12px] text-stone-500">
-              <Badge tone="brand">{languageLabel(problem.language)}</Badge>
-              {difficultyLabel(problem.difficulty)} · {kindLabel(problem.kind)} · Attempt {attempt.number}
-            </p>
+            <p className="truncate text-[14px] font-semibold leading-5 text-ink">{problem.title}</p>
+            <p className="truncate text-[13px] leading-5 text-stone-500">{languageLabel(problem.language)}, {difficultyLabel(problem.difficulty).toLowerCase()}, {kindLabel(problem.kind).toLowerCase()}, attempt {attempt.number}</p>
           </div>
-          <span className="flex items-center gap-1.5 text-[12px] text-stone-500" aria-live="polite">
-            {saveState === "error" ? <><CloudOff size={14} className="text-red-600" /> Not saved, retrying</> : saveState === "saving" ? <><Loader2 size={14} className="animate-spin" /> Saving</> : <><Check size={14} className="text-emerald-600" /> Saved</>}
-          </span>
+          <SaveState state={saveState} />
           <span aria-hidden="true" className="basis-full sm:hidden" />
-          <span role="timer" aria-label="Time left" className={`mr-auto flex items-center gap-1.5 sm:mr-0 rounded-full px-3.5 py-1.5 text-[15px] font-semibold tabular-nums ${low ? "bg-red-50 text-red-700" : "bg-stone-100 text-ink"}`}>
-            <Timer size={15} /> {formatClock(left)}
-          </span>
-          <button type="button" onClick={() => execute(false)} disabled={!canRun} className="btn-secondary !h-10" title="Run the visible tests (Ctrl+Enter)">
-            {running ? <Loader2 size={15} className="animate-spin" /> : <Play size={15} />} Run tests
+          <TimeLeft seconds={left} low={low} />
+          <button type="button" onClick={() => execute(false)} disabled={!canRun} className="btn-secondary" title="Run the visible tests (Ctrl+Enter)">
+            {running ? <Loader2 size={16} className="animate-spin" /> : <Play size={16} />} Run tests
           </button>
-          <button type="button" onClick={() => setConfirm(true)} disabled={submitting} className="btn-primary !h-10">
-            {submitting ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />} Submit
-          </button>
+          <button type="button" onClick={() => setConfirm(true)} disabled={submitting} className="btn-primary">{submitting && <Loader2 size={16} className="animate-spin" />} Submit</button>
         </div>
       </header>
 
       <span className="sr-only" role="status" aria-live="assertive">{announce}</span>
 
-      <main className="grid min-h-0 flex-1 gap-3 p-3 lg:grid-cols-[minmax(320px,2fr)_3fr]">
-        <section aria-label="Problem" className="min-h-0 overflow-y-auto rounded-2xl border border-[var(--line)] bg-white p-5">
-          <h1 className="text-[17px] font-semibold text-ink">{problem.title}</h1>
-          <p className="mt-3 whitespace-pre-line text-[14px] leading-relaxed text-stone-700">{problem.statement}</p>
-          {problem.input_format && <div className="mt-4"><p className="text-[12px] font-medium text-stone-500">Input</p><p className="mt-1 whitespace-pre-line text-[13.5px] text-stone-700">{problem.input_format}</p></div>}
-          {problem.output_format && <div className="mt-4"><p className="text-[12px] font-medium text-stone-500">Output</p><p className="mt-1 whitespace-pre-line text-[13.5px] text-stone-700">{problem.output_format}</p></div>}
-          {problem.constraints.length > 0 && (
-            <div className="mt-4">
-              <p className="text-[12px] font-medium text-stone-500">Constraints</p>
-              <ul className="mt-1 list-disc space-y-1 pl-5 text-[13.5px] text-stone-700">{problem.constraints.map((c) => <li key={c}>{c}</li>)}</ul>
-            </div>
-          )}
-          {isSql && problem.sql_schema && <div className="mt-4"><Pre label="Tables">{problem.sql_schema}</Pre><p className="mt-1 text-[12px] text-stone-500">{problem.order_matters ? "The order of the rows is checked." : "The order of the rows does not matter."} Print values with a plain SELECT.</p></div>}
-          <div className="mt-5 space-y-3">
-            <p className="text-[12px] font-medium text-stone-500">Examples</p>
-            {problem.visible_tests.map((t) => (
-              <div key={t.id} className="grid gap-2 sm:grid-cols-2">
-                <Pre label={isSql ? `Example ${t.position}: data` : `Example ${t.position}: input`}>{t.input}</Pre>
-                <Pre label="Expected output">{t.expected_output}</Pre>
-              </div>
-            ))}
-          </div>
-          <p className="mt-5 rounded-xl bg-stone-50 p-3 text-[12.5px] text-stone-600">
-            {problem.hidden_tests_count} more hidden test{problem.hidden_tests_count === 1 ? "" : "s"} grade your submission. Run as often as you like (up to {attempt.runs_count + (runsLeft ?? attempt.runs_left)} runs) before the time ends; the hidden tests only run when you submit.
-          </p>
-        </section>
+      <main className="flex min-h-0 flex-1 flex-col gap-3 p-3 lg:grid lg:grid-cols-[minmax(320px,2fr)_3fr] lg:gap-4 lg:p-4">
+        <Segmented ariaLabel="Show" options={VIEWS} value={view} onChange={setView} className="w-full lg:!hidden" />
+        {submitError && <Notice tone="danger" className="lg:col-span-2">{submitError}</Notice>}
+        <ProblemPanel problem={problem} runs={attempt.runs_count + (runsLeft ?? attempt.runs_left)} className={`flex-1 ${only("problem", "block")} lg:block`} />
 
-        <section aria-label="Code and results" className="flex min-h-0 flex-col gap-3">
-          <Suspense fallback={<Busy label="Loading the editor" />}>
-            <CodeEditor value={code} onChange={edit} mode={problem.editor} height="min(46vh, 420px)" label={`${languageLabel(problem.language)} code editor`} readOnly={submitting} />
-          </Suspense>
-          <p className="-mt-1 text-[12px] text-stone-400">Tab indents. Press Esc then Tab to move focus out of the editor. Ctrl+Enter runs the visible tests.</p>
-
-          <div className="flex min-h-0 flex-1 flex-col rounded-2xl border border-[var(--line)] bg-white">
-            <div className="flex items-center gap-1 border-b border-[var(--line)] px-3 pt-2" role="tablist" aria-label="Results">
-              {[["tests", "Test results"], ["custom", "Custom input"]].map(([value, label]) => (
-                <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)}
-                  className={`rounded-t-lg px-3.5 py-2 text-[13px] font-semibold ${tab === value ? "border-b-2 border-brand text-ink" : "text-stone-500"}`}>
-                  {label}
-                </button>
-              ))}
-              <span className="ml-auto pb-2 text-[12px] text-stone-400">{runsLeft == null ? "" : `${runsLeft} run${runsLeft === 1 ? "" : "s"} left`}</span>
+        <div className={`min-h-0 flex-1 flex-col gap-3 lg:flex lg:gap-4 ${view === "problem" ? "hidden" : "flex"}`}>
+          <div className={`min-h-0 flex-1 flex-col lg:flex lg:flex-[3] ${only("code", "flex")}`}>
+            <div className="min-h-0 flex-1">
+              <Suspense fallback={<PageState title="Loading the editor" className="h-full" />}>
+                <CodeEditor value={code} onChange={edit} mode={problem.editor} height="100%" label={`${languageLabel(problem.language)} code editor`} readOnly={submitting} />
+              </Suspense>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto p-3" role="tabpanel">
-              {runError && <Err message={runError} />}
-              {tab === "tests" && (
-                running ? <Busy label="Running your code" /> : !run || run.kind !== "tests" ? (
-                  <p className="flex items-center gap-2 py-6 text-[13px] text-stone-500"><Terminal size={16} /> Press <strong>Run tests</strong> to try your code on the examples.</p>
-                ) : (
-                  <div>
-                    <p className="mb-2 flex items-center gap-2 text-[13px] font-semibold text-ink" role="status">
-                      {runSummary(run)} <Badge tone={run.outcome === "passed" ? "success" : "danger"}>{run.outcome === "passed" ? "All passed" : run.outcome === "failed" ? "Not yet" : "Problem"}</Badge>
-                    </p>
-                    <ul className="space-y-2">{run.results.map((r) => <CaseCard key={r.test_id} result={r} number={r.position} />)}</ul>
-                  </div>
-                )
-              )}
-              {tab === "custom" && (
-                <div className="space-y-3">
-                  <label htmlFor="custom-input" className="text-[12.5px] font-semibold text-ink">{isSql ? "Extra data (INSERT statements)" : "Your own input"}</label>
-                  <textarea id="custom-input" value={stdin} onChange={(e) => setStdin(e.target.value)} rows={4} maxLength={20000} className="field !h-auto font-mono text-[12.5px]" spellCheck={false} />
-                  <button type="button" onClick={() => execute(true)} disabled={!canRun} className="btn-secondary !h-9 text-[12.5px]">
-                    {running ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />} Run with this input
-                  </button>
-                  {run?.kind === "custom" && !running && (
-                    <div className="space-y-2" role="status">
-                      <p className="flex items-center gap-2 text-[13px] font-semibold text-ink">{runSummary(run)} {run.custom.status !== "ok" && <CaseBadge status={run.custom.status === "runtime_error" ? "error" : run.custom.status} />}</p>
-                      <Pre label="Output">{run.custom.stdout}</Pre>
-                      {run.custom.stderr && <Pre label="Error" tone="error">{run.custom.stderr}</Pre>}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+            <p className="mt-2 hidden text-[13px] leading-5 text-stone-500 lg:block">Tab indents. Press Esc then Tab to move focus out of the editor. Ctrl+Enter runs the visible tests.</p>
           </div>
-          {submitError && <Err message={submitError} />}
-        </section>
+          <ResultsPanel
+            className={`flex-1 lg:flex lg:flex-[2] ${only("results", "flex")}`}
+            tab={tab} onTab={setTab} runsLeft={runsLeft} run={run} running={running} error={runError}
+            stdin={stdin} onStdin={setStdin} canRun={canRun} onRunCustom={() => execute(true)} isSql={problem.language === "sql"}
+          />
+        </div>
       </main>
 
       <ConfirmDialog

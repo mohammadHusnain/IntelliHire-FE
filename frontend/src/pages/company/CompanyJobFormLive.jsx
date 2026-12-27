@@ -334,7 +334,7 @@ function JobForm({ job, departments, reload, screening, screeningLoading, onScre
               <CardHeader title="Who you're looking for" subtitle="CVs are matched against the required skills" />
               <div className="mt-6 space-y-5">
                 <SkillsInput id="job-skills" label="Required skills" value={form.requiredSkills} onChange={(v) => set("requiredSkills", v)} suggestions={suggestions} error={errors.requiredSkills} disabled={readOnly} />
-                <SkillsInput id="job-soft-skills" label="Soft skills" tone="light" value={form.softSkills} onChange={(v) => set("softSkills", v)} error={errors.softSkills} disabled={readOnly} hint="Optional, for example communication or leadership." />
+                <SkillsInput id="job-soft-skills" label="Soft skills" value={form.softSkills} onChange={(v) => set("softSkills", v)} error={errors.softSkills} disabled={readOnly} hint="Optional, for example communication or leadership." />
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <AuthField label="Minimum years of experience" type="number" min="0" max={LIMITS.experienceYears} value={form.minExperienceYears} onChange={(e) => set("minExperienceYears", e.target.value)} error={errors.minExperienceYears} disabled={readOnly || lockedAfterPublish} hint={lockHint} />
                   <Select id="job-education" label="Education" value={form.educationLevel} onChange={(v) => set("educationLevel", v)} options={EDUCATION_LEVELS} error={errors.educationLevel} disabled={readOnly || lockedAfterPublish} hint={lockHint} />

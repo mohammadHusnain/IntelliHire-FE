@@ -114,3 +114,35 @@ html[data-area="admin"] {
   .stat-strip { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
   .stat-strip > :last-child:nth-child(odd) { grid-column: auto; }
 }
+
+/* A page with a side panel (components/app/ui/SideLayout.jsx). Below 1200 the panel joins the page and the main button waits at the bottom of the screen. */
+.side-layout { display: flex; flex-direction: column; gap: 24px; }
+.side-layout > aside { display: contents; }
+.side-first { order: -1; }
+.wide-only { display: none; }
+.action-bar { position: sticky; bottom: 0; z-index: 20; margin: 0 -16px; border-top: 1px solid var(--line); background: var(--page); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+.action-bar :is(.btn-primary, .btn-secondary) { width: 100%; }
+@media (min-width: 1200px) {
+  .side-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; align-items: start; gap: 32px; }
+  .side-layout > aside { display: block; position: sticky; top: 96px; }
+  .side-first { order: 0; }
+  .wide-only { display: block; }
+  .action-bar { position: static; margin: 16px 0 0; border: 0; padding: 0; }
+}
+
+/* A link that is not a button: dark words, a thin line under them. */
+.quiet-link { color: #0D0D0D; font-size: 14px; font-weight: 500; line-height: 20px; text-decoration: underline; text-decoration-color: #C9C4BE; text-underline-offset: 4px; transition: text-decoration-color 150ms; }
+.quiet-link:hover { text-decoration-color: #0D0D0D; }
+/* A quiet button inside a card or a toolbar. */
+.btn-ghost { display: inline-flex; height: var(--btn-h); align-items: center; justify-content: center; gap: 8px; border-radius: var(--btn-r); padding: 0 12px; color: #57534E; font-size: 14px; font-weight: 500; white-space: nowrap; transition: background-color 150ms, color 150ms; }
+.btn-ghost:hover { background: #F5F5F4; color: #0D0D0D; }
+.btn-ghost:disabled { cursor: not-allowed; opacity: 0.5; }
+
+/* Who it is on the left, what to fill in on the right (the profile). */
+.person-layout { display: grid; gap: 24px; }
+@media (min-width: 1200px) {
+  .person-layout { grid-template-columns: 264px minmax(0, 1fr); align-items: start; gap: 40px; }
+  .person-layout > :first-child { position: sticky; top: 96px; }
+}
+[data-area] .field-note { font-size: 13px; line-height: 20px; }
+[data-area] label[for] { color: #0D0D0D; }

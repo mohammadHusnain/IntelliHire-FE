@@ -2,10 +2,12 @@
 // over time. Nothing is computed here: the scores, the trend and each skill's change come from the server.
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ClipboardCheck, Plus, Trash2 } from "lucide-react";
-import { Badge, Card, CardHeader, EmptyState, PageHeader, StatStrip, StatTile, TrendChart } from "@/components/app/primitives";
+import { Plus } from "lucide-react";
+import { EmptyState, FilterPills, Notice, PageHeader, PageState, RowList, SearchField } from "@/components/app/primitives";
 import ConfirmDialog from "@/components/shared/ConfirmDialog";
-import { Busy, Err, ScoreBadge, SkillBar, StatusBadge } from "@/components/candidate/assessments/parts";
+import { StatusBadge } from "@/components/candidate/assessments/parts";
+import { ProgressCard, SkillsCard } from "@/components/candidate/ProgressParts";
+import TestRow from "@/components/candidate/TestRow";
 import { assessmentsApi as api } from "@/api/assessmentsApi";
 import { useRemote } from "@/hooks/useRemote";
 import { difficultyLabel, formatScore } from "@/lib/assessments";
@@ -31,6 +33,7 @@ export default function AssessmentsPage() {
   const progress = useRemote((o) => api.progress(o), [version]);
   const rows = list.data?.results || [];
   const p = progress.data;
+  const filtered = status || q;
 
   const confirmRemove = async () => {
     const row = toDelete;
@@ -48,84 +51,52 @@ export default function AssessmentsPage() {
     }
   };
 
-  const points = (p?.scores_over_time || []).map((s) => ({ label: formatDate(s.date, { month: "short", day: "numeric" }), value: s.score, sub: s.title }));
+  const create = <Link to="/candidate/assessments/new" className="btn-primary"><Plus size={16} /> New assessment</Link>;
+  const skills = (row) => `${row.job_role}: ${row.skills.slice(0, 4).join(", ")}${row.skills.length > 4 ? ` +${row.skills.length - 4}` : ""}`;
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Assessments"
-        subtitle="Build a multiple-choice test for any role and technology, sit it against the clock and see exactly where to improve."
-        actions={<Link to="/candidate/assessments/new" className="btn-primary"><Plus size={15} /> New assessment</Link>}
-      />
+      <PageHeader title="Assessments" subtitle="Multiple-choice tests for any role and technology, against the clock." actions={create} />
 
-      <StatStrip>
-        <StatTile label="Tests taken" value={p?.attempts ?? "—"} />
-        <StatTile label="Best score" value={p?.best_score != null ? formatScore(p.best_score) : "—"} />
-        <StatTile label="Average" value={p?.average_score != null ? formatScore(p.average_score) : "—"} />
-        <StatTile label="Trend" value={p?.trend ? TREND_TEXT[p.trend] : "—"} hint={p?.trend ? undefined : "Needs 4 finished tests"} />
-      </StatStrip>
-
-      {points.length > 1 && (
-        <Card className="p-5">
-          <CardHeader title="Score over time" subtitle="Each finished test, oldest to newest." />
-          <div className="mt-3"><TrendChart points={points} /></div>
-        </Card>
+      {p?.attempts > 0 && (
+        <ProgressCard
+          points={(p.scores_over_time || []).map((s) => ({ label: formatDate(s.date, { month: "short", day: "numeric" }), value: s.score, sub: s.title }))}
+          facts={[["Taken", p.attempts], ["Best", p.best_score != null && formatScore(p.best_score)], ["Average", p.average_score != null && formatScore(p.average_score)], ["Trend", TREND_TEXT[p.trend]]]}
+        />
       )}
 
-      {p?.skills?.length > 0 && (
-        <Card className="p-5">
-          <CardHeader title="Your skills" subtitle="Average result per skill across all your tests, weakest first. The arrow is the change since the last test that covered it." />
-          <ul className="mt-2 divide-y divide-[var(--line)]">
-            {p.skills.slice(0, 8).map((s) => (
-              <SkillBar key={s.skill} skill={s.skill} detail={`${s.attempts} test${s.attempts === 1 ? "" : "s"}`} percentage={s.average} change={s.change} />
-            ))}
-          </ul>
-        </Card>
-      )}
-
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
-          {FILTERS.map((f) => (
-            <button key={f.value} type="button" aria-pressed={status === f.value} onClick={() => setStatus(f.value)}
-              className={`rounded-full border px-3.5 py-1.5 text-[12.5px] font-semibold ${status === f.value ? "border-ink bg-ink text-white" : "border-[var(--line)] bg-white text-stone-600"}`}>
-              {f.label}
-            </button>
-          ))}
-        </div>
-        <input aria-label="Search assessments" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by title or role" className="field ml-auto !h-9 max-w-[260px] text-[13px]" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <FilterPills label="Filter by status" options={FILTERS} value={status} onChange={setStatus} />
+        <SearchField value={q} onChange={setQ} placeholder="Search by title or role" className="w-full sm:w-64" />
       </div>
 
-      {list.status === "loading" && !list.data ? <Busy label="Loading your assessments" /> : rows.length === 0 ? (
-        <EmptyState icon={ClipboardCheck} title={status || q ? "Nothing matches" : "No assessments yet"}
-          message={status || q ? "Try another filter or search." : "Create your first one: pick a role, the skills to test and how hard it should be."}
-          action={!status && !q ? <Link to="/candidate/assessments/new" className="btn-primary">New assessment</Link> : undefined} />
-      ) : (
-        <div className="space-y-2">
+      {list.status === "loading" && !list.data ? <PageState title="Loading your assessments" /> : list.data && rows.length === 0 ? (
+        <EmptyState title={filtered ? "Nothing matches" : "No assessments yet"}
+          message={filtered ? "Try another filter or search." : "Create your first one: pick a role, the skills to test and how hard it should be."}
+          action={!filtered && create} />
+      ) : rows.length > 0 && (
+        <RowList aria-label="Assessments" aria-busy={list.refreshing}>
           {rows.map((row) => (
-            <Card key={row.id} className="flex flex-wrap items-center gap-3 p-4">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[14px] font-semibold text-ink">{row.title}</p>
-                <p className="mt-0.5 truncate text-[12px] text-stone-500">
-                  {row.job_role} · {row.skills.slice(0, 4).join(", ")}{row.skills.length > 4 ? ` +${row.skills.length - 4}` : ""}
-                </p>
-                <p className="mt-0.5 text-[12px] text-stone-400">
-                  {formatDate(row.created_at)} · {difficultyLabel(row.difficulty)} · {row.question_count} questions · {row.duration_minutes} min
-                  {row.attempts_count > 0 ? ` · ${row.attempts_count} attempt${row.attempts_count === 1 ? "" : "s"}` : ""}
-                </p>
-              </div>
-              <StatusBadge status={row.status} />
-              {row.latest_score != null && <ScoreBadge value={row.latest_score} />}
-              {row.best_score != null && row.attempts_count > 1 && <Badge tone="neutral">Best {formatScore(row.best_score)}</Badge>}
-              <Link to={`/candidate/assessments/${row.id}`} className="btn-secondary !h-8 !px-3 text-[12px]">{row.status === "in_progress" ? "Resume" : "Open"}</Link>
-              <button type="button" disabled={busy === row.id} onClick={() => setToDelete(row)} aria-label={`Delete ${row.title}`}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line)] text-red-600">
-                <Trash2 size={14} />
-              </button>
-            </Card>
+            <TestRow
+              key={row.id}
+              row={row}
+              title={row.title}
+              about={[skills(row), `${difficultyLabel(row.difficulty)}, ${row.question_count} questions, ${row.duration_minutes} min`]}
+              to={`/candidate/assessments/${row.id}`}
+              badge={<StatusBadge status={row.status} />}
+              onDelete={() => setToDelete(row)}
+              deleting={busy === row.id}
+            />
           ))}
-        </div>
+        </RowList>
       )}
-      {list.status === "error" && <Err message={list.error.message} onRetry={list.reload} />}
+      {list.status === "error" && <Notice tone="danger" onRetry={list.reload}>{list.error.message}</Notice>}
+
+      <SkillsCard
+        title="Your skills"
+        subtitle="The average for each skill across all your tests, weakest first, and the change since the last test that covered it."
+        rows={(p?.skills || []).slice(0, 8).map((s) => ({ key: s.skill, label: s.skill, value: s.average, text: formatScore(s.average), detail: `${s.attempts} test${s.attempts === 1 ? "" : "s"}`, change: s.change }))}
+      />
 
       <ConfirmDialog
         open={!!toDelete}
