@@ -20,6 +20,7 @@ const section = (load) => () => Promise.all([load(), loadFeatures()]).then(([mod
 const SECTIONS = [
   { key: "film", id: "film", heights: ["922px", "1083px", "260svh"], load: section(() => import("@/components/landing/FilmSection")) },
   { key: "roles", id: "roles", heights: ["951px", "1050px", "1125px"], load: section(() => import("@/components/landing/RoleCarousel")) },
+  { key: "integrations", id: "integrations", heights: ["1757px", "1832px", "1276px"], load: section(() => import("@/components/landing/ConnectSection")) },
   { key: "platform", id: "platform", heights: ["3398px", "3349px", "2190px"], load: section(() => import("@/components/landing/PlatformTabs")) },
   { key: "report", id: "report", heights: ["2385px", "2162px", "1608px"], load: section(() => import("@/components/landing/ReportAnatomy")) },
   { key: "facts", heights: ["604px", "521px", "698px"], load: section(() => import("@/components/landing/FactStrip")) },

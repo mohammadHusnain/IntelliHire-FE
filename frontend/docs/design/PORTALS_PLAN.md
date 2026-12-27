@@ -306,7 +306,9 @@ pages/                 load data, keep state, place the parts
 **Dead code, removed in phase 5**
 `App.css`, `AnimatedCounter`, `BrandIcons`, `EmptyState` (the old one in `shared`), `ui/button.tsx`, `lib/utils.ts`, `useCounter`, `components.json`, 104 unused style rules, and eight packages nothing used: `@base-ui/react`, `class-variance-authority`, `clsx`, `tailwind-merge`, `shadcn`, `tw-animate-css`, `@fontsource-variable/geist`, `@tailwindcss/vite`. `src/designPhilosophy.md` now describes the new look.
 
-**Still there, needs an answer before removal:** seven unused pictures in `src/assets`, `public/favicon.svg` and `public/icons.svg`, and the demo pages. Demo mode is off (`VITE_USE_MOCK_API=false`).
+**Gone since:** seven unused pictures, among them `public/favicon.svg` and `public/icons.svg`. The two others are the sources of the landing section "Integrations" (`CONNECT_PLAN.md`).
+
+**Still there, needs an answer before removal:** the demo pages. Demo mode is off (`VITE_USE_MOCK_API=false`).
 
 ---
 

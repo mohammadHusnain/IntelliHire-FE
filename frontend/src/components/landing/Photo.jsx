@@ -1,7 +1,7 @@
 const files = import.meta.glob("@/assets/photos/*.webp", { eager: true, query: "?url", import: "default" });
 
 // name: [width, height] of the largest file; the smaller ones have the same shape.
-const SIZE = { team: [1750, 1430], candidate: [1200, 1126], "video-interview": [1440, 1072] };
+const SIZE = { team: [1750, 1430], candidate: [1200, 1126], "video-interview": [1440, 1072], interview: [1918, 1168] };
 
 const setOf = (name) =>
   Object.entries(files)
