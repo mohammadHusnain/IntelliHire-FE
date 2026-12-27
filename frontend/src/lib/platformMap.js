@@ -80,7 +80,8 @@ export const alertSeverityTone = (v) => ALERT_SEVERITIES[v]?.tone ?? "neutral";
 /** The AI settings the server stores, in the groups the page shows. Keys are never among them: they live in the environment. */
 export const AI_SETTING_GROUPS = [
   { title: "Models", hint: "A model outside the allowed list is refused by the server." },
-  { title: "Answers", hint: "How freely a model answers, how long it may be and how long we wait." },
+  { title: "Answers", hint: "How freely a model answers and how long we wait." },
+  { title: "Maximum tokens", hint: "The longest answer each feature may write, from 1 to 8,000 tokens. Leave a field blank to use the server's own number." },
   { title: "Interviews", hint: "The standard numbers for screening, technical and practice interviews." },
 ];
 const SERVER_OWN = "The server's own choice"; // what a blank field means
@@ -94,21 +95,56 @@ export const AI_SETTING_FIELDS = [
   { group: "Models", key: "fallback_chat_model", label: "Fallback chat model", kind: "text", hint: SERVER_OWN },
   { group: "Answers", key: "temperature_questions", label: "Temperature, questions", kind: "number", step: "0.1" },
   { group: "Answers", key: "temperature_evaluation", label: "Temperature, evaluation", kind: "number", step: "0.1" },
-  { group: "Answers", key: "max_tokens", label: "Maximum tokens", kind: "number" },
   { group: "Answers", key: "timeout_seconds", label: "Timeout, seconds", kind: "number" },
+  { group: "Maximum tokens", key: "max_tokens", kind: "tokens" },
   { group: "Interviews", key: "screening_min_score", label: "Screening minimum score", kind: "number" },
   { group: "Interviews", key: "screening_questions", label: "Screening questions", kind: "number" },
   { group: "Interviews", key: "technical_questions", label: "Technical questions", kind: "number" },
   { group: "Interviews", key: "mock_questions", label: "Practice interview questions", kind: "number" },
 ];
 
-/** Only the fields that changed, with numbers sent as numbers. */
+/** Every feature that asks a model for text, by the name the server uses for it. */
+export const AI_FEATURES = [
+  ["cv_extract", "Reading a CV"],
+  ["cv_review", "Reviewing a CV for a job"],
+  ["cv_explain", "Explaining a CV score"],
+  ["evaluation_report", "Final candidate report"],
+  ["interview_answer_score_screening", "Scoring a screening answer"],
+  ["interview_report_screening", "Screening interview report"],
+  ["interview_answer_score_technical", "Scoring a technical answer"],
+  ["interview_report_technical", "Technical interview report"],
+  ["interview_answer_score_mock", "Scoring a practice answer"],
+  ["interview_report_mock", "Practice interview feedback"],
+  ["assessment_questions", "Writing assessment questions"],
+  ["assessment_insights", "Assessment feedback"],
+  ["coding_challenge", "Writing a coding challenge"],
+  ["coding_insights", "Coding feedback"],
+];
+export const TOKEN_LIMIT = { min: 1, max: 8000 };
+
+const blank = (value) => String(value ?? "").trim() === "";
+/** `{feature: tokens}` as the server stores it: numbers only, and no entry for a blank field. */
+const tokenMap = (value) => Object.fromEntries(Object.entries(value || {}).filter(([, n]) => !blank(n)).map(([feature, n]) => [feature, Number(n)]));
+const sameMap = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((key) => a[key] === b[key]);
+
+/** What is wrong with each token limit, by feature. Empty when all of them can be saved. */
+export function tokenProblems(value) {
+  const wrong = Object.entries(tokenMap(value)).filter(([, n]) => !Number.isInteger(n) || n < TOKEN_LIMIT.min || n > TOKEN_LIMIT.max);
+  return Object.fromEntries(wrong.map(([feature]) => [feature, "Use a whole number from 1 to 8,000."]));
+}
+
+/** Only the fields that changed, with numbers sent as numbers. The token limits always go as one whole map. */
 export function aiSettingsChanges(draft, base) {
   const changes = {};
   for (const field of AI_SETTING_FIELDS) {
     const next = draft[field.key];
+    if (field.kind === "tokens") {
+      const limits = tokenMap(next);
+      if (!sameMap(limits, tokenMap(base[field.key]))) changes[field.key] = limits;
+      continue;
+    }
     if (String(next ?? "") === String(base[field.key] ?? "")) continue;
-    changes[field.key] = field.kind === "number" ? Number(next) : String(next ?? "").trim();
+    changes[field.key] = field.kind !== "number" ? String(next ?? "").trim() : blank(next) ? null : Number(next);
   }
   return changes;
 }
