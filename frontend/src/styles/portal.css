@@ -10,10 +10,8 @@ html[data-area] {
   --orange: #FF5A1F;
   --orange-hover: #F24E12;
   --orange-light: #FFF0E9;
-  --border-focus: #0D0D0D;
   --faint-rgb: 120 113 108;
   --text-secondary: #57534E;
-  --text-muted: #78716C;
   --line: #E7E5E4;
 
   /* Controls 8, cards 12, dialogs 16. */
@@ -102,7 +100,7 @@ html[data-area="admin"] {
 
 /* Content is simply there. Only what opens over the page moves, and briefly. */
 [data-area] [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; will-change: auto !important; }
-[data-area] :is(.animate-fade-in, .animate-pop, .float-y, .float-y-2) { animation: none; }
+[data-area] :is(.animate-fade-in, .animate-pop, .float-y) { animation: none; }
 [data-area] .spotlight::before { content: none; }
 [data-area] .animate-fade-in-up { animation-duration: 140ms; }
 [data-area] :is(.animate-modal-in, .animate-panel-in, .animate-backdrop-in) { animation-duration: 180ms; }

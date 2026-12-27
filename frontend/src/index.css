@@ -31,40 +31,24 @@
     --orange:           #F04E23;
     --orange-hover:     #D43D14;
     --orange-light:     #FFF4F1;
-    --orange-muted:     #FCA68A;
 
     /* ── BLACK / CHARCOAL ──────── */
     --black:            #0D0D0D;
     --charcoal:         #1A1A1A;
-    --dark-card-bg:     #111111;
     --text-primary:     #0D0D0D;
     --text-secondary:   #374151;
-    --text-muted:       #9CA3AF;
-    --text-placeholder: #D1D5DB;
-    --text-on-dark:     #FFFFFF;
-    --text-on-dark-m:   #A8A8A8;
 
     /* ── WHITE / BACKGROUNDS ────────────────────────── */
     --bg-page:          #FFFFFF;
     --bg-card:          #FFFFFF;
-    --bg-sidebar:       #FFFFFF;
     --bg-hover:         #FAFAFA;
-    --bg-active:        #FFF4F1;
-    --bg-table-head:    #FAFAFA;
-    --bg-input:         #FFFFFF;
 
     /* ── BORDERS ────────────────────────────────────── */
     --border:           #E5E7EB;
     --border-strong:    #D1D5DB;
-    --border-focus:     #F04E23;
 
     /* ── SEMANTIC ───────────────────────────────────── */
-    --success:          #059669;
-    --success-bg:       #F0FDF4;
-    --warning:          #D97706;
-    --warning-bg:       #FFFBEB;
     --danger:           #DC2626;
-    --danger-bg:        #FEF2F2;
 
     /* Shadcn overrides */
     --background: 0 0% 100%;
@@ -146,30 +130,9 @@
 }
 
 @layer components {
-  .accent-word { color: var(--orange); }
 
   /* Digits of equal width need their own file: see styles/fonts.css. Not a utility, so that a single large figure (font-display) keeps its natural digits. */
   .tabular-nums { font-family: var(--font-tabular); }
-
-  .section-tag {
-    font-family: var(--font-ui);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--orange);
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 16px;
-  }
-  .section-tag::before {
-    content: '';
-    display: inline-block;
-    width: 6px; height: 6px;
-    border-radius: 50%;
-    background: var(--orange);
-  }
 
   .card {
     background: var(--bg-card);
@@ -179,20 +142,6 @@
     transition: border-color 150ms;
   }
   .card:hover { border-color: var(--border-strong); }
-
-  .card-dark {
-    background: var(--dark-card-bg);
-    border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 10px; padding: 28px;
-    color: var(--text-on-dark);
-  }
-
-  .kpi-card {
-    background: #FFFFFF; border: 1px solid var(--border);
-    border-radius: 10px; padding: 24px;
-    transition: border-color 150ms, transform 150ms;
-  }
-  .kpi-card:hover { border-color: var(--orange); transform: translateY(-2px); }
 
   /* ── Buttons ──────────────────────────────────────────────────────
      btn-primary   solid brand, light sweep on hover — one main action per view
@@ -313,148 +262,10 @@
   .btn-on-dark:hover .btn-arrow,
   .group:hover .btn-arrow { transform: translateX(3px); }
 
-  .input-field {
-    width: 100%; height: 40px;
-    border: 1px solid var(--border); border-radius: 8px;
-    background: var(--bg-input); padding: 0 14px;
-    font-family: var(--font-ui); font-size: 14px; color: var(--text-primary);
-    transition: border-color 150ms, box-shadow 150ms;
-    outline: none;
-  }
-  .input-field:focus {
-    border-color: var(--orange);
-    box-shadow: 0 0 0 3px rgba(240, 78, 35, 0.10);
-  }
-  .input-field.input-error { border-color: var(--danger); }
-
   .badge {
     font-size: 11px; font-weight: 500;
     padding: 3px 10px; border-radius: 999px;
     display: inline-flex; align-items: center; gap: 4px;
-  }
-  .badge-orange  { background: var(--orange-light); color: var(--orange); }
-  .badge-success { background: var(--success-bg);   color: var(--success); }
-  .badge-warning { background: var(--warning-bg);   color: var(--warning); }
-  .badge-danger  { background: var(--danger-bg);    color: var(--danger); }
-  .badge-neutral { background: #F3F4F6;             color: var(--text-muted); }
-
-  .nav-link {
-    position: relative;
-    color: var(--text-secondary); text-decoration: none; font-size: 14px;
-    transition: color 150ms;
-  }
-  .nav-link::after {
-    content: ''; position: absolute; bottom: -2px; left: 0;
-    width: 0; height: 2px; background: var(--orange);
-    transition: width 200ms ease;
-  }
-  .nav-link:hover { color: var(--orange); }
-  .nav-link:hover::after { width: 100%; }
-
-  /* Scroll reveal */
-  .reveal {
-    opacity: 0;
-    transform: translateY(20px);
-    transition: opacity 500ms ease, transform 500ms ease;
-  }
-  .reveal.visible {
-    opacity: 1;
-    transform: none;
-  }
-
-  /* Hover lift */
-  .hover-lift {
-    transition: transform 150ms ease, border-color 150ms ease;
-  }
-  .hover-lift:hover {
-    transform: translateY(-3px);
-    border-color: var(--border-strong);
-  }
-
-  /* Admin dashboard helpers */
-  .admin-banner {
-    animation: adminSlideDown 150ms ease;
-  }
-
-  .admin-chart-line {
-    stroke-dasharray: 1000;
-    stroke-dashoffset: 1000;
-    animation: adminLineDraw 800ms ease forwards;
-  }
-
-  .admin-scrollbar {
-    scrollbar-width: thin;
-    scrollbar-color: var(--orange) #E5E7EB;
-  }
-
-  .admin-scrollbar::-webkit-scrollbar {
-    width: 6px;
-  }
-
-  .admin-scrollbar::-webkit-scrollbar-track {
-    background: #E5E7EB;
-    border-radius: 10px;
-  }
-
-  .admin-scrollbar::-webkit-scrollbar-thumb {
-    background: var(--orange);
-    border-radius: 10px;
-  }
-
-  .admin-fade {
-    opacity: 0;
-    animation: adminFadeUp 320ms ease forwards;
-  }
-
-  .admin-pulse {
-    animation: adminPulse 2s infinite;
-  }
-
-  .admin-modal {
-    animation: adminModalIn 150ms ease;
-  }
-
-  .admin-drawer {
-    animation: adminDrawerIn 200ms ease;
-  }
-
-
-@keyframes adminLineDraw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes adminSlideDown {
-  from { opacity: 0; transform: translateY(-8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes adminFadeUp {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes adminPulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
-}
-
-@keyframes adminModalIn {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-@keyframes adminDrawerIn {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
-}
-  /* Skeleton shimmer */
-  .skeleton {
-    background: linear-gradient(90deg, #F3F4F6 25%, #FAFAFA 50%, #F3F4F6 75%);
-    background-size: 200% 100%;
-    animation: shimmer 1.4s infinite;
-    border-radius: 6px;
   }
 
   /* ── Premium motion utilities ────────────────────────────────────
@@ -471,31 +282,6 @@
       transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .interactive:active { transform: scale(0.98); }
-
-  /* Card surfaces — soft elevation lift on hover. */
-  .hover-elevate {
-    transition:
-      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 180ms ease;
-    will-change: transform;
-  }
-  .hover-elevate:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
-    border-color: var(--border-strong);
-  }
-
-  /* Subtle orange accent glow — for primary CTAs / focus features. */
-  .hover-glow {
-    transition:
-      box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
-      transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .hover-glow:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 8px 24px rgba(240, 78, 35, 0.18);
-  }
 
   /* Table / list row hover — colour-only, no layout shift. */
   .row-hover {
@@ -531,8 +317,7 @@
     line-height: 1.15;
     color: var(--text-primary);
   }
-  .display em,
-  .display .accent-word {
+  .display em {
     font-style: normal;
     color: var(--orange);
   }
@@ -582,14 +367,6 @@
     background-size: 22px 22px;
   }
   .mask-radial { mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 75%); }
-  .mask-fade-x { mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
-
-  .glass {
-    background: rgba(255,255,255,0.78);
-    backdrop-filter: blur(14px) saturate(160%);
-    -webkit-backdrop-filter: blur(14px) saturate(160%);
-    border: 1px solid rgba(255,255,255,0.7);
-  }
 
   /* Card with a cursor-following glow — set --mx/--my from JS (useSpotlight). */
   .spotlight { position: relative; isolation: isolate; }
@@ -631,25 +408,9 @@
     transform: translateY(-3px);
   }
 
-  .marquee { overflow: hidden; }
-  .marquee-track {
-    display: flex;
-    width: max-content;
-    animation: marquee var(--marquee-duration, 40s) linear infinite;
-  }
-  .marquee-track[data-reverse='true'] { animation-direction: reverse; }
-  .marquee:hover .marquee-track,
-  .marquee[data-paused='true'] .marquee-track { animation-play-state: paused; }
-
   .float-y   { animation: floatY 6s ease-in-out infinite; }
-  .float-y-2 { animation: floatY 7.5s ease-in-out -2s infinite; }
-
-  .float-amp { animation: floatAmp var(--float-dur, 7s) ease-in-out var(--float-delay, 0s) infinite; }
-  .emoji-float { animation: emojiFloat var(--ef-dur, 8s) ease-in-out var(--ef-delay, 0s) infinite; }
   .no-scrollbar { scrollbar-width: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
-
-  .word-in { display: inline-block; animation: wordIn 620ms var(--ease-premium) both; }
 
   .accordion-panel {
     display: grid;
@@ -705,15 +466,6 @@
 }
 
 @layer utilities {
-  @keyframes marquee {
-    0% { transform: translateX(0); }
-    100% { transform: translateX(-50%); }
-  }
-
-  @keyframes shimmer {
-    from { background-position: 200% 0; }
-    to   { background-position: -200% 0; }
-  }
 
   @keyframes fadeIn {
     from { opacity: 0; }
@@ -745,21 +497,6 @@
     50%      { transform: translateY(-10px); }
   }
 
-  @keyframes floatAmp {
-    0%, 100% { transform: translateY(0); }
-    50%      { transform: translateY(calc(var(--float-amp, 10px) * -1)); }
-  }
-
-  @keyframes emojiFloat {
-    0%, 100% { transform: translate3d(0, 0, 0) rotate(-6deg); }
-    50%      { transform: translate3d(var(--ef-dx, 10px), var(--ef-dy, -22px), 0) rotate(7deg); }
-  }
-
-  @keyframes wordIn {
-    from { opacity: 0; transform: translateY(0.45em); filter: blur(6px); }
-    to   { opacity: 1; transform: none; filter: blur(0); }
-  }
-
   @keyframes savedFlash {
     0%   { opacity: 0; transform: translateY(4px); }
     12%  { opacity: 1; transform: none; }
@@ -775,10 +512,6 @@
   @keyframes toastTimer {
     from { transform: scaleX(1); }
     to   { transform: scaleX(0); }
-  }
-
-  @keyframes drawLine {
-    to { stroke-dashoffset: 0; }
   }
 
   @keyframes slideInLeft {
@@ -807,12 +540,6 @@
   @keyframes pop {
     from { opacity: 0; transform: scale(0.6); }
     to   { opacity: 1; transform: scale(1); }
-  }
-
-  @keyframes orangePulse {
-    0%   { box-shadow: 0 0 0 0   rgba(240,78,35,0.40); }
-    70%  { box-shadow: 0 0 0 14px rgba(240,78,35,0); }
-    100% { box-shadow: 0 0 0 0   rgba(240,78,35,0); }
   }
 }
 @media print {

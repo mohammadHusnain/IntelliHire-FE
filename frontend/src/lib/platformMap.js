@@ -64,7 +64,6 @@ export const ACTION_CONSEQUENCE = {
 export const actionConsequence = (targetType) => ACTION_CONSEQUENCE[targetType] ?? "act on this target";
 
 /** A note is always required to resolve a flag; the server answers 400 without one. */
-export const NOTE_MIN = 1;
 export const NOTE_MAX = 1000;
 export const noteError = (text) => (String(text || "").trim().length ? "" : "Write a resolution note.");
 export const REASON_MAX = 1000;

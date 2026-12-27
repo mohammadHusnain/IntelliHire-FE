@@ -1,6 +1,6 @@
 # IntelliHire portals: redesign plan
 
-Candidate, Company and Admin. **Status:** phases 0 to 4 are done. Phase 5 is not started.
+Candidate, Company and Admin. **Status:** all phases, 0 to 5, are done.
 Public pages stay as they are.
 
 **What this is based on.** Photos of the real portal pages in demo mode and on a real backend, phone views, and the code itself.
@@ -303,10 +303,10 @@ pages/                 load data, keep state, place the parts
 - `primitives.jsx` keeps its exports during the change, so pages move one by one.
 - No new package.
 
-**Dead code to remove (not imported anywhere)**
-`App.css`, `components/shared/AnimatedCounter.jsx`, `components/shared/EmptyState.jsx`, `components/ui/button.tsx`, and packages used only there: `@base-ui/react`, `class-variance-authority`, `@fontsource-variable/geist`, `tw-animate-css`, `shadcn`. Checked again before removal. `designPhilosophy.md` is updated, because its rules describe the old look.
+**Dead code, removed in phase 5**
+`App.css`, `AnimatedCounter`, `BrandIcons`, `EmptyState` (the old one in `shared`), `ui/button.tsx`, `lib/utils.ts`, `useCounter`, `components.json`, 104 unused style rules, and eight packages nothing used: `@base-ui/react`, `class-variance-authority`, `clsx`, `tailwind-merge`, `shadcn`, `tw-animate-css`, `@fontsource-variable/geist`, `@tailwindcss/vite`. `src/designPhilosophy.md` now describes the new look.
 
-**Needs your answer before removal:** the old pictures in `src/assets`, and the 14 demo pages. Demo mode is off (`VITE_USE_MOCK_API=false`). I would redesign only the real pages and leave the demo copies alone. They pick up most of the new look from the shared pieces.
+**Still there, needs an answer before removal:** seven unused pictures in `src/assets`, `public/favicon.svg` and `public/icons.svg`, and the demo pages. Demo mode is off (`VITE_USE_MOCK_API=false`).
 
 ---
 
