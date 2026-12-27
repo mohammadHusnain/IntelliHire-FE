@@ -250,6 +250,35 @@ describe("CommunityHubPage: one post", () => {
     expect(await screen.findByRole("button", { name: "React" })).toBeInTheDocument();
   });
 
+  it("shows who reacted, one kind at a time, and opens a person's profile", async () => {
+    const reacted = (id, full_name, kind) => ({ user: { ...apiTeamPerson(), id, full_name, role: "member", label: "" }, kind, created_at: new Date().toISOString() });
+    mount({
+      posts: [apiHubPost({ reactions: { counts: { like: 1, love: 1 }, total: 2, mine: null } })],
+      handlers: [
+        route.get(`${HUB}/posts/post-1/reaction/`, () => json([reacted("u-bob", "Bob Ahmed", "love"), reacted("u-carol", "Carol Shah", "like")])),
+        route.get(`${HUB}/members/u-bob/`, () => json(apiProfile())),
+      ],
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "2 reactions, see who reacted" }));
+    const drawer = await screen.findByRole("dialog", { name: "Reactions" });
+    expect(await within(drawer).findByText("Carol Shah")).toBeInTheDocument();
+    await user.click(within(drawer).getByRole("button", { name: /Love 1/ }));
+    expect(within(drawer).queryByText("Carol Shah")).not.toBeInTheDocument();
+    await user.click(within(drawer).getByRole("button", { name: "View Bob Ahmed" }));
+    expect(await screen.findByRole("dialog", { name: "Bob Ahmed" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Reactions" })).not.toBeInTheDocument();
+  });
+
+  it("offers no list when nobody has reacted, and a retry when the list fails", async () => {
+    mount({ posts: [apiHubPost(), apiHubPost({ id: "post-2", body: "Second", reactions: { counts: { like: 1 }, total: 1, mine: null } })], handlers: [route.get(`${HUB}/posts/post-2/reaction/`, () => detail(500, "Broken", "error"))] });
+    const user = userEvent.setup();
+    await screen.findByText("Second");
+    expect(screen.getAllByRole("button", { name: /see who reacted/ })).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "1 reaction, see who reacted" }));
+    expect(await within(screen.getByRole("dialog", { name: "Reactions" })).findByRole("alert")).toBeInTheDocument();
+  });
+
   it("reads the comments, adds one and replies to another", async () => {
     const bodies = [];
     mount({
@@ -501,6 +530,48 @@ describe("CommunityHubPage: members", () => {
     expect(within(drawer).getByText("Python")).toBeInTheDocument();
     expect(within(drawer).getByText("2 posts, 5 comments")).toBeInTheDocument();
     expect(drawer.textContent).not.toMatch(/@|phone/i);
+  });
+
+  it("lets a member hide from the list, and remembers it on the way back to the tab", async () => {
+    const sent = [];
+    let lists = 0;
+    mount({
+      handlers: [
+        route.patch(`${HUB}/me/`, async ({ request }) => (sent.push(await request.json()), json(apiMe({ show_in_directory: false })))),
+        route.get(`${HUB}/members/`, () => (lists += 1, paged([apiDirectoryRow()]))),
+      ],
+    });
+    const user = userEvent.setup();
+    await openMembers(user);
+    const show = await screen.findByRole("switch", { name: "Show me in the member list" });
+    expect(show).toBeChecked();
+    await screen.findByText("Bob Ahmed");
+    await user.click(show);
+    await waitFor(() => expect(show).not.toBeChecked());
+    expect(sent).toEqual([{ show_in_directory: false }]);
+    expect(toasts()).toContain("You are hidden from the member list");
+    await waitFor(() => expect(lists).toBe(2));
+    await user.click(screen.getByRole("tab", { name: "Chat" }));
+    await openMembers(user);
+    expect(await screen.findByRole("switch", { name: "Show me in the member list" })).not.toBeChecked();
+  });
+
+  it("leaves the switch as it was when the server refuses", async () => {
+    mount({ handlers: [route.patch(`${HUB}/me/`, () => detail(500, "Broken", "error"))] });
+    const user = userEvent.setup();
+    await openMembers(user);
+    const show = await screen.findByRole("switch", { name: "Show me in the member list" });
+    await user.click(show);
+    await waitFor(() => expect(useToastStore.getState().toasts.at(-1)?.type).toBe("error"));
+    expect(show).toBeChecked();
+  });
+
+  it("has no such switch for the community team", async () => {
+    mount({ me: apiTeamMe(), url: "/company/community/com-1/hub" });
+    const user = userEvent.setup();
+    await openMembers(user);
+    await screen.findByText("Bob Ahmed");
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
   });
 
   it("starts a private conversation from a profile and goes to it", async () => {

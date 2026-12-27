@@ -49,6 +49,7 @@ function Hub({ communityId, me, back, params, setParams, reloadMe }) {
   const tab = tabFrom(params.get("tab"), isTeam);
   const [profileId, setProfileId] = useState("");
   const [unread, setUnread] = useState(me.unreadChat);
+  const [listed, setListed] = useState(me.showInDirectory);
   const bus = useMemo(() => createHubBus(), []);
 
   const live = useCommunityLive(
@@ -78,7 +79,7 @@ function Hub({ communityId, me, back, params, setParams, reloadMe }) {
       ? `The community team has restricted your account${restriction.until ? ` until ${formatDate(new Date(restriction.until).getTime())}` : ""}, so you can read but not post, comment or chat.${restriction.reason ? ` Reason: ${restriction.reason}` : ""}`
       : "";
 
-  const value = { communityId, me, isTeam, canWrite, bus, openProfile: (id) => id && setProfileId(id) };
+  const value = { communityId, me, isTeam, canWrite, bus, listed, setListed, openProfile: (id) => id && setProfileId(id) };
   const select = (next) => {
     const copy = new URLSearchParams(params);
     copy.set("tab", next);

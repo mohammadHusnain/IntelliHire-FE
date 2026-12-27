@@ -12,7 +12,8 @@ import { toast } from "@/store/toastStore";
 import CommentThread from "./CommentThread";
 import ContentDialog from "./ContentDialog";
 import { useHub } from "./HubContext";
-import { PersonAvatar, PersonName, ReactionBar } from "./parts";
+import { PersonAvatar, PersonName } from "./parts";
+import ReactionBar from "./ReactionBar";
 
 /** A member tells the company they are interested in an official post (the existing "respond" action). */
 function InterestDrawer({ post, onClose, onDone }) {
@@ -153,7 +154,7 @@ export default function PostItem({ post, onChange, onGone, autoOpenComments = fa
         )}
 
         <footer className="-ml-2 mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <ReactionBar summary={post.reactions} onChange={react} disabled={!canWrite} />
+          <ReactionBar type="post" id={post.id} summary={post.reactions} onChange={react} disabled={!canWrite} />
           <button type="button" aria-expanded={showComments} onClick={() => setShowComments((v) => !v)} className="btn-ghost !px-2">
             <MessageCircle size={16} aria-hidden /> {post.commentCount} {post.commentCount === 1 ? "comment" : "comments"}
           </button>

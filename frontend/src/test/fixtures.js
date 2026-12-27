@@ -370,7 +370,7 @@ export const apiActivityEvent = (overrides = {}) => ({
 export const apiAiSettings = (overrides = {}) => ({
   provider: "fake", chat_model: "gpt-4o-mini", eval_model: "gpt-4o-mini", embed_model: "text-embedding-3-small",
   stt_model: "whisper-1", fallback_provider: "", fallback_chat_model: "",
-  temperature_questions: 0.7, temperature_evaluation: 0.2, max_tokens: 1200, timeout_seconds: 30,
+  temperature_questions: 0.7, temperature_evaluation: 0.2, max_tokens: { cv_extract: 2000 }, timeout_seconds: 30,
   screening_min_score: 60, screening_questions: 6, technical_questions: 8, mock_questions: 6,
   updated_at: "2026-06-01T09:00:00Z", ...overrides,
 });
