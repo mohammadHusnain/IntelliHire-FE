@@ -35,12 +35,12 @@ describe("AdminDashboardLive", () => {
     mount();
     expect(await screen.findByText("1 company is waiting for approval.")).toBeInTheDocument();
     // Counts come straight from /platform-admin/dashboard/, keyed by the server's own enums.
-    // The label and the number are separate nodes, so read the badge's whole text.
-    const badge = (text) => screen.getByText((_, el) => el?.tagName === "SPAN" && el.textContent === text);
-    expect(await screen.findByText("People")).toBeInTheDocument();
-    expect(badge("Candidates: 30")).toBeInTheDocument();
-    expect(badge("Approved: 6")).toBeInTheDocument();
-    expect(badge("Screening: 6")).toBeInTheDocument();
+    // The label and the number are separate nodes, so read the whole text of the pair.
+    const count = (text) => screen.getByText((_, el) => el?.tagName === "SPAN" && el.textContent === text);
+    expect(await screen.findByText("Users by role")).toBeInTheDocument();
+    expect(count("Candidates: 30")).toBeInTheDocument();
+    expect(count("Approved: 6")).toBeInTheDocument();
+    expect(count("Screening: 6")).toBeInTheDocument();
     expect(screen.getByText("52")).toBeInTheDocument();      // applications, all time
     expect(screen.getByText("840 ms")).toBeInTheDocument();  // AI average latency
   });
@@ -58,9 +58,17 @@ describe("AdminDashboardLive", () => {
       backup: { last_successful_at: null, size_bytes: 0, warning: "No successful backup in the last 26 hours." },
     })))] });
     expect(await screen.findByText("No successful backup in the last 26 hours.")).toBeInTheDocument();
-    expect(screen.getByText("ConnectionError")).toBeInTheDocument();
-    expect(screen.getByText("The server could not read its own resource usage.")).toBeInTheDocument();
-    expect(screen.getAllByText("Unreachable").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("Message queue: Unreachable, ConnectionError")).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "See details" }));
+    expect(within(await screen.findByRole("dialog", { name: "System health" })).getByText("The server could not read its own resource usage.")).toBeInTheDocument();
+  });
+
+  it("says in one sentence that all is well, with the details behind it", async () => {
+    mount();
+    await userEvent.setup().click(await screen.findByRole("button", { name: "All systems working" }));
+    const health = await screen.findByRole("dialog", { name: "System health" });
+    expect(health).toHaveTextContent("21%");
+    expect(health).toHaveTextContent("1 waiting, 0 failed");
   });
 
   it("acknowledges an active alert and says it can come back", async () => {

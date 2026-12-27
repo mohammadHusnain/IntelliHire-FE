@@ -1,14 +1,13 @@
 // The comments of one post: threaded replies (one level), reactions, editing, deleting, reporting and moderation.
 import { useEffect, useState } from "react";
-import { Loader2, Reply, Send } from "lucide-react";
-import { ActionDialog } from "@/components/app/primitives";
+import { ActionMenu } from "@/components/app/primitives";
 import { InlineError, Loading } from "@/components/community/communityParts";
 import { communityHubApi } from "@/api/communityHubApi";
 import { ago, hubErrorText } from "@/lib/communityHub";
-import { toast } from "@/store/toastStore";
 import { useHub, useHubEvents } from "./HubContext";
-import { MentionPicker } from "./Composer";
-import { MoreMenu, PersonAvatar, PersonName, ReactionBar, ReasonDrawer } from "./parts";
+import ContentDialog from "./ContentDialog";
+import { PersonAvatar, PersonName, ReactionBar } from "./parts";
+import WriteBar from "./WriteBar";
 
 /** Apply `change` to the comment with this id wherever it is (top level or reply). */
 const mapComment = (rows, id, change) =>
@@ -31,45 +30,46 @@ function CommentRow({ comment, reply = false, locked, onReply, onReact, onEdited
       setEditError(hubErrorText(e));
     }
   };
-  if (removed) {
-    return <p className="rounded-xl bg-stone-50 px-3 py-2 text-[12.5px] text-stone-500">{comment.removedNotice || "Removed."}</p>;
-  }
+  if (removed) return <p className="rounded-2xl bg-stone-50 px-4 py-3 text-[13px] leading-5 text-stone-500">{comment.removedNotice || "Removed."}</p>;
   return (
-    <div className="flex gap-2.5">
-      <PersonAvatar person={comment.author} size={reply ? 26 : 32} onClick={() => openProfile(comment.author?.id)} />
+    <div className="flex gap-3">
+      <PersonAvatar person={comment.author} size={reply ? 28 : 32} onClick={() => openProfile(comment.author?.id)} />
       <div className="min-w-0 flex-1">
-        <div className="rounded-2xl bg-stone-50 px-3 py-2">
-          <div className="flex items-center justify-between gap-2">
-            <PersonName person={comment.author} onOpen={() => openProfile(comment.author?.id)} />
-            <MoreMenu
+        <div className="rounded-2xl bg-stone-50 py-2 pl-4 pr-1">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 pt-2 text-[13px] leading-5 text-stone-500">
+              <PersonName person={comment.author} onOpen={() => openProfile(comment.author?.id)} />
+              <span>{ago(comment.createdAt)}{comment.editedAt ? ", edited" : ""}</span>
+            </div>
+            <ActionMenu
               label="Comment actions"
+              className="shrink-0"
               items={[
-                mine && { label: "Edit", onClick: () => { setDraft(comment.body); setEditing(true); } },
-                comment.permissions.canDelete && { label: "Delete", danger: true, onClick: () => onDialog({ kind: "delete", comment }) },
-                comment.permissions.canRemove && { label: "Remove (moderator)", danger: true, onClick: () => onDialog({ kind: "remove", comment }) },
-                !mine && { label: "Report", onClick: () => onDialog({ kind: "report", comment }) },
+                mine && { label: "Edit", onSelect: () => { setDraft(comment.body); setEditing(true); } },
+                comment.permissions.canDelete && { label: "Delete", danger: true, onSelect: () => onDialog({ ask: "delete", comment }) },
+                comment.permissions.canRemove && { label: "Remove (moderator)", danger: true, onSelect: () => onDialog({ ask: "remove", comment }) },
+                !mine && { label: "Report", onSelect: () => onDialog({ ask: "report", comment }) },
               ]}
             />
           </div>
-          {comment.replyTo && reply && <p className="text-[12px] text-stone-400">Replying to {comment.replyTo.fullName}</p>}
-          {editing ? (
-            <div className="mt-1 space-y-2">
-              <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={2} maxLength={me.limits?.commentChars || 2000} aria-label="Edit comment" className="field !h-auto py-2" />
-              {editError && <InlineError message={editError} />}
-              <div className="flex gap-2">
-                <button type="button" onClick={save} className="btn-primary !h-8 text-[12px]">Save</button>
-                <button type="button" onClick={() => setEditing(false)} className="btn-secondary !h-8 text-[12px]">Cancel</button>
+          <div className="pb-1 pr-3">
+            {comment.replyTo && reply && <p className="text-[13px] leading-5 text-stone-500">Replying to {comment.replyTo.fullName}</p>}
+            {editing ? (
+              <div className="mt-1 space-y-2">
+                <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={2} maxLength={me.limits?.commentChars || 2000} aria-label="Edit comment" className="field !h-auto py-2" />
+                {editError && <InlineError message={editError} />}
+                <div className="flex gap-2">
+                  <button type="button" onClick={save} className="btn-dark">Save</button>
+                  <button type="button" onClick={() => setEditing(false)} className="btn-secondary">Cancel</button>
+                </div>
               </div>
-            </div>
-          ) : (
-            <p className="whitespace-pre-line text-[13px] leading-relaxed text-stone-700">{comment.body}</p>
-          )}
+            ) : (
+              <p className="whitespace-pre-line text-[14px] leading-6 text-stone-600 [overflow-wrap:anywhere]">{comment.body}</p>
+            )}
+          </div>
         </div>
-        <div className="mt-1 flex flex-wrap items-center gap-3 pl-1 text-[12px] text-stone-400">
-          <span>{ago(comment.createdAt)}{comment.editedAt ? " · edited" : ""}</span>
-          {canWrite && !locked && (
-            <button type="button" onClick={() => onReply(comment)} className="flex items-center gap-1 font-semibold text-stone-500 hover:text-ink"><Reply size={12} /> Reply</button>
-          )}
+        <div className="flex flex-wrap items-center gap-1 pl-2">
+          {canWrite && !locked && <button type="button" onClick={() => onReply(comment)} className="btn-ghost !px-2">Reply</button>}
           <ReactionBar summary={comment.reactions} onChange={onReact(comment)} disabled={!canWrite} />
         </div>
       </div>
@@ -78,7 +78,7 @@ function CommentRow({ comment, reply = false, locked, onReply, onReact, onEdited
 }
 
 export default function CommentThread({ post, onCountChange }) {
-  const { communityId, me, isTeam, canWrite, writeNotice } = useHub();
+  const { communityId, me, isTeam, canWrite } = useHub();
   const [rows, setRows] = useState(null);
   const [next, setNext] = useState(0);
   const [error, setError] = useState("");
@@ -161,15 +161,6 @@ export default function CommentThread({ post, onCountChange }) {
     onCountChange(-1);
   };
 
-  const run = async (task, done) => {
-    try {
-      await task();
-      done();
-    } catch (e) {
-      toast({ title: hubErrorText(e), type: "error" });
-    }
-  };
-
   const shared = {
     locked,
     onReply: setReplyTo,
@@ -179,85 +170,45 @@ export default function CommentThread({ post, onCountChange }) {
   };
 
   return (
-    <div className="mt-3 space-y-3 border-t border-[var(--line)] pt-3">
+    <div className="mt-3 space-y-4 border-t border-[var(--line)] pt-4">
       {rows === null && !error && <Loading label="Loading comments" />}
       {error && <InlineError message={error} onRetry={load} />}
-      {rows?.length === 0 && <p className="text-[12.5px] text-stone-500">No comments yet. Be the first.</p>}
+      {rows?.length === 0 && <p className="text-[14px] text-stone-500">No comments yet.</p>}
       {rows?.map((comment) => (
         <div key={comment.id} className="space-y-2">
           <CommentRow comment={comment} {...shared} />
           {comment.replies.length > 0 && (
-            <div className="ml-9 space-y-2 border-l border-[var(--line)] pl-3">
+            <div className="space-y-2 pl-6 sm:pl-11">
               {comment.replies.map((reply) => <CommentRow key={reply.id} comment={reply} reply {...shared} />)}
             </div>
           )}
         </div>
       ))}
-      {next > 0 && <button type="button" onClick={more} className="text-[12.5px] font-semibold text-brand hover:underline">Show more comments</button>}
+      {next > 0 && <button type="button" onClick={more} className="quiet-link">Show more comments</button>}
 
       {locked ? (
-        <p className="text-[12.5px] text-stone-500">Comments on this post are closed.</p>
+        <p className="text-[14px] text-stone-500">Comments on this post are closed.</p>
       ) : !canWrite ? (
-        <p className="text-[12.5px] text-stone-500">{writeNotice}</p>
+        <p className="text-[14px] text-stone-500">You can read the comments but not write one.</p>
       ) : (
-        <form onSubmit={send} className="space-y-2" aria-label="Write a comment">
-          {replyTo && (
-            <p className="flex items-center gap-2 text-[12px] text-stone-500">
-              Replying to <strong className="text-ink">{replyTo.author?.fullName}</strong>
-              <button type="button" onClick={() => setReplyTo(null)} className="font-semibold text-brand hover:underline">Cancel</button>
-            </p>
-          )}
-          <div className="flex gap-2">
-            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={me.limits?.commentChars || 2000} aria-label="Comment" placeholder={replyTo ? "Write a reply…" : "Write a comment…"} className="field !h-auto min-h-[40px] flex-1 py-2" />
-            <button type="submit" disabled={busy || !text.trim()} aria-label="Send comment" className="btn-primary !h-10 shrink-0 disabled:opacity-50">
-              {busy ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
-            </button>
-          </div>
-          <MentionPicker value={mentions} onChange={setMentions} />
-          {problem && <InlineError message={problem} />}
-        </form>
+        <WriteBar
+          name="Comment"
+          label="Write a comment"
+          placeholder={replyTo ? "Write a reply" : "Write a comment"}
+          max={me.limits?.commentChars || 2000}
+          text={text}
+          onText={setText}
+          onSubmit={send}
+          busy={busy}
+          replyTo={replyTo && (replyTo.author?.fullName || "a former member")}
+          onCancelReply={() => setReplyTo(null)}
+          mentions={mentions}
+          onMentions={setMentions}
+          problem={problem}
+        />
       )}
 
-      {dialog?.kind === "delete" && (
-        <ActionDialog
-          title="Delete your comment?"
-          message="It will disappear for everyone."
-          confirmLabel="Delete"
-          tone="danger"
-          onClose={() => setDialog(null)}
-          onConfirm={() => run(() => communityHubApi.deleteComment(communityId, dialog.comment.id), () => { dropped(dialog.comment, "mine"); setDialog(null); })}
-        />
-      )}
-      {dialog?.kind === "remove" && (
-        <ReasonDrawer
-          title="Remove this comment"
-          subtitle={dialog.comment.author?.fullName}
-          intro="The author is told why. The comment is hidden for everyone."
-          placeholder="Why is it being removed?"
-          confirmLabel="Remove comment"
-          onClose={() => setDialog(null)}
-          onSubmit={async ({ reason }) => {
-            await communityHubApi.removeComment(communityId, dialog.comment.id, reason);
-            dropped(dialog.comment, "moderator");
-            setDialog(null);
-          }}
-        />
-      )}
-      {dialog?.kind === "report" && (
-        <ReasonDrawer
-          title="Report this comment"
-          subtitle={dialog.comment.author?.fullName}
-          intro="The community team and the platform admins will look at it. The author is not told who reported it."
-          label="What is wrong?"
-          confirmLabel="Send report"
-          onClose={() => setDialog(null)}
-          onSubmit={async ({ reason }) => {
-            await communityHubApi.report(communityId, { targetType: "comment", targetId: dialog.comment.id, reason });
-            toast({ title: "Reported", message: "Thank you. The team will take a look." });
-            setDialog(null);
-          }}
-        />
-      )}
+      {dialog && <ContentDialog ask={dialog.ask} type="comment" id={dialog.comment.id} author={dialog.comment.author?.fullName} onGone={(ask) => dropped(dialog.comment, ask === "delete" ? "mine" : "moderator")} onClose={() => setDialog(null)} />}
     </div>
   );
 }

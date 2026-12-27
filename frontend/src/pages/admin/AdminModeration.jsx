@@ -1,23 +1,14 @@
-// The moderation queue (Module 13, FR-76). Flags raised by reports, by an admin or by the system.
-// Resolving one always needs a note; "take action" reuses the existing service for that object,
-// and a flag whose target is already gone can only be dismissed.
+// The moderation queue (Module 13, FR-76). Flags raised by reports, by an admin or by the system:
+// the list on one side, the flag and its decision on the other. After a decision the next one opens.
 import { useState } from "react";
-import { RefreshCw, ShieldCheck } from "lucide-react";
-import { Badge, Card, CardHeader, EmptyState, PageHeader, Pager, StatStrip, StatTile, Tabs } from "@/components/app/primitives";
-import { ErrorPanel, FlagStatusBadge, FlagSummary, InlineError, Loading } from "@/components/admin/platformParts";
+import { ArrowLeft } from "lucide-react";
+import { EmptyState, Notice, PageHeader, PageState, Pager, Select, Tabs } from "@/components/app/primitives";
+import FlagPanel from "@/components/admin/FlagPanel";
+import { RefreshButton } from "@/components/admin/platformParts";
 import { platformAdminApi } from "@/api/platformAdminApi";
 import { useRemote } from "@/hooks/useRemote";
-import {
-  FLAG_STATUS_FILTERS,
-  FLAG_TARGETS,
-  NOTE_MAX,
-  actionConsequence,
-  flagStatusLabel,
-  flagTargetLabel,
-  mapFlag,
-  noteError,
-} from "@/lib/platformMap";
-import { toast } from "@/store/toastStore";
+import { FLAG_STATUS_FILTERS, FLAG_TARGETS, flagStatusLabel, flagTargetLabel, mapFlag } from "@/lib/platformMap";
+import { relativeTime } from "@/lib/candidateStats";
 
 const PAGE_SIZE = 20;
 
@@ -26,152 +17,61 @@ export default function AdminModeration() {
   const [targetType, setTargetType] = useState("");
   const [page, setPage] = useState(1);
   const [version, setVersion] = useState(0);
-  const [open, setOpen] = useState(null);
+  const [at, setAt] = useState(0); // the place in the list: when a decided flag leaves it, the next one is there
+  const [reading, setReading] = useState(false); // on a phone: the flag instead of the list
   const queue = useRemote((o) => platformAdminApi.moderation({ status, targetType, page, pageSize: PAGE_SIZE }, o), [status, targetType, page, version]);
 
-  if (queue.status === "error" && !queue.data) return <ErrorPanel message={queue.error.message} onRetry={queue.reload} />;
-
   const rows = (queue.data?.results || []).map(mapFlag);
+  const index = Math.min(at, rows.length - 1);
+  const flag = rows[index];
+  const gone = queue.error?.status === 404 && page > 1;
   const refresh = () => setVersion((v) => v + 1);
-  const reset = (setter) => (value) => { setter(value); setPage(1); setOpen(null); };
+  const goTo = (next) => { setPage(next); setAt(0); setReading(false); };
+  const reset = (setter) => (value) => { setter(value); goTo(1); };
 
   return (
-    <div className="space-y-6">
+    <div>
       <PageHeader
+        beside
         title="Moderation"
-        subtitle="Reports and flags, with the action recorded against whoever resolved them."
-        actions={
-          <button type="button" onClick={refresh} aria-label="Refresh the queue" className="icon-btn flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--line)] text-stone-500 hover:bg-stone-50">
-            <RefreshCw size={16} />
-          </button>
-        }
+        subtitle="Reports and flags. What you decide is recorded with your name."
+        actions={<RefreshButton label="Refresh the queue" onClick={refresh} />}
       />
+      <Tabs value={status} onChange={reset(setStatus)} options={FLAG_STATUS_FILTERS.map((value) => ({ value, label: flagStatusLabel(value), count: value === status && !queue.refreshing ? queue.data?.count : undefined }))} />
+      <Select label="Target type" value={targetType} onChange={reset(setTargetType)} options={[{ value: "", label: "About anything" }, ...FLAG_TARGETS]} className={`my-4 sm:w-60 ${reading && flag ? "hidden lg:block" : ""}`} />
 
-      <StatStrip>
-        <StatTile label={flagStatusLabel(status)} value={queue.data?.count ?? "—"} />
-      </StatStrip>
+      {queue.status === "error" && (gone
+        ? <Notice tone="danger" className="mb-4" title="That page is empty now." action={<button type="button" onClick={() => goTo(1)} className="btn-secondary">Go to page 1</button>} />
+        : <Notice tone="danger" className="mb-4" title={queue.error.message} onRetry={queue.reload} />)}
 
-      <Tabs value={status} onChange={reset(setStatus)} options={FLAG_STATUS_FILTERS.map((value) => ({ value, label: flagStatusLabel(value) }))} />
-
-      <label className="block">
-        <span className="sr-only">Target type</span>
-        <select value={targetType} onChange={(e) => reset(setTargetType)(e.target.value)} className="h-11 cursor-pointer rounded-xl border border-[var(--line)] bg-white px-3 text-[13px] font-semibold text-stone-600">
-          <option value="">Anything</option>
-          {FLAG_TARGETS.map((target) => <option key={target.value} value={target.value}>{target.label}</option>)}
-        </select>
-      </label>
-
-      {queue.status === "loading" && !queue.data ? (
-        <Loading label="Loading the queue" />
-      ) : rows.length === 0 ? (
-        <EmptyState icon={ShieldCheck} title={status === "open" ? "Nothing to moderate" : "Nothing here"} message={status === "open" ? "No report or flag is waiting on a decision." : `No flag is ${flagStatusLabel(status).toLowerCase()}.`} />
+      {!queue.data ? (
+        queue.status !== "error" && <PageState title="Loading the queue" />
+      ) : !flag ? (
+        <EmptyState title={status === "open" ? "Nothing to moderate" : "Nothing here"} message={status === "open" ? "No report or flag is waiting on a decision." : `No flag is ${flagStatusLabel(status).toLowerCase()}.`} />
       ) : (
-        <div className="space-y-3">
-          {rows.map((flag) => (
-            <Card key={flag.id} className="p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <FlagSummary flag={flag} />
-                <div className="flex shrink-0 flex-col items-end gap-2">
-                  {flag.target?.label && <span className="max-w-[220px] truncate text-[12.5px] font-semibold text-ink">{flag.target.label}</span>}
-                  <button type="button" onClick={() => setOpen(flag)} className="btn-secondary !h-9 text-[12.5px]">
-                    {["open", "reviewing"].includes(flag.status) ? "Review" : "Details"}
+        <div className={`grid items-start gap-6 transition-opacity grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] ${queue.refreshing ? "pointer-events-none opacity-60" : ""}`} aria-busy={queue.refreshing}>
+          <div className={reading ? "hidden lg:block" : ""}>
+            <ul aria-label="The queue" className="surface divide-y divide-[var(--line)] overflow-hidden">
+              {rows.map((item, i) => (
+                <li key={item.id}>
+                  <button type="button" aria-current={i === index ? "true" : undefined} onClick={() => { setAt(i); setReading(true); }} className={`block w-full px-4 py-3 text-left transition-colors focus-visible:!outline-offset-[-2px] sm:px-5 ${i === index ? "lg:bg-stone-100" : "hover:bg-stone-50"}`}>
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="truncate text-[14px] font-medium leading-5 text-ink">{item.target?.label || flagTargetLabel(item.targetType)}</span>
+                      <span className="shrink-0 text-[13px] text-stone-500">{relativeTime(item.createdAt)}</span>
+                    </span>
+                    <span className="mt-0.5 block truncate text-[13px] leading-5 text-stone-500">{flagTargetLabel(item.targetType)}: {item.reason}</span>
                   </button>
-                </div>
-              </div>
-            </Card>
-          ))}
+                </li>
+              ))}
+            </ul>
+            <Pager className="mt-4" page={page} onPage={goTo} hasNext={!!queue.data.hasNext} total={`${queue.data.count} ${queue.data.count === 1 ? "flag" : "flags"}`} />
+          </div>
+          <div className={`lg:sticky lg:top-24 ${reading ? "" : "hidden lg:block"}`}>
+            <button type="button" onClick={() => setReading(false)} className="btn-ghost -ml-3 mb-2 lg:!hidden"><ArrowLeft size={16} aria-hidden /> Back to the queue</button>
+            <FlagPanel key={flag.id} flag={flag} onDone={() => { setAt(index); refresh(); }} />
+          </div>
         </div>
       )}
-
-      {queue.data && rows.length > 0 && <Pager page={page} onPage={setPage} hasNext={!!queue.data.hasNext} total={`${queue.data.count} ${queue.data.count === 1 ? "flag" : "flags"}`} />}
-
-      {queue.status === "error" && <InlineError message={queue.error.message} onRetry={queue.reload} />}
-      {open && <ResolvePanel flag={open} onClose={() => setOpen(null)} onDone={() => { setOpen(null); refresh(); }} />}
     </div>
-  );
-}
-
-/**
- * Review then resolve. The server takes only `dismiss` or `act` and works out what "act" means
- * from the target, so the dialog says the consequence in words. A missing target allows dismiss only.
- */
-function ResolvePanel({ flag, onClose, onDone }) {
-  const [note, setNote] = useState("");
-  const [busy, setBusy] = useState("");
-  const [error, setError] = useState("");
-  const gone = flag.target === null;
-  const decided = ["dismissed", "actioned"].includes(flag.status);
-
-  const review = async () => {
-    setBusy("review");
-    setError("");
-    try {
-      await platformAdminApi.review(flag.id);
-      toast({ title: "Marked as being reviewed" });
-      onDone();
-    } catch (problem) {
-      setError(problem.status === 409 ? "Another admin is already reviewing this flag." : problem.message);
-    } finally {
-      setBusy("");
-    }
-  };
-
-  const resolve = async (action) => {
-    const problem = noteError(note);
-    if (problem) return setError(problem);
-    setBusy(action);
-    setError("");
-    try {
-      await platformAdminApi.resolve(flag.id, { note: note.trim(), action });
-      toast({
-        title: action === "act" ? "Resolved and acted on" : "Dismissed",
-        message: action === "act" ? "The action was recorded against your account." : "No action was taken.",
-      });
-      onDone();
-    } catch (problem2) {
-      setError(problem2.field?.("note") || problem2.message);
-    } finally {
-      setBusy("");
-    }
-  };
-
-  return (
-    <Card className="p-5">
-      <CardHeader title={`${flagTargetLabel(flag.targetType)} flag`} subtitle={decided ? "Already resolved." : "Decide what happens, and say why."} />
-      <div className="mt-4 space-y-4">
-        <FlagSummary flag={flag} />
-        {gone && <p className="rounded-xl bg-amber-50 p-3 text-[12.5px] text-amber-900">What this flag points at no longer exists, so it can only be dismissed.</p>}
-        {!decided && (
-          <>
-            {flag.status === "open" && (
-              <button type="button" disabled={Boolean(busy)} onClick={review} className="btn-secondary !h-9 text-[12.5px] disabled:opacity-50">
-                Mark as reviewing
-              </button>
-            )}
-            <label className="block text-[12.5px] font-semibold text-stone-600">
-              Resolution note (required)
-              <textarea value={note} rows={3} maxLength={NOTE_MAX} onChange={(e) => { setNote(e.target.value); setError(""); }} className="field mt-1.5 !h-auto py-2.5" placeholder="What you decided and why." />
-            </label>
-            {error && <p role="alert" className="text-[12.5px] text-red-700">{error}</p>}
-            <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={Boolean(busy)} onClick={() => resolve("dismiss")} className="btn-secondary disabled:opacity-50">Dismiss</button>
-              {!gone && (
-                <button type="button" disabled={Boolean(busy)} onClick={() => resolve("act")} className="btn-danger">
-                  Take action — {actionConsequence(flag.targetType)}
-                </button>
-              )}
-              <button type="button" onClick={onClose} className="ml-auto text-[12.5px] font-semibold text-stone-500 hover:text-ink">Close</button>
-            </div>
-          </>
-        )}
-        {decided && (
-          <div className="flex items-center gap-2">
-            <FlagStatusBadge status={flag.status} />
-            <Badge tone="neutral">Nothing further to do</Badge>
-            <button type="button" onClick={onClose} className="ml-auto text-[12.5px] font-semibold text-stone-500 hover:text-ink">Close</button>
-          </div>
-        )}
-      </div>
-    </Card>
   );
 }

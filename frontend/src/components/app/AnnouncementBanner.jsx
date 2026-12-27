@@ -6,8 +6,8 @@ import { USE_MOCK_API } from "@/config/env";
 
 const TONES = {
   info: { icon: Info, cls: "bg-ink text-white" },
-  warning: { icon: AlertTriangle, cls: "bg-amber-500 text-white" },
-  success: { icon: CheckCircle2, cls: "bg-emerald-600 text-white" },
+  warning: { icon: AlertTriangle, cls: "bg-amber-400 text-ink" },
+  success: { icon: CheckCircle2, cls: "bg-emerald-700 text-white" },
 };
 
 /** Platform-wide announcement set by admins in Settings. audience: "candidate" | "company". The real build reads it

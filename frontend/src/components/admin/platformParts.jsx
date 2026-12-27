@@ -1,163 +1,152 @@
 // Shared pieces of the platform admin panel (Module 13).
-import { AlertTriangle, Flag, Loader2 } from "lucide-react";
-import { Badge, Card } from "@/components/app/primitives";
-import {
-  eventTypeLabel,
-  flagActionLabel,
-  flagSourceLabel,
-  flagStatusLabel,
-  flagStatusTone,
-  flagTargetLabel,
-  okLabel,
-  okTone,
-  percentText,
-} from "@/lib/platformMap";
-import { formatDate, relativeTime } from "@/lib/candidateStats";
+import { useId, useState } from "react";
+import { Flag, Loader2, RefreshCw } from "lucide-react";
+import { Badge, Drawer, FormField, Notice, PageState } from "@/components/app/primitives";
+import { REASON_MAX, ago, countLabel, flagSourceLabel, flagStatusLabel, flagStatusTone, reasonError } from "@/lib/platformMap";
+import { toast } from "@/store/toastStore";
 
-export function Loading({ label }) {
+/** Still loading, inside a side panel or a card. A whole page uses PageState. */
+export const Loading = ({ label }) => (
+  <p role="status" className="flex items-center gap-2 py-6 text-[14px] text-stone-500"><Loader2 size={18} aria-hidden className="animate-spin" /> {label}</p>
+);
+export const InlineError = ({ message, onRetry }) => <Notice tone="danger" onRetry={onRetry}>{message}</Notice>;
+export const ErrorPanel = ({ message, onRetry }) => <PageState kind="error" message={message} onRetry={onRetry} />;
+
+/** Counts keyed by a server enum, in one line that wraps. Zero is a real answer. */
+export function Counts({ counts, labelOf = countLabel, empty = "Nothing yet." }) {
+  const entries = Object.entries(counts || {});
+  if (!entries.length) return <p className="text-[14px] leading-6 text-stone-500">{empty}</p>;
   return (
-    <div className="flex items-center justify-center gap-2 py-10 text-[13px] text-stone-500">
-      <Loader2 size={18} className="animate-spin text-brand" /> <span>{label}</span>
-    </div>
-  );
-}
-
-export function InlineError({ message, onRetry }) {
-  return (
-    <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-[12.5px] text-red-800">
-      <span className="min-w-0 flex-1">{message}</span>
-      {onRetry && <button type="button" onClick={onRetry} className="font-semibold underline">Retry</button>}
-    </div>
-  );
-}
-
-export function ErrorPanel({ message, onRetry }) {
-  return (
-    <Card className="p-6">
-      <div role="alert" className="py-8 text-center">
-        <p className="text-[14px] text-stone-600">{message}</p>
-        <button type="button" onClick={onRetry} className="btn-secondary mt-4">Try again</button>
-      </div>
-    </Card>
-  );
-}
-
-/** Counts keyed by a server enum, rendered in a readable row. Zero is a real answer. */
-export function CountRow({ title, counts = {}, labelOf = (key) => key }) {
-  const entries = Object.entries(counts);
-  return (
-    <div>
-      <p className="text-[12px] font-medium text-stone-500">{title}</p>
-      {entries.length === 0 ? (
-        <p className="mt-1.5 text-[12.5px] text-stone-500">Nothing yet.</p>
-      ) : (
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
-          {entries.map(([key, value]) => (
-            <Badge key={key} tone="neutral">{labelOf(key)}: <span className="tabular-nums">{value}</span></Badge>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-export function FlagStatusBadge({ status }) {
-  return <Badge tone={flagStatusTone(status)}>{flagStatusLabel(status)}</Badge>;
-}
-
-/** The open flags the server attaches to a user, company, job or community detail. */
-export function OpenFlags({ flags = [] }) {
-  if (!flags.length) return <p className="text-[12.5px] text-stone-500">No open flags.</p>;
-  return (
-    <ul className="space-y-2">
-      {flags.map((flag) => (
-        <li key={flag.id} className="rounded-xl border border-amber-200 bg-amber-50 p-3">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Badge tone="warning">{flagStatusLabel(flag.status)}</Badge>
-            <span className="text-[12px] text-amber-900">{flagSourceLabel(flag.source)} · {relativeTime(flag.created_at)}</span>
-          </div>
-          <p className="mt-1.5 text-[12.5px] text-amber-900">{flag.reason}</p>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export function FlagSummary({ flag }) {
-  return (
-    <div className="min-w-0">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Badge tone="neutral">{flagTargetLabel(flag.targetType)}</Badge>
-        <FlagStatusBadge status={flag.status} />
-        {flagActionLabel(flag.actionTaken) && <Badge tone="success">{flagActionLabel(flag.actionTaken)}</Badge>}
-      </div>
-      <p className="mt-2 whitespace-pre-line text-[13px] leading-relaxed text-stone-700">{flag.reason}</p>
-      <p className="mt-1.5 text-[12px] text-stone-400">
-        {flagSourceLabel(flag.source)}
-        {flag.reportedBy ? ` · ${flag.reportedBy}` : ""} · raised {relativeTime(flag.createdAt)}
-      </p>
-      {flag.resolutionNote && (
-        <p className="mt-2 rounded-xl bg-stone-50 p-3 text-[12.5px] text-stone-600">
-          {flag.resolutionNote}
-          {flag.resolvedBy ? <span className="mt-1 block text-[12px] text-stone-400">{flag.resolvedBy} · {formatDate(flag.resolvedAt)}</span> : null}
-        </p>
-      )}
-    </div>
-  );
-}
-
-export function ActivityRow({ event, onOpen }) {
-  return (
-    <tr className="transition-colors hover:bg-stone-50">
-      <td className="px-4 py-3">
-        <p className="font-semibold text-ink">{eventTypeLabel(event.eventType)}</p>
-        <p className="truncate text-[12px] text-stone-500">{event.summary}</p>
-      </td>
-      <td className="px-4 py-3 text-stone-600">{event.actor?.name || <span className="text-stone-400">System</span>}</td>
-      <td className="px-4 py-3 text-stone-600">{event.targetType ? flagTargetLabel(event.targetType) : <span className="text-stone-400">—</span>}</td>
-      <td className="whitespace-nowrap px-4 py-3 text-stone-600">{formatDate(event.createdAt)}</td>
-      <td className="px-4 py-3 text-right">
-        <button type="button" onClick={onOpen} className="btn-secondary !h-8 !px-2.5 text-[12px]">Open</button>
-      </td>
-    </tr>
-  );
-}
-
-/** One line of the health report. `ok` false is shown as plainly as true. */
-export function HealthLine({ label, ok, detail }) {
-  return (
-    <div className="flex items-center justify-between gap-3 py-2.5">
-      <span className="text-[13px] text-stone-600">{label}</span>
-      <span className="flex items-center gap-2">
-        {detail && <span className="text-[12px] text-stone-400">{detail}</span>}
-        <Badge tone={okTone(ok)}>{okLabel(ok)}</Badge>
-      </span>
-    </div>
-  );
-}
-
-export function ResourceLine({ label, value }) {
-  return (
-    <div className="flex items-center justify-between gap-3 py-2">
-      <span className="text-[13px] text-stone-600">{label}</span>
-      <span className="text-[13px] font-semibold tabular-nums text-ink">{percentText(value)}</span>
-    </div>
-  );
-}
-
-export function BackupWarning({ backup }) {
-  if (!backup?.warning) return null;
-  return (
-    <p className="mt-3 flex items-start gap-2 text-[12.5px] text-amber-800">
-      <AlertTriangle size={14} className="mt-0.5 shrink-0" /> <span>{backup.warning}</span>
+    <p className="flex flex-wrap gap-x-5 text-[14px] leading-6 text-stone-600">
+      {entries.map(([key, value]) => <span key={key}>{labelOf(key)}: <b className="font-semibold tabular-nums text-ink">{value}</b></span>)}
     </p>
   );
 }
 
-export function FlagForReviewButton({ onClick, label = "Flag for review" }) {
+/** A named part of a side panel. */
+export function Section({ title, children }) {
   return (
-    <button type="button" onClick={onClick} className="btn-secondary !h-9 text-[12.5px]">
-      <Flag size={14} /> {label}
-    </button>
+    <section>
+      <h3 className="mb-2 text-[14px] font-semibold leading-5 text-ink">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+export const FlagStatusBadge = ({ status }) => <Badge tone={flagStatusTone(status)}>{flagStatusLabel(status)}</Badge>;
+
+/** The open flags the server attaches to a user, company, job or community. */
+export function OpenFlags({ flags }) {
+  return (
+    <Section title="Open flags">
+      {!flags?.length ? (
+        <p className="text-[14px] text-stone-500">No open flags.</p>
+      ) : (
+        <ul className="space-y-2">
+          {flags.map((flag) => (
+            <li key={flag.id} className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[14px] leading-6 text-ink">
+              <p>{flag.reason}</p>
+              <p className="text-[13px] leading-5 text-stone-600">{flagSourceLabel(flag.source)}, {ago(flag.created_at)}{flag.status === "reviewing" && ", being reviewed"}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
+/** Puts something in the moderation queue, with a reason. `send(reason)` does it; `explain` words the server's refusal. */
+export function FlagForReview({ send, onFlagged, label = "Flag for review", message = "It is in the moderation queue now.", explain = (problem) => problem.message, quiet = false }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const id = useId();
+
+  const raise = async () => {
+    const missing = reasonError(reason);
+    if (missing) return setError(missing);
+    setBusy(true);
+    setError("");
+    try {
+      await send(reason.trim());
+      toast({ title: "Flagged for review", message });
+      setOpen(false);
+      setReason("");
+      onFlagged();
+    } catch (problem) {
+      setError(explain(problem));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!open) return <button type="button" onClick={() => setOpen(true)} className={quiet ? "quiet-link !text-[13px]" : "btn-secondary"}>{!quiet && <Flag size={16} aria-hidden />} {label}</button>;
+  return (
+    <div className="space-y-3">
+      <FormField label="Why does this need review?" htmlFor={id} error={error}>
+        <textarea id={id} value={reason} rows={3} maxLength={REASON_MAX} onChange={(e) => { setReason(e.target.value); setError(""); }} className="field !h-auto py-2.5" autoFocus />
+      </FormField>
+      <div className="flex gap-2">
+        <button type="button" onClick={raise} disabled={busy} className="btn-primary">{busy && <Loader2 size={16} className="animate-spin" />} Raise flag</button>
+        <button type="button" onClick={() => { setOpen(false); setError(""); }} className="btn-secondary">Cancel</button>
+      </div>
+    </div>
+  );
+}
+
+/** Two days, "from" and "to". `names` are what a screen reader calls them. */
+export function DateRange({ from, to, onFrom, onTo, names = ["From", "To"], limited = false }) {
+  const box = "field min-w-0 flex-1 sm:!w-[150px] sm:flex-none";
+  return (
+    <div className="flex w-full items-center gap-2 text-[14px] text-stone-500 sm:w-auto">
+      <input type="date" aria-label={names[0]} title={names[0]} value={from} max={limited ? to : undefined} onChange={(e) => onFrom(e.target.value)} className={box} />
+      to
+      <input type="date" aria-label={names[1]} title={names[1]} value={to} min={limited ? from : undefined} onChange={(e) => onTo(e.target.value)} className={box} />
+    </div>
+  );
+}
+
+export function RefreshButton({ label, onClick }) {
+  return <button type="button" onClick={onClick} aria-label={label} title={label} className="btn-secondary !w-[var(--btn-h)] shrink-0 !px-0"><RefreshCw size={16} aria-hidden /></button>;
+}
+
+/** A side panel that loads its own details: `children(data)` draws them. */
+export function DetailDrawer({ remote, loading, children, ...drawer }) {
+  return (
+    <Drawer {...drawer}>
+      {remote.data ? <div className="space-y-6">{children(remote.data)}</div> : remote.status === "error" ? <InlineError message={remote.error.message} onRetry={remote.reload} /> : <Loading label={loading} />}
+    </Drawer>
+  );
+}
+
+/** The first cell of an admin table: what it is, and a quieter line under it. The name opens the row from the keyboard too. */
+export function NameCell({ name, sub, picture, onOpen }) {
+  return (
+    <div className="flex items-center gap-3">
+      {picture}
+      <div className="min-w-0 max-w-[320px]">
+        <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(); }} className="block max-w-full truncate text-left font-medium leading-5 text-ink">{name}</button>
+        {sub && <p className="truncate text-[13px] leading-5 text-stone-500">{sub}</p>}
+      </div>
+    </div>
+  );
+}
+
+/** A row of an admin table on a phone: two lines, all of it opens the details. `aside`: its state; `menu`: what is done rarely. */
+export function RowCard({ name, sub, picture, aside, menu, onOpen, children }) {
+  return (
+    <div className="surface p-4">
+      <div className="relative flex items-center gap-3">
+        {picture}
+        <div className="min-w-0 flex-1">
+          <button type="button" onClick={onOpen} className="block max-w-full truncate text-left text-[14px] font-medium leading-5 text-ink after:absolute after:inset-0 after:content-['']">{name}</button>
+          {sub && <p className="truncate text-[13px] leading-5 text-stone-500">{sub}</p>}
+        </div>
+        {aside && <div className="shrink-0 text-[13px] text-stone-500">{aside}</div>}
+        {menu && <div className="relative z-10 -my-2 -mr-2 shrink-0">{menu}</div>}
+      </div>
+      {children && <div className="mt-3 border-t border-[var(--line)] pt-3">{children}</div>}
+    </div>
   );
 }

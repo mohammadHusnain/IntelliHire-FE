@@ -2,9 +2,9 @@
 // both land here; the server decides which it is. A feed, a group chat, the member directory and, for the team, the
 // reports of members. Live updates arrive over a WebSocket; while it is not connected the page looks again every 20 seconds.
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Lock, MessageSquare, Radio, ShieldAlert, Users } from "lucide-react";
-import { EmptyState, PageHeader, Tabs } from "@/components/app/primitives";
+import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
+import { Radio } from "lucide-react";
+import { EmptyState, Notice, PageHeader, Tabs } from "@/components/app/primitives";
 import { ErrorPanel, Loading } from "@/components/community/communityParts";
 import ChatPanel from "@/components/community/hub/ChatPanel";
 import FeedPanel from "@/components/community/hub/FeedPanel";
@@ -25,15 +25,15 @@ export default function CommunityHubPage() {
   const [params, setParams] = useSearchParams();
   const meQuery = useRemote((o) => communityHubApi.me(communityId, o), [communityId]);
   const me = meQuery.data;
+  const back = useLocation().pathname.startsWith("/company") ? ROUTES.COMPANY.COMMUNITY : "/candidate/communities";
 
   if (meQuery.status === "error" && (meQuery.error.status === 404 || !me)) {
     const closed = meQuery.error.status === 404;
     return closed ? (
       <EmptyState
-        icon={Users}
         title="This community is not open to you"
         message="You are not a member any more, or it has been removed."
-        action={<Link to={me?.role === "team" ? ROUTES.COMPANY.COMMUNITY : "/candidate/communities"} className="btn-primary">Back to communities</Link>}
+        action={<Link to={back} className="btn-secondary">Back to communities</Link>}
       />
     ) : (
       <ErrorPanel message={meQuery.error.message} onRetry={meQuery.reload} />
@@ -41,10 +41,10 @@ export default function CommunityHubPage() {
   }
   if (!me) return <Loading label="Opening the community" />;
 
-  return <Hub key={communityId} communityId={communityId} me={me} params={params} setParams={setParams} reloadMe={meQuery.reload} />;
+  return <Hub key={communityId} communityId={communityId} me={me} back={back} params={params} setParams={setParams} reloadMe={meQuery.reload} />;
 }
 
-function Hub({ communityId, me, params, setParams, reloadMe }) {
+function Hub({ communityId, me, back, params, setParams, reloadMe }) {
   const isTeam = me.role === "team";
   const tab = tabFrom(params.get("tab"), isTeam);
   const [profileId, setProfileId] = useState("");
@@ -78,7 +78,7 @@ function Hub({ communityId, me, params, setParams, reloadMe }) {
       ? `The community team has restricted your account${restriction.until ? ` until ${formatDate(new Date(restriction.until).getTime())}` : ""}, so you can read but not post, comment or chat.${restriction.reason ? ` Reason: ${restriction.reason}` : ""}`
       : "";
 
-  const value = { communityId, me, isTeam, canWrite, writeNotice, bus, openProfile: (id) => id && setProfileId(id) };
+  const value = { communityId, me, isTeam, canWrite, bus, openProfile: (id) => id && setProfileId(id) };
   const select = (next) => {
     const copy = new URLSearchParams(params);
     copy.set("tab", next);
@@ -87,37 +87,25 @@ function Hub({ communityId, me, params, setParams, reloadMe }) {
     if (next === "chat") setUnread(0);
   };
 
-  const back = isTeam ? ROUTES.COMPANY.COMMUNITY : "/candidate/communities";
-
   return (
     <HubProvider value={value}>
-      <div className="space-y-5">
+      <div className="max-w-[1120px]">
         <PageHeader
-                    title={me.community.name}
-          subtitle={me.community.company}
-          actions={
-            <Link to={back} className="btn-secondary"><ArrowLeft size={16} /> All communities</Link>
-          }
+          back={{ to: back, label: "All communities" }}
+          title={me.community.name}
+          subtitle={(
+            <span className="flex flex-wrap items-center gap-x-4">
+              <span>{me.community.company}</span>
+              <span role="status" className="inline-flex items-center gap-1.5">
+                <Radio size={14} aria-hidden className={live.state === "live" ? "text-emerald-700" : "text-stone-400"} />
+                <span>{live.state === "live" ? "Live" : live.state === "connecting" ? "Connecting…" : "Not live: refreshing every 20 seconds"}</span>
+              </span>
+            </span>
+          )}
+          actions={!isTeam && <Link to="/candidate/community-messages" className="btn-secondary">Private messages</Link>}
         />
 
-        <div className="flex flex-wrap items-center gap-3 text-[12px] text-stone-500" role="status">
-          <span className="flex items-center gap-1.5">
-            <Radio size={13} className={live.state === "live" ? "text-emerald-600" : "text-stone-400"} />
-            {live.state === "live" ? "Live" : live.state === "connecting" ? "Connecting…" : "Not live: refreshing every 20 seconds"}
-          </span>
-          {!isTeam && <Link to="/candidate/community-messages" className="flex items-center gap-1.5 font-semibold text-brand hover:underline"><MessageSquare size={13} /> Private messages</Link>}
-        </div>
-
-        {readOnly && (
-          <div role="status" className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[13px] text-amber-900">
-            <Lock size={15} className="mt-0.5 shrink-0" /> {writeNotice}
-          </div>
-        )}
-        {!readOnly && restriction && (
-          <div role="status" className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[13px] text-amber-900">
-            <ShieldAlert size={15} className="mt-0.5 shrink-0" /> {writeNotice}
-          </div>
-        )}
+        {writeNotice && <Notice tone="warning" className="mb-6">{writeNotice}</Notice>}
 
         <Tabs
           value={tab}
@@ -130,10 +118,12 @@ function Hub({ communityId, me, params, setParams, reloadMe }) {
           ]}
         />
 
-        {tab === "feed" && <FeedPanel focusPostId={params.get("post") || ""} />}
-        {tab === "chat" && <ChatPanel onRead={() => setUnread(0)} />}
-        {tab === "members" && <MembersPanel />}
-        {tab === "reports" && isTeam && <ReportsPanel />}
+        <div className="pt-6">
+          {tab === "feed" && <FeedPanel focusPostId={params.get("post") || ""} />}
+          {tab === "chat" && <ChatPanel onRead={() => setUnread(0)} />}
+          {tab === "members" && <MembersPanel />}
+          {tab === "reports" && isTeam && <ReportsPanel />}
+        </div>
       </div>
       {profileId && <ProfileDrawer userId={profileId} onClose={() => setProfileId("")} />}
     </HubProvider>

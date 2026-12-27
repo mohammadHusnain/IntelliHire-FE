@@ -46,7 +46,7 @@ export function NotificationsPopover({
         onClick={() => setOpen((v) => { const next = !v; if (next) onOpen?.(); return next; })}
         aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}
         aria-expanded={open}
-        className="icon-btn relative flex h-10 w-10 items-center justify-center rounded-xl text-stone-600 hover:bg-stone-100 hover:text-ink"
+        className="touch icon-btn relative flex h-10 w-10 items-center justify-center rounded-xl text-stone-600 hover:bg-stone-100 hover:text-ink"
       >
         <Bell size={18} />
         {unread > 0 && (
@@ -119,7 +119,7 @@ export function UserMenu({ user, links = [], onLogout, tone }) {
         onClick={() => setOpen((v) => !v)}
         aria-label="Account menu"
         aria-expanded={open}
-        className="flex items-center gap-2 rounded-full p-1 transition-colors hover:bg-stone-100 sm:pr-3"
+        className="touch relative flex items-center gap-2 rounded-full p-1 transition-colors hover:bg-stone-100 sm:pr-3"
       >
         <Avatar name={user.name} photo={user.photo} size={32} tone={tone} />
         <span className="hidden max-w-[120px] truncate text-[14px] font-medium text-ink sm:block">{user.name.split(" ")[0]}</span>

@@ -90,6 +90,8 @@ html[data-area="admin"] {
 [data-area] .surface { transition: border-color 150ms; }
 [data-area] .surface-hover:hover { border-color: #A8A29E; box-shadow: none; transform: none; }
 [data-area] .row-hover { transition: background-color 150ms; }
+/* A 40px button in the header that a finger can hit as if it were 44px. */
+.touch::after { content: ""; position: absolute; inset: -2px; }
 [data-area] .icon-btn { transition: background-color 150ms, color 150ms; }
 [data-area] .icon-btn:is(:hover, :active) { transform: none; }
 

@@ -100,7 +100,7 @@ export default function AppShell({
               type="button"
               onClick={() => setDrawer(true)}
               aria-label="Open menu"
-              className="icon-btn -ml-1 flex h-10 w-10 items-center justify-center rounded-xl text-ink hover:bg-stone-100 lg:hidden"
+              className="touch icon-btn relative -ml-1 flex h-10 w-10 items-center justify-center rounded-xl text-ink hover:bg-stone-100 lg:hidden"
             >
               <Menu size={20} />
             </button>
@@ -142,7 +142,7 @@ export default function AppShell({
                     type="button"
                     onClick={() => setPalette(true)}
                     aria-label="Search"
-                    className="icon-btn flex h-10 w-10 items-center justify-center rounded-xl text-stone-600 hover:bg-stone-100 md:hidden"
+                    className="touch icon-btn relative flex h-10 w-10 items-center justify-center rounded-xl text-stone-600 hover:bg-stone-100 md:hidden"
                   >
                     <Search size={18} />
                   </button>

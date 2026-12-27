@@ -2,9 +2,9 @@ import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 
 /** The top of every page: its name, and the one thing you do here. `context` says whose page it is (a role, a language) when the name alone does not. */
-export function PageHeader({ back, context, title, subtitle, actions }) {
+export function PageHeader({ back, context, title, subtitle, actions, beside = false }) {
   const header = (
-    <header className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-start sm:justify-between">
+    <header className={`mb-6 flex gap-4 sm:mb-8 sm:flex-row sm:items-start sm:justify-between ${beside ? "justify-between" : "flex-col"}`}>
       <div className="min-w-0">
         <h1 className="text-[24px] font-semibold leading-8 tracking-[-0.015em] text-ink [overflow-wrap:anywhere] sm:text-[28px] sm:leading-9">{title}</h1>
         {context && <p className="mt-1 text-[14px] font-medium text-ink">{context}</p>}

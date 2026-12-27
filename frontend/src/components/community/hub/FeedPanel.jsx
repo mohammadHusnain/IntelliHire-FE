@@ -1,13 +1,13 @@
 // The feed of a community: write a post, search, filter by kind, sort, and read what everyone shares.
 import { useCallback, useEffect, useState } from "react";
-import { Newspaper } from "lucide-react";
-import { EmptyState, SearchField } from "@/components/app/primitives";
+import { EmptyState, FilterBar, FilterPills, Select, SideLayout } from "@/components/app/primitives";
 import { InlineError, Loading } from "@/components/community/communityParts";
 import { communityHubApi } from "@/api/communityHubApi";
 import { FEED_VIEWS, SORTS, hubErrorText, upsert, withoutId } from "@/lib/communityHub";
 import { useDebounced } from "@/hooks/useDebounced";
 import Composer from "./Composer";
 import { useHub, useHubEvents } from "./HubContext";
+import HubGuide from "./HubGuide";
 import PostItem from "./PostItem";
 
 export default function FeedPanel({ focusPostId = "" }) {
@@ -88,62 +88,39 @@ export default function FeedPanel({ focusPostId = "" }) {
   const filtered = view !== "all" || q.trim() !== "";
 
   return (
-    <div className="space-y-4">
+    <SideLayout side={<HubGuide />}>
       <Composer onPosted={() => { setView("all"); setQuery(""); load(); }} />
 
-      <div className="space-y-3">
-        <SearchField value={query} onChange={setQuery} placeholder="Search posts, questions and people" />
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Show">
-            {FEED_VIEWS.map((v) => (
-              <button
-                key={v.value}
-                type="button"
-                aria-pressed={view === v.value}
-                onClick={() => setView(v.value)}
-                className={`h-8 rounded-full border px-3 text-[12.5px] font-semibold ${view === v.value ? "border-ink bg-ink text-white" : "border-[var(--line)] text-stone-600 hover:bg-stone-50"}`}
-              >
-                {v.label}
-              </button>
-            ))}
-          </div>
-          <label className="ml-auto flex items-center gap-2 text-[12px] text-stone-500">
-            Sort
-            <select value={sort} onChange={(e) => setSort(e.target.value)} className="field !h-8 !w-auto !py-0 text-[12.5px]" aria-label="Sort posts">
-              {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-            </select>
-          </label>
-        </div>
+      <div className="space-y-2">
+        <FilterBar value={query} onChange={setQuery} placeholder="Search posts, questions and people">
+          <Select label="Sort posts" value={sort} onChange={setSort} options={SORTS} className="sm:w-48" />
+        </FilterBar>
+        <FilterPills label="Show" value={view} onChange={setView} options={FEED_VIEWS} />
       </div>
 
-      {fresh > 0 && (
-        <button type="button" onClick={load} className="w-full rounded-xl border border-brand/30 bg-brand-soft/50 py-2 text-[13px] font-semibold text-brand">
-          {fresh} new {fresh === 1 ? "post" : "posts"} — show
-        </button>
-      )}
+      {fresh > 0 && <button type="button" onClick={load} className="btn-dark w-full">Show {fresh} new {fresh === 1 ? "post" : "posts"}</button>}
       {error && <InlineError message={error} onRetry={load} />}
 
       {focused && (
-        <div aria-label="Linked post" className="space-y-1">
-          <p className="text-[12px] font-medium text-stone-500">Linked post</p>
+        <section aria-label="Linked post">
+          <p className="mb-2 text-[13px] text-stone-500">Linked post</p>
           <PostItem key={`focus-${focused.id}`} post={focused} onChange={change} onGone={gone} autoOpenComments />
-        </div>
+        </section>
       )}
 
       {rows === null && !error ? (
         <Loading label="Loading the feed" />
       ) : rows?.length === 0 ? (
         <EmptyState
-          icon={Newspaper}
           title={filtered ? "Nothing matches" : "Nothing posted yet"}
           message={filtered ? "Try a different search or filter." : "Start a conversation, ask a question or share something useful."}
         />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {rows?.filter((p) => p.id !== focused?.id).map((post) => <PostItem key={post.id} post={post} onChange={change} onGone={gone} />)}
         </div>
       )}
-      {hasNext && <button type="button" onClick={more} className="btn-secondary mx-auto block">Show more posts</button>}
-    </div>
+      {hasNext && <button type="button" onClick={more} className="btn-secondary w-full">Show more posts</button>}
+    </SideLayout>
   );
 }

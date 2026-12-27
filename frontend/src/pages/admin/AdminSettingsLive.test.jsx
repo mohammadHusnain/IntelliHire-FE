@@ -21,10 +21,12 @@ function mount({ settings = apiAiSettings(), prompts = [apiPromptVersion()], han
   );
   render(<MemoryRouter><AdminSettingsLive /></MemoryRouter>);
 }
+const openSection = (name, user = userEvent.setup()) => user.click(screen.getByRole("button", { name }));
 
 describe("AdminSettingsLive: models and limits", () => {
   it("shows the settings the server stores, and never asks for a key", async () => {
     mount();
+    await openSection("Models and limits");
     expect(await screen.findByLabelText("Chat model")).toHaveValue("gpt-4o-mini");
     expect(screen.getByLabelText("Maximum tokens")).toHaveValue(1200);
     expect(screen.getByText(/API keys are not stored here/)).toBeInTheDocument();
@@ -33,6 +35,7 @@ describe("AdminSettingsLive: models and limits", () => {
 
   it("offers none of the platform settings the backend does not have", async () => {
     mount();
+    await openSection("Models and limits");
     await screen.findByLabelText("Chat model");
     for (const gone of [/auto-approve companies/i, /candidate sign-ups/i, /company sign-ups/i, /reset the community catalogue/i]) {
       expect(screen.queryByText(gone)).not.toBeInTheDocument();
@@ -43,6 +46,7 @@ describe("AdminSettingsLive: models and limits", () => {
     let body;
     mount({ handlers: [route.put("/platform-admin/ai-settings/", async ({ request }) => (body = await request.json(), json(apiAiSettings(await Promise.resolve({})))))] });
     const user = userEvent.setup();
+    await openSection("Models and limits", user);
     const field = await screen.findByLabelText("Chat model");
     expect(screen.getByRole("button", { name: /^Save$/ })).toBeDisabled();
     await user.clear(field);
@@ -55,6 +59,7 @@ describe("AdminSettingsLive: models and limits", () => {
   it("puts the server's unknown-model refusal on that field", async () => {
     mount({ handlers: [route.put("/platform-admin/ai-settings/", () => json({ chat_model: ["Unknown model."] }, 400))] });
     const user = userEvent.setup();
+    await openSection("Models and limits", user);
     const field = await screen.findByLabelText("Chat model");
     await user.clear(field);
     await user.type(field, "nonsense-model");
@@ -65,14 +70,14 @@ describe("AdminSettingsLive: models and limits", () => {
 
 describe("AdminSettingsLive: prompts", () => {
   const openVersions = async (user) => {
-    await user.click(await screen.findByRole("tab", { name: "Prompts" }));
+    await openSection("Prompts", user);
     await user.click(await screen.findByRole("button", { name: /versions/i }));
   };
 
   it("lists prompt keys with their active version", async () => {
     mount();
-    await userEvent.setup().click(await screen.findByRole("tab", { name: "Prompts" }));
-    expect(await screen.findByText("Cv extract")).toBeInTheDocument();
+    await openSection("Prompts");
+    expect(await screen.findByText("CV extract")).toBeInTheDocument();
     expect(screen.getByText("v2")).toBeInTheDocument();
   });
 
@@ -84,7 +89,7 @@ describe("AdminSettingsLive: prompts", () => {
     ] });
     const user = userEvent.setup();
     await openVersions(user);
-    const drawer = await screen.findByRole("dialog", { name: /Cv extract/ });
+    const drawer = await screen.findByRole("dialog", { name: /CV extract/ });
     await user.click(within(drawer).getByRole("button", { name: /edit and save a new version/i }));
     const userText = within(drawer).getByLabelText("User text");
     await user.clear(userText);
@@ -121,7 +126,7 @@ describe("AdminSettingsLive: prompts", () => {
     const user = userEvent.setup();
     await openVersions(user);
     const drawer = await screen.findByRole("dialog");
-    expect(await within(drawer).findByText("v2 · active")).toBeInTheDocument();
+    expect(await within(drawer).findByText("Active")).toBeInTheDocument();
     const rollbacks = within(drawer).getAllByRole("button", { name: /roll back to this/i });
     expect(rollbacks).toHaveLength(1);
     await user.click(rollbacks[0]);
@@ -131,7 +136,7 @@ describe("AdminSettingsLive: prompts", () => {
 
   it("says when no prompt has been seeded", async () => {
     mount({ prompts: [] });
-    await userEvent.setup().click(await screen.findByRole("tab", { name: "Prompts" }));
+    await openSection("Prompts");
     expect(await screen.findByText("No prompts seeded")).toBeInTheDocument();
   });
 });
@@ -144,7 +149,6 @@ describe("AdminSettingsLive: the announcement", () => {
       route.put("/platform-admin/announcement/", async ({ request }) => ((body = await request.json()), json({ ...body, updated_at: null }))),
     ] });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("tab", { name: "Announcement" }));
     await user.type(await screen.findByLabelText(/message/i), "Maintenance tonight.");
     await user.selectOptions(screen.getByLabelText(/shown to/i), "candidate");
     await user.click(screen.getByRole("button", { name: "Turn on" }));
@@ -154,7 +158,6 @@ describe("AdminSettingsLive: the announcement", () => {
   it("refuses to turn on an empty announcement without a request", async () => {
     mount({ handlers: [route.get("/platform-admin/announcement/", () => json({ enabled: false, text: "", tone: "info", audience: "all", updated_at: null }))] });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("tab", { name: "Announcement" }));
     await user.click(await screen.findByRole("button", { name: "Turn on" }));
     expect(await screen.findByText("Write the announcement before turning it on.")).toBeInTheDocument();
   });

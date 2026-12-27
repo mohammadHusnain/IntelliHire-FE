@@ -32,11 +32,13 @@ function mount({ jobs = [adminJob()], communities = [adminCommunityRow()], handl
   render(<MemoryRouter><AdminCommunitiesLive /></MemoryRouter>);
 }
 
+const table = async () => within(await screen.findByRole("table"));
+
 describe("AdminCommunitiesLive: the content monitor", () => {
   it("lists every company's jobs, read-only", async () => {
     mount();
-    expect(await screen.findByText("Django Engineer")).toBeInTheDocument();
-    expect(screen.getByText("Acme")).toBeInTheDocument();
+    expect((await table()).getByText("Django Engineer")).toBeInTheDocument();
+    expect((await table()).getByText("Acme")).toBeInTheDocument();
     // A platform admin never edits a company's content from here.
     expect(screen.queryByRole("button", { name: /^edit$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /close/i })).not.toBeInTheDocument();
@@ -56,8 +58,8 @@ describe("AdminCommunitiesLive: the content monitor", () => {
     mount();
     const user = userEvent.setup();
     await user.click(await screen.findByRole("tab", { name: "Communities" }));
-    expect(await screen.findByText("NUST Computer Science 2026")).toBeInTheDocument();
-    expect(screen.getByText("By request")).toBeInTheDocument();
+    expect((await table()).getByText("NUST Computer Science 2026")).toBeInTheDocument();
+    expect((await table()).getByText("By request")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /approve/i })).not.toBeInTheDocument();
   });
 
@@ -69,9 +71,9 @@ describe("AdminCommunitiesLive: the content monitor", () => {
     ] });
     const user = userEvent.setup();
     await user.click(await screen.findByRole("tab", { name: "Communities" }));
-    await user.click(await screen.findByRole("button", { name: /open/i }));
+    await user.click((await table()).getByRole("button", { name: "NUST Computer Science 2026" }));
     const drawer = await screen.findByRole("dialog", { name: /NUST Computer Science 2026/ });
-    expect(within(drawer).getByText("No open flags.")).toBeInTheDocument();
+    expect(await within(drawer).findByText("No open flags.")).toBeInTheDocument();
     await user.click(within(drawer).getByRole("button", { name: /flag for review/i }));
     await user.type(within(drawer).getByLabelText(/need review/i), "spam group");
     await user.click(within(drawer).getByRole("button", { name: /raise flag/i }));
@@ -87,10 +89,10 @@ describe("AdminCommunitiesLive: the content monitor", () => {
       open_flags: [{ id: "f1", reason: "Suspicious pay", source: "reported", status: "open", created_at: "2026-05-02T09:00:00Z" }],
     }))] });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: /open/i }));
+    await user.click((await table()).getByRole("button", { name: "Django Engineer" }));
     const drawer = await screen.findByRole("dialog", { name: /Django Engineer/ });
     expect(await within(drawer).findByText("Suspicious pay")).toBeInTheDocument();
-    expect(within(drawer).getByText(/submitted: ?3/)).toBeInTheDocument();
+    expect(drawer).toHaveTextContent("Applied: 3");
     expect(within(drawer).getByText("Python")).toBeInTheDocument();
   });
 
