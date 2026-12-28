@@ -1,0 +1,70 @@
+/* One screening call as sound: the interviewer above the line, the candidate below it. Played seconds are in colour. */
+.call { margin-top: 3.5rem; }
+@media (min-width: 64rem) { .call { margin-top: 5rem; } }
+
+.call-button { width: 56px; height: 56px; background: var(--surface); }
+.call-clock { min-width: 2.2em; font-family: var(--font-tabular); font-size: clamp(3.25rem, 6vw, 5.5rem); font-weight: 500; line-height: 0.9; letter-spacing: -0.02em; color: var(--text-primary); }
+.call-key { display: flex; gap: 1.25rem; font-size: 14px; line-height: 1; }
+.call-key span::before { content: ""; display: inline-block; width: 3px; height: 14px; margin-right: 8px; border-radius: 3px; background: var(--text-primary); vertical-align: -2px; }
+.call-key [data-voice="asks"]::before { background: var(--orange); }
+@media (min-width: 48rem) { .call-key { margin-left: auto; align-self: flex-end; } }
+
+.call-body { position: relative; margin-top: 2rem; }
+.call-track { position: relative; height: 10rem; }
+@media (min-width: 48rem) { .call-track { height: 14rem; } }
+
+.call-voices { position: absolute; inset: 0; width: 100%; height: 100%; }
+.call-voices path { stroke: var(--line-strong); stroke-width: 3px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.call-voices[data-every="1"] { display: none; }
+@media (min-width: 48rem) {
+  .call-voices[data-every="1"] { display: block; }
+  .call-voices[data-every="3"] { display: none; }
+}
+@media (min-width: 48rem) and (max-width: 74.99rem) { .call-voices path { stroke-width: 2px; } }
+
+/* The played part is the same picture in colour. Its frame slides in and the picture inside slides back, so only transforms move. */
+.call-played { position: absolute; inset: 0; overflow: hidden; transform: translateX(calc((var(--t) - 1) * 100%)); }
+.call-played > div { position: absolute; inset: 0; transform: translateX(calc((1 - var(--t)) * 100%)); }
+.call-played path { stroke: var(--text-primary); }
+.call-played .call-asks { stroke: var(--orange); }
+/* While it plays each moving part has a layer of its own, so the bars are painted once and only moved. */
+.call[data-running="true"] :is(.call-played, .call-played > div, .call-head) { will-change: transform; }
+
+.call-head { position: absolute; inset: 0; transform: translateX(calc(var(--t) * 100%)); }
+.call-head i { position: absolute; inset: 0 auto 0 -1px; width: 2px; background: var(--text-primary); }
+.call-head i::before { content: ""; position: absolute; top: 43.1%; left: 50%; width: 14px; height: 14px; margin: -7px; border: 2px solid var(--paper); border-radius: 50%; background: var(--orange); box-sizing: content-box; translate: -2px -2px; transition: scale 200ms var(--ease-premium); }
+@media (hover: hover) { .call-body:hover .call-head i::before { scale: 1.3; } }
+
+.call-topics { display: grid; }
+.call-topics li { display: flex; min-width: 0; flex-direction: column; gap: 0.5rem; border-left: 1px solid var(--line-strong); padding: 1rem 0.75rem 0.25rem; }
+.call-topic { font-size: 14px; line-height: 1.2; color: var(--grey-500); transition: color 200ms var(--ease-premium); }
+.call-fact { font-size: 17px; font-weight: 500; line-height: 1.25; letter-spacing: -0.01em; color: var(--text-primary); transition: opacity 320ms var(--ease-premium), transform 320ms var(--ease-premium); }
+.call-topics [data-now="true"] .call-topic { color: var(--text-primary); }
+.call-topics [data-known="false"] .call-fact { opacity: 0; transform: translateY(6px); }
+
+.call-body input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; cursor: ew-resize; opacity: 0; touch-action: pan-y; }
+.call-body:has(input:focus-visible) { outline: 2px solid var(--text-primary); outline-offset: 8px; border-radius: 4px; }
+
+@media (min-width: 64rem) and (max-width: 74.99rem) { .call-topics li { padding-inline: 0.6rem 0.25rem; } .call-topic { font-size: 13px; } .call-fact { font-size: 15px; } }
+
+/* On a narrow screen the topics are a list under the sound. */
+@media (max-width: 63.99rem) {
+  .call-topics { display: block; margin-top: 1.25rem; }
+  .call-topics li { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 1rem; border-left: 0; border-top: 1px solid var(--line); padding: 0.7rem 0; }
+  .call-topic { font-size: 15px; }
+  .call-fact { font-size: 16px; text-align: right; }
+  .call-body input { height: 10rem; }
+}
+@media (min-width: 48rem) and (max-width: 63.99rem) { .call-body input { height: 14rem; } }
+
+/* The limits: three figures and a few words each. */
+.call-limits { display: grid; margin-top: 3.5rem; border-top: 1px solid var(--line-strong); }
+.call-limits li { display: flex; align-items: center; gap: 1rem; border-bottom: 1px solid var(--line); padding-block: 1.1rem; font-size: 16px; line-height: 1.35; }
+.call-limits li:last-child { border-bottom: 0; }
+.call-limits li > span:last-child { max-width: 9rem; text-wrap: balance; }
+.call-figure { min-width: 1.2em; font-size: 3.25rem; font-weight: 500; line-height: 1; letter-spacing: -0.04em; color: var(--text-primary); }
+@media (min-width: 48rem) {
+  .call-limits { grid-template-columns: repeat(3, 1fr); margin-top: 5rem; }
+  .call-limits li { border-bottom: 0; padding-block: 2rem 0; }
+  .call-figure { min-width: 0; font-size: 4.5rem; }
+}

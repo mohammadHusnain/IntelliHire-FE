@@ -275,21 +275,19 @@ at up to 200px, orange end dot, with one sentence and the link "See how it works
 
 ### 7. Numbers (new, slim)
 
-**BugButton:** "Plan limits, not customer results", then big sliding numbers.
-**Ours:** "Facts about the product, not customer results", then only numbers that are in our code:
+**Rebuilt on 28 December 2026.** The first version set every number in one long sentence: too much text in one place, and half of it was said again in the sections around it (34 roles, 6 fields, 3 stages).
 
-| Number | Label | Where it comes from |
-|---|---|---|
-| 34 | roles covered | `rolesData.js` |
-| 6 | fields | `rolesData.js` |
-| 3 | scored stages | evaluation module |
-| 8 to 10 | questions in a practice interview | `MOCK_MIN/MAX_QUESTIONS` |
-| 5 | practice interviews a day | `MOCK_SESSIONS_PER_DAY` |
-| 7 days | to start an interview | `INTERVIEW_LINK_VALID_DAYS` |
-| 50 | CV analyses a month on Free | default plan |
+**Now:** one fact, shown. A whole sample screening call as sound, one bar to a second, the interviewer above the line and the candidate below. It plays 20 times faster, waits while it is off screen, and can be paused or dragged. Each answer is written under its topic once it is given. Three limits stay as short lines under it.
 
-Before using "8 to 10" I will check it also holds for the live voice interview. If not, it is left out.
-**Files:** new `FactStrip.jsx` (uses `DriftStrip`).
+| What it says | Where it comes from |
+|---|---|
+| 3 minutes | `live_seconds` of a screening call (a technical interview runs up to 7, so the text only speaks of the first interview) |
+| The seven topics and their order | `_screening_round` in Module 7 `live/prompts.py` |
+| 7 days to take the call | `INTERVIEW_LINK_VALID_DAYS` |
+| 5 practice interviews a day | `MOCK_SESSIONS_PER_DAY` |
+| 50 free CV analyses a month | default Free plan |
+
+**Files:** `CallSection.jsx`, `call/script.js`, `call/call.css`.
 
 ---
 
