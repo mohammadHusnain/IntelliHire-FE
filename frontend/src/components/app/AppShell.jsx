@@ -23,6 +23,7 @@ function ScreenWait() {
  */
 export default function AppShell({
   homeTo,
+  brand,
   brandTag,
   dark = false,
   nav,
@@ -67,7 +68,7 @@ export default function AppShell({
     };
   }, [drawer]);
 
-  const sidebarProps = { homeTo, brandTag, dark, nav, navLabel, renderTop: renderSidebarTop, renderBottom: renderSidebarBottom };
+  const sidebarProps = { homeTo, brand, brandTag, dark, nav, navLabel, renderTop: renderSidebarTop, renderBottom: renderSidebarBottom };
 
   return (
     <div className="min-h-dvh bg-[var(--page)] font-sans text-stone-700 antialiased print:bg-white">

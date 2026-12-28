@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import logo from "@/assets/logo/logo.png";
 import logoLight from "@/assets/logo/logo-light.png";
 
-const HEIGHT = { sm: "h-8", md: "h-10", lg: "h-14" };
+const HEIGHT = { xs: "h-5", sm: "h-8", md: "h-10", lg: "h-14" };
 
 /** IntelliHire wordmark, linking home. `tone="light"` for dark grounds. */
 export default function BrandLogo({ tone = "dark", size = "md", className = "", to = "/" }) {

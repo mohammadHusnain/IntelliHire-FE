@@ -1,5 +1,6 @@
-import { Banknote, Briefcase, Building2, Clock, MapPin } from "lucide-react";
+import { Banknote, Briefcase, Clock, MapPin } from "lucide-react";
 import { Badge } from "@/components/app/primitives";
+import CompanyMark from "@/components/shared/CompanyMark";
 import { employmentLabel, formatDeadline, formatSalary, workModeLabel } from "@/lib/jobMap";
 
 const lines = (text) => (text || "").split("\n").map((l) => l.replace(/^[•\-*]\s*/, "").trim()).filter(Boolean);
@@ -11,9 +12,7 @@ export default function JobSummary({ job }) {
   return (
     <div>
       <div className="flex items-start gap-4">
-        <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[var(--line)] bg-stone-50 text-stone-400">
-          {job.company?.logo ? <img src={job.company.logo} alt="" className="h-full w-full object-cover" /> : <Building2 size={24} />}
-        </span>
+        <CompanyMark name={job.company?.name} logo={job.company?.logo} size={56} className="!rounded-2xl" />
         <div className="min-w-0">
           <p className="text-[13px] font-semibold text-brand-muted">{job.company?.name}</p>
           <h1 className="display mt-1 text-[28px] leading-tight sm:text-[34px]">{job.title}</h1>

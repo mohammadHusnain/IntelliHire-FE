@@ -118,6 +118,7 @@ export function mapDiscoveryRow(row) {
     reasons: list(row.eligibility?.reasons),
     state: row.state || "none",
     companyName: row.company?.name || "",
+    companyLogo: row.company?.logo || null,
     joinedAt: time(row.joined_at),
   };
 }

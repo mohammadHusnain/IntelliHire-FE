@@ -16,7 +16,7 @@ export function Avatar({ name, photo, logo, size = 36, className = "", tone = "p
     <img src={src} alt="" width={size} height={size} onError={() => setBroken(src)} className={`shrink-0 ${shape} ${className}`} style={{ width: size, height: size }} />
   ) : (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-full font-medium ${tone === "dark" ? "bg-[#292524] text-white" : "bg-[#E7E2DB] text-ink"} ${className}`}
+      className={`flex shrink-0 items-center justify-center rounded-full font-medium ${tone === "dark" ? "bg-[var(--side-chip,#292524)] text-[var(--side-chip-text,#FFFFFF)]" : "bg-[#E7E2DB] text-ink"} ${className}`}
       style={{ width: size, height: size, fontSize: Math.max(11, size * 0.36) }}
     >
       {initials(name)}

@@ -27,8 +27,6 @@ export const COMPANY_SIZES = [
 ];
 export const companySizeLabel = (value) => COMPANY_SIZES.find((s) => s.value === value)?.label ?? value ?? "";
 
-export const LOGO_MAX_BYTES = 2 * 1024 * 1024;
-export const LOGO_TYPES = /\.(jpe?g|png)$/i;
 export const DESCRIPTION_MAX = 2000;
 
 const time = (value) => (value ? Date.parse(value) || null : null);
@@ -44,6 +42,8 @@ export function mapCompanyProfile(data, user) {
     location: data.headquarters || "",
     phone: data.contact_phone || "",
     logo: data.logo || null,
+    primaryColor: data.primary_color || "",
+    secondaryColor: data.secondary_color || "",
     ownerName: user?.name || "",
     email: data.official_email || "",
     status: mapCompanyStatus(data.status),
@@ -61,6 +61,8 @@ const PROFILE_FIELDS = {
   description: "description",
   location: "headquarters",
   phone: "contact_phone",
+  primaryColor: "primary_color",
+  secondaryColor: "secondary_color",
 };
 export const COMPANY_FIELD_TO_FORM = { ...Object.fromEntries(Object.entries(PROFILE_FIELDS).map(([form, field]) => [field, form])), logo: "logo", full_name: "ownerName" };
 

@@ -12,7 +12,7 @@ function NavRow({ item, active, onNavigate }) {
       onClick={onNavigate}
       className={`relative flex h-11 items-center gap-3 rounded-xl px-3 text-[14px] font-medium transition-colors lg:h-9 ${active ? "bg-[var(--side-active)] text-[var(--side-strong)]" : "text-[var(--side-text)] hover:bg-[var(--side-hover)] hover:text-[var(--side-strong)]"}`}
     >
-      {active && <span aria-hidden="true" className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-full bg-brand" />}
+      {active && <span aria-hidden="true" className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-full bg-[var(--side-mark,rgb(var(--brand-rgb)))]" />}
       <Icon size={18} aria-hidden="true" className="shrink-0" />
       <span className="flex-1 truncate">{item.label}</span>
       {item.count > 0 && (
@@ -22,12 +22,12 @@ function NavRow({ item, active, onNavigate }) {
   );
 }
 
-/** The portal's menu: beside the page from 1024px, in a drawer below it. Its colours are the --side values of styles/portal.css. */
-export function Sidebar({ pathname, onNavigate, homeTo, brandTag, dark = false, nav, renderTop, renderBottom, navLabel }) {
+/** The portal's menu: beside the page from 1024px, in a drawer below it. Its colours are the --side values of styles/portal.css. `brand` takes the place of our logo at the top. */
+export function Sidebar({ pathname, onNavigate, homeTo, brand, brandTag, dark = false, nav, renderTop, renderBottom, navLabel }) {
   return (
     <div className={`flex h-full flex-col ${dark ? "on-dark" : ""}`}>
       <div className="flex h-16 shrink-0 items-center gap-3 px-5">
-        <BrandLogo to={homeTo} tone={dark ? "light" : "dark"} />
+        {brand || <BrandLogo to={homeTo} tone={dark ? "light" : "dark"} />}
         {brandTag && <span className="text-[13px] font-medium text-[var(--side-quiet)]">{brandTag}</span>}
       </div>
       {renderTop && <div className="px-3 pb-2 empty:hidden">{renderTop(onNavigate)}</div>}

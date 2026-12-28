@@ -28,6 +28,16 @@ describe("CompanyGate (real API)", () => {
     expect(useCompanyStore.getState().records.u1.profile).toMatchObject({ companyName: "Acme Ltd", location: "Lahore" });
   });
 
+  it("puts the company's colours on the page before it is seen, and takes them away again", async () => {
+    server.use(route.get("/company/profile/", () => json(apiCompanyProfile({ primary_color: "#0F9D8A", secondary_color: "#0F2A3D" }))));
+    const root = document.documentElement;
+    const page = mount();
+    await screen.findByText("COMPANY PAGE");
+    expect([root.style.getPropertyValue("--orange"), root.style.getPropertyValue("--side"), root.hasAttribute("data-deep")]).toEqual(["#0F9D8A", "#0F2A3D", true]);
+    page.unmount();
+    expect([root.style.getPropertyValue("--orange"), root.style.getPropertyValue("--side"), root.hasAttribute("data-deep")]).toEqual(["", "", false]);
+  });
+
   it("keeps the demo company out: a real company starts with no jobs, applicants or team entries", async () => {
     server.use(route.get("/company/profile/", () => json(apiCompanyProfile())));
     mount();

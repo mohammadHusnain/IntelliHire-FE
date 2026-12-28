@@ -1,4 +1,4 @@
-/* The look of the three signed-in portals. The attribute sits on <html> (components/app/PortalArea.jsx), so menus and dialogs drawn at the end of <body> get it too.
+/* The look of the three signed-in portals. The attribute sits on <html> (components/app/shell/PortalArea.jsx), so menus and dialogs drawn at the end of <body> get it too.
    Public and sign-in pages never carry it: nothing here may reach them. */
 
 html[data-area] {
@@ -10,6 +10,7 @@ html[data-area] {
   --orange: #FF5A1F;
   --orange-hover: #F24E12;
   --orange-light: #FFF0E9;
+  --on-brand: #0D0D0D;
   --faint-rgb: 120 113 108;
   --text-secondary: #57534E;
   --line: #E7E5E4;
@@ -33,6 +34,13 @@ html[data-area] {
   --side-hover: #F5F5F4;
   --side-active: #EEEDEB;
 }
+
+/* A company with colours of its own (lib/brandTheme.js) replaces the values above. What is black in the usual look takes its second colour. */
+html[data-deep] .bg-ink { background-color: rgb(var(--deep-rgb)); }
+html[data-deep] .border-ink.bg-ink { border-color: rgb(var(--deep-rgb)); }
+html[data-deep] .accent-ink { accent-color: rgb(var(--deep-rgb)); }
+html[data-deep] .btn-dark { background: rgb(var(--deep-rgb)); }
+html[data-deep] .btn-dark:hover:not(:disabled) { background: rgb(var(--deep-hover-rgb)); }
 
 /* A coach: warm paper, one calm column. */
 html[data-area="candidate"] {
@@ -68,11 +76,11 @@ html[data-area="admin"] {
 [data-area] :is(.btn-primary, .btn-secondary, .btn-dark, .btn-on-dark, .btn-danger) { box-shadow: none; transition: background-color 150ms, border-color 150ms, color 150ms; }
 [data-area] :is(.btn-primary, .btn-secondary, .btn-dark, .btn-on-dark, .btn-danger):is(:hover, :active, :hover:not(:disabled)) { box-shadow: none; transform: none; }
 [data-area] :is(.btn-primary, .btn-dark)::after { content: none; }
-[data-area] .btn-primary { color: #0D0D0D; }
+[data-area] .btn-primary { color: var(--on-brand); }
 [data-area] .btn-secondary:hover { color: #0D0D0D; border-color: #A8A29E; background: #FAFAF9; }
 [data-area] :is(.btn-primary, .btn-secondary, .btn-dark, .btn-danger):disabled { opacity: 0.5; }
 [data-area] .group:hover .btn-arrow, [data-area] :is(.btn-primary, .btn-secondary, .btn-dark):hover .btn-arrow { transform: none; }
-[data-area] .bg-brand.text-white { color: #0D0D0D; }
+[data-area] .bg-brand.text-white { color: var(--on-brand); }
 
 [data-area] :is(a, button, summary, [role="button"], [tabindex]):focus-visible { outline: 2px solid #0D0D0D; outline-offset: 2px; }
 [data-area] :is(input, select, textarea):not(.field):focus-visible { border-color: #0D0D0D; box-shadow: 0 0 0 1px #0D0D0D; }
@@ -152,7 +160,7 @@ html[data-area="admin"] {
 .quiet-link { color: #0D0D0D; font-size: 14px; font-weight: 500; line-height: 20px; text-decoration: underline; text-decoration-color: #C9C4BE; text-underline-offset: 4px; transition: text-decoration-color 150ms; }
 .quiet-link:hover { text-decoration-color: #0D0D0D; }
 /* A quiet button inside a card or a toolbar. */
-[data-area] .text-brand-muted { color: #B93A12; }
+[data-area] .text-brand-muted { color: rgb(var(--brand-text-rgb)); }
 /* A button that is only an icon, as tall as the other buttons. */
 .btn-icon { display: inline-flex; width: var(--btn-h); height: var(--btn-h); flex-shrink: 0; align-items: center; justify-content: center; border-radius: 8px; color: #57534E; transition: background-color 150ms, color 150ms; }
 .btn-icon:hover { background: #F5F5F4; color: #0D0D0D; }

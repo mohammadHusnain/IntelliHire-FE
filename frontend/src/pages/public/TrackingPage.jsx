@@ -5,6 +5,7 @@ import BrandLogo from "@/components/shared/BrandLogo";
 import { Badge, Card } from "@/components/app/primitives";
 import { trackingApi } from "@/api/trackingApi";
 import { useRemote } from "@/hooks/useRemote";
+import CompanyMark from "@/components/shared/CompanyMark";
 
 const STATE_TONE = { done: "bg-emerald-50 text-emerald-700", current: "bg-brand-soft text-brand", waiting: "bg-stone-100 text-stone-400", skipped: "bg-stone-100 text-stone-500" };
 const formatDate = (value) => value ? new Date(value).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "—";
@@ -41,7 +42,7 @@ function PublicApplication({ token }) {
 
   const application = remote.data;
   return <Shell>
-    <div className="mb-6"><p className="eyebrow mb-3">Private application tracker</p><h1 className="display text-[30px] sm:text-[36px]">{application.jobTitle} <em>at {application.companyName}</em></h1><p className="mt-2 text-[14px] text-stone-500">Reference {application.reference} · Submitted {formatDate(application.appliedAt)}</p></div>
+    <div className="mb-6"><CompanyMark name={application.companyName} logo={application.companyLogo} size={56} className="mb-4 !rounded-2xl" /><p className="eyebrow mb-3">Private application tracker</p><h1 className="display text-[30px] sm:text-[36px]">{application.jobTitle} <em>at {application.companyName}</em></h1><p className="mt-2 text-[14px] text-stone-500">Reference {application.reference} · Submitted {formatDate(application.appliedAt)}</p></div>
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="space-y-5">
         <Card className="p-5 sm:p-6"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-4"><div><p className="text-[11px] font-semibold uppercase text-stone-400">Current status</p><h2 className="mt-1 text-[17px] font-semibold text-ink">{application.statusLabel}</h2></div><Badge tone={application.decision ? "neutral" : "brand"}>{application.decision ? "Decision recorded" : "In progress"}</Badge></div>

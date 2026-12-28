@@ -87,7 +87,7 @@ export function CompanyCard({ company: { companyName, industry, phone, companySi
     <Sheet {...state}>
       <div className="flex items-center gap-4 pb-5">
         <span className="auth-face !rounded-[14px]" data-on={Boolean(name || logoPreview)}>
-          {logoPreview ? <img src={logoPreview} alt="" className="h-full w-full object-cover" /> : name ? initials(name) : <Building2 size={28} strokeWidth={1.5} />}
+          {logoPreview ? <img src={logoPreview} alt="" className="h-full w-full bg-white object-contain p-1" /> : name ? initials(name) : <Building2 size={28} strokeWidth={1.5} />}
         </span>
         <span className="min-w-0 flex-1">
           <Fill spot="name" value={name} bar="80%" className="text-[24px] font-medium leading-[1.25] tracking-[-0.02em] text-ink" />

@@ -85,6 +85,8 @@ function seedRecord(user) {
     description: user.description || "",
     location: demo ? "London, UK" : "",
     logo: null,
+    primaryColor: "",
+    secondaryColor: "",
     ownerName: user.name,
     email: user.email,
     createdAt: user.createdAt || now,

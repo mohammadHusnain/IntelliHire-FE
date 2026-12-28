@@ -15,6 +15,7 @@ import { useRemote } from "@/hooks/useRemote";
 import { formatDate, profileCompletion, relativeTime } from "@/lib/candidateStats";
 import { nextStep } from "@/lib/nextStep";
 import { verdictFor } from "@/lib/interview/evaluate";
+import CompanyMark from "@/components/shared/CompanyMark";
 
 const OPEN = ["invited", "in_progress", "interrupted"];
 const DAY = 86400000;
@@ -144,9 +145,12 @@ function MyCommunities({ remote }) {
         <ul className="divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)]">
           {joined.slice(0, 3).map((c) => (
             <li key={c.id} className="first:[&>a]:rounded-t-2xl last:[&>a]:rounded-b-2xl">
-              <Link to={`/candidate/communities/${c.id}`} className="row-hover block px-4 py-3">
-                <span className="block text-[14px] font-medium leading-5 text-ink">{c.name}</span>
-                <span className="block text-[13px] leading-5 text-stone-500">{c.companyName}, {c.memberCount} member{c.memberCount === 1 ? "" : "s"}</span>
+              <Link to={`/candidate/communities/${c.id}`} className="row-hover flex items-center gap-3 px-4 py-3">
+                <CompanyMark name={c.companyName} logo={c.companyLogo} size={36} />
+                <span className="min-w-0">
+                  <span className="block text-[14px] font-medium leading-5 text-ink">{c.name}</span>
+                  <span className="block text-[13px] leading-5 text-stone-500">{c.companyName}, {c.memberCount} member{c.memberCount === 1 ? "" : "s"}</span>
+                </span>
               </Link>
             </li>
           ))}
