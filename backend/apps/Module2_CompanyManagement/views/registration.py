@@ -30,6 +30,9 @@ class CompanyRegisterView(PublicAPIView):
             admin_full_name=data["admin_full_name"],
             admin_phone=data["admin_phone"],
             password=data["password"],
+            logo=data.get("logo"),
+            primary_color=data.get("primary_color", ""),
+            secondary_color=data.get("secondary_color", ""),
         )
         return Response({"email": user.email, "status": user.status}, status=status.HTTP_201_CREATED)
 

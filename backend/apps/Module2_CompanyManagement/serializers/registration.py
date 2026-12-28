@@ -3,9 +3,10 @@ from rest_framework import serializers
 
 from apps.Module1_Authentication.serializers import PasswordPairSerializer
 from apps.Module1_Authentication.validators import ensure_email_available, normalize_email
-from apps.common.validators import validate_phone
+from apps.common.validators import validate_phone, validate_profile_image
 
 from ..models import Company
+from .profile import BrandColorField
 
 
 class CompanyRegistrationSerializer(PasswordPairSerializer):
@@ -14,6 +15,9 @@ class CompanyRegistrationSerializer(PasswordPairSerializer):
     official_email = serializers.EmailField(max_length=254)
     admin_full_name = serializers.CharField(max_length=150)
     admin_phone = serializers.CharField(max_length=20, validators=[validate_phone])
+    logo = serializers.ImageField(required=False, allow_null=True, validators=[validate_profile_image])
+    primary_color = BrandColorField()
+    secondary_color = BrandColorField()
 
     def validate_company_name(self, value):
         if Company.objects.filter(name__iexact=value).exists():

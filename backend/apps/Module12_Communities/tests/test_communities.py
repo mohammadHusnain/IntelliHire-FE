@@ -159,7 +159,7 @@ class TestDiscovery:
     def test_a_request_mode_community_shows_with_eligibility_and_state(self, me, community):
         candidate, client = me
         row = client.get(f"{CAND}communities/").json()["results"][0]
-        assert row["name"] == "FAST Alumni" and row["company"]["name"] and row["eligibility"] == {"eligible": True, "reasons": []} and row["state"] == "none" and row["member_count"] == 0
+        assert row["name"] == "FAST Alumni" and row["company"]["name"] and row["company"]["logo"] is None and row["eligibility"] == {"eligible": True, "reasons": []} and row["state"] == "none" and row["member_count"] == 0
 
     def test_an_ineligible_candidate_sees_the_reasons(self, make_candidate, auth_client, community):
         row = auth_client(make_candidate(institution="Other", skills=[])).get(f"{CAND}communities/").json()["results"][0]

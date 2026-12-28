@@ -49,7 +49,7 @@ def run_to_the_end(client, session, count=3):
 class TestOpen:
     def test_the_link_needs_no_login_and_describes_the_interview(self, api_client, session):
         body = api_client.get(url(session)).json()
-        assert body["company_name"] == session.application.job.company.name
+        assert body["company_name"] == session.application.job.company.name and body["company_logo"] is None
         assert (body["role_title"], body["kind"], body["status"]) == ("Backend Developer", "mock", "invited")
         assert (body["question_count"], body["answered_count"], body["current_turn"]) == (3, 0, None)
         assert body["seconds_left_to_start"] > 6 * 86400 and body["estimated_minutes"] >= 5

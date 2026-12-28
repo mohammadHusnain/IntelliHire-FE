@@ -2,11 +2,13 @@ from unittest import mock
 
 import pytest
 from django.core import mail
+from django.core.files.storage import default_storage
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import DatabaseError
 
 from apps.Module1_Authentication.models import User
 from apps.common.choices import CompanyStatus
-from apps.common.tests.helpers import code_in
+from apps.common.tests.helpers import code_in, make_image
 from apps.Module2_CompanyManagement.models import Company, CompanyMember
 from apps.Module5_Foundation.models import Notification
 
@@ -186,3 +188,51 @@ def test_registration_notifies_active_platform_admins_only(api_client, user_fact
     notices = [m for m in mail.outbox if "awaiting review" in m.subject]
     assert [m.to for m in notices] == [["boss@intellihire.example"]]
     assert "Acme Software" in notices[0].subject and "/admin/companies" in notices[0].body
+
+
+def stored_logos():
+    return default_storage.listdir("company_logos")[1] if default_storage.exists("company_logos") else []
+
+
+def logo_file(name="logo.png", content=None):
+    return SimpleUploadedFile(name, make_image("PNG") if content is None else content, content_type="image/png")
+
+
+def test_a_logo_and_colours_can_come_with_the_registration(api_client, django_capture_on_commit_callbacks):
+    with django_capture_on_commit_callbacks(execute=True):
+        response = api_client.post(URL, payload(logo=logo_file(), primary_color="#b8812e", secondary_color="#3b2412"), format="multipart")
+    assert response.status_code == 201, response.json()
+    company = Company.objects.get()
+    assert (company.primary_color, company.secondary_color) == ("#B8812E", "#3B2412")
+    assert company.logo.name.startswith("company_logos/") and default_storage.exists(company.logo.name)
+
+
+def test_without_them_the_company_has_no_logo_and_the_default_colours(api_client, django_capture_on_commit_callbacks):
+    register(api_client, django_capture_on_commit_callbacks)
+    company = Company.objects.get()
+    assert not company.logo and (company.primary_color, company.secondary_color) == ("", "")
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("logo", ("logo.png", b"<svg onload=alert(1)>")), ("logo", ("logo.svg", b"<svg/>")), ("primary_color", "red"), ("secondary_color", "#12345")],
+)
+def test_a_wrong_logo_or_colour_creates_nothing(api_client, field, value):
+    before = stored_logos()
+    response = api_client.post(URL, payload(**{field: logo_file(*value) if field == "logo" else value}), format="multipart")
+    assert response.status_code == 400 and field in response.json()
+    assert not Company.objects.exists() and not User.objects.filter(email="hr@acme.example").exists() and stored_logos() == before
+
+
+def test_a_failed_registration_leaves_no_logo_behind(api_client):
+    before = stored_logos()
+    save = Company.save
+
+    def fail_after_the_file_is_stored(self, *args, **kwargs):
+        if self.logo:
+            raise DatabaseError("full")
+        return save(self, *args, **kwargs)
+
+    with mock.patch.object(Company, "save", fail_after_the_file_is_stored), pytest.raises(DatabaseError):
+        api_client.post(URL, payload(logo=logo_file()), format="multipart")
+    assert not Company.objects.exists() and stored_logos() == before

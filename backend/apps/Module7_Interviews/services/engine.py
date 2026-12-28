@@ -16,6 +16,7 @@ from rest_framework import serializers
 
 from apps.common.choices import CompanyStatus
 from apps.common.errors import ApiError
+from apps.Module2_CompanyManagement.services.profile import logo_url
 from apps.Module5_Foundation.ai.config import get_config
 from apps.Module5_Foundation.events import log_event
 
@@ -100,11 +101,12 @@ def turn_payload(turn):
     return {"index": turn.index, "question_text": turn.question_text, "asked_at": turn.asked_at, "is_follow_up": bool(turn.question_meta.get("is_follow_up"))}
 
 
-def public_summary(session):
+def public_summary(session, request=None):
     started = session.started_at is not None
     left = None if started else max(0, int((session.expires_at - timezone.now()).total_seconds()))
     return {
         "company_name": session.application.job.company.name if session.application_id else "",
+        "company_logo": logo_url(session.application.job.company, request) if session.application_id else None,
         "role_title": session.role_title,
         "kind": session.kind,
         "status": session.status,

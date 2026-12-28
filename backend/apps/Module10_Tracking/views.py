@@ -63,7 +63,7 @@ class CandidateApplicationsView(_CandidateView):
                 raise ApiError("Unknown status.", "invalid_filter", 400)
             queryset = queryset.filter(status=status)
         page = self.paginate_queryset(queryset)
-        return self.get_paginated_response(MyApplicationRowSerializer([_row(access.summary(a)) for a in page], many=True).data)
+        return self.get_paginated_response(MyApplicationRowSerializer([_row(access.summary(a, request=request)) for a in page], many=True).data)
 
 
 class CandidateApplicationView(_CandidateView):
@@ -75,7 +75,7 @@ class CandidateApplicationView(_CandidateView):
         responses={200: MyApplicationDetailSerializer, 404: NOT_YOURS},
     )
     def get(self, request, application_id):
-        return Response(access.detail(self.application(request, application_id)))
+        return Response(access.detail(self.application(request, application_id), request=request))
 
 
 class CandidateInterviewLinkView(_CandidateView):
@@ -126,7 +126,7 @@ class PublicTrackView(_TrackView):
         responses={200: MyApplicationDetailSerializer, 404: OpenApiResponse(ErrorSerializer, description="Unknown link."), 429: TOO_MANY},
     )
     def get(self, request, token):
-        return Response(access.detail(self.application(token)))
+        return Response(access.detail(self.application(token), request=request))
 
 
 class PublicTrackLinkView(_TrackView):

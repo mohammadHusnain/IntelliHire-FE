@@ -3,6 +3,7 @@ from django.db.models import Exists, OuterRef, Prefetch, Q
 from django.utils import timezone
 
 from apps.common.choices import CompanyStatus
+from apps.Module2_CompanyManagement.services.profile import logo_url
 from apps.Module4_ApplicationManagement.models import Application
 from apps.Module4_ApplicationManagement.services import tracking_token
 from apps.Module7_Interviews.models import InterviewSession
@@ -40,7 +41,7 @@ def _cv_status(application):
     return analysis.status if analysis else None
 
 
-def summary(application, now=None):
+def summary(application, now=None, request=None):
     """The fields every candidate-facing application row carries."""
     now = now or timezone.now()
     sessions = list(application.interviews.all())
@@ -48,15 +49,15 @@ def summary(application, now=None):
     invite = stages.pending_invitation(sessions, now, application.job.company.status == CompanyStatus.APPROVED)
     return {
         "id": application.pk, "reference": application.reference, "job_title": application.job.title,
-        "company_name": application.job.company.name, "applied_at": application.submitted_at, "status": application.status,
+        "company_name": application.job.company.name, "company_logo": logo_url(application.job.company, request), "applied_at": application.submitted_at, "status": application.status,
         "status_label": STATUS_LABELS[application.status], "stages": state, "current_stage": current,
         "pending_invitation": invite,
     }  # fmt: skip
 
 
-def detail(application, now=None):
+def detail(application, now=None, request=None):
     """The single-application view: summary, the decision (only once HR recorded one) and a timeline of labels and dates."""
-    data = summary(application, now)
+    data = summary(application, now, request)
     invite = data.pop("pending_invitation")
     data["pending_invitation"] = {"kind": invite.kind, "expires_at": invite.expires_at, "can_get_link": True} if invite else None
     decision = application.decisions.order_by("-decided_at", "-id").first()

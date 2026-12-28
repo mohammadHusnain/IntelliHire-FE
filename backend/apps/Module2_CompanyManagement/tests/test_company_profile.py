@@ -54,7 +54,7 @@ class TestRead:
         body = auth_client(admin).get(URL).json()
         assert set(body) == {
             "id", "name", "slug", "industry", "official_email", "contact_phone", "website",
-            "description", "headquarters", "logo", "company_size", "status", "rejection_reason", "profile_completion", "created_at",
+            "description", "headquarters", "logo", "primary_color", "secondary_color", "company_size", "status", "rejection_reason", "profile_completion", "created_at",
         }
         assert body["profile_completion"] == 0 and body["status"] == "approved" and body["logo"] is None
 
@@ -192,3 +192,30 @@ class TestLogo:
         big = make_image("PNG", size=(10, 10)) + b"0" * (3 * 1024 * 1024)
         response = auth_client(admin).patch(URL, {"logo": SimpleUploadedFile("big.png", big, content_type="image/png")}, format="multipart")
         assert response.status_code == 400 and "logo" in response.json()
+
+
+class TestBrandColors:
+    def test_the_admin_sets_them_and_goes_back_to_the_defaults(self, company_with_admin, auth_client):
+        company, admin = company_with_admin
+        client = auth_client(admin)
+        assert (client.get(URL).json()["primary_color"], client.get(URL).json()["secondary_color"]) == ("", "")
+        body = client.patch(URL, {"primary_color": "#b8812e", "secondary_color": "#3B2412"}, format="json").json()
+        assert (body["primary_color"], body["secondary_color"]) == ("#B8812E", "#3B2412")
+        company.refresh_from_db()
+        assert company.primary_color == "#B8812E"
+        body = client.patch(URL, {"primary_color": "", "secondary_color": ""}, format="json").json()
+        assert (body["primary_color"], body["secondary_color"]) == ("", "")
+
+    @pytest.mark.parametrize("value", ["red", "#FFF", "#GGGGGG", "B8812E", "#B8812E;", "url(x)", "#B8812E80"])
+    @pytest.mark.parametrize("field", ["primary_color", "secondary_color"])
+    def test_anything_but_a_plain_colour_is_refused(self, company_with_admin, auth_client, field, value):
+        company, admin = company_with_admin
+        response = auth_client(admin).patch(URL, {field: value}, format="json")
+        assert response.status_code == 400 and field in response.json()
+        company.refresh_from_db()
+        assert getattr(company, field) == ""
+
+    def test_the_whole_team_reads_them_and_only_the_admin_changes_them(self, member_factory, auth_client):
+        client = auth_client(member_factory(MemberRole.RECRUITER))
+        assert "primary_color" in client.get(URL).json()
+        assert client.patch(URL, {"primary_color": "#112233"}, format="json").status_code == 403

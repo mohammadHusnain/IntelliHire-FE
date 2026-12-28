@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from apps.common.pagination import StandardPagination
 from apps.common.permissions import IsCandidate
 from apps.Module1_Authentication.models import User
+from apps.Module2_CompanyManagement.services.profile import logo_url
 
 from .models import Community, CommunityInvitation, CommunityMembership, CommunityPost, InvitationStatus, MembershipStatus, PostStatus
 from .serializers import CommunityMessageSerializer, community_row, post_row
@@ -34,7 +35,7 @@ class _View(GenericAPIView):
 
     def row(self, community, state):
         verdict = check_eligibility(self.me, community)
-        return community_row(community, company={"id": community.company_id, "name": community.company.name}, eligibility=verdict, state=state)
+        return community_row(community, company=company_brief(community.company, self.request), eligibility=verdict, state=state)
 
 
 class CommunitiesView(_View):
@@ -129,11 +130,15 @@ class RespondView(_One):
         return Response({"id": response.pk, "post_id": post.pk, "created_at": response.created_at}, status=status.HTTP_201_CREATED)
 
 
+def company_brief(company, request):
+    return {"id": company.pk, "name": company.name, "logo": logo_url(company, request)}
+
+
 def invitation_body(view, invitation):
     community = invitation.community
     return {
         "id": invitation.pk, "message": invitation.message, "created_at": invitation.created_at, "expires_at": invitation.expires_at,
-        "community": community_row(community, company={"id": community.company_id, "name": community.company.name}, eligibility=check_eligibility(view.me, community)),
+        "community": community_row(community, company=company_brief(community.company, view.request), eligibility=check_eligibility(view.me, community)),
     }  # fmt: skip
 
 

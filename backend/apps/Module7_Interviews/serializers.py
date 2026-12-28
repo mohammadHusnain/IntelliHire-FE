@@ -148,6 +148,7 @@ class PublicTurnSerializer(serializers.Serializer):
 
 class PublicSummarySerializer(serializers.Serializer):
     company_name = serializers.CharField()
+    company_logo = serializers.CharField(allow_null=True)
     role_title = serializers.CharField()
     kind = serializers.CharField()
     status = serializers.CharField()
