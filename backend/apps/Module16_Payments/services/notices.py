@@ -1,7 +1,6 @@
 """What the company administrators are told: an in-app notification for each change, and an email when money is at stake."""
-from django.conf import settings
-
 from apps.common.choices import MemberRole, UserStatus
+from apps.common.email_design import button, compose, facts, site_url, text
 from apps.common.mail import send_email_on_commit
 from apps.Module5_Foundation.events import log_event
 from apps.Module5_Foundation.notifications import notify_many
@@ -20,14 +19,18 @@ def _admins(company_id):
     )  # fmt: skip
 
 
-def _tell(company_id, kind, title, body, email_subject=None):
+def _tell(company_id, kind, title, body, email_subject=None, details=()):
     admins = _admins(company_id)
     notify_many(admins, kind, title, body, link=LINK)
     if email_subject:
         for admin in admins:
             send_email_on_commit(
                 to=admin.email, subject=email_subject, kind=kind,
-                body=f"Hello {admin.full_name},\n\n{body}\n\nOpen the billing page: {settings.FRONTEND_URL}{LINK}\n",
+                **compose(
+                    heading=title, name=admin.full_name, preview=body,
+                    blocks=[text(body), facts(*details), button("Open the billing page", site_url(LINK))],
+                    reason="You received this email because you are an administrator of your company on IntelliHire.",
+                ),
             )  # fmt: skip
 
 
@@ -52,7 +55,8 @@ def payment_failed(subscription, payment):
         subscription.company_id, "billing_payment_failed", "A subscription payment failed",
         f"Stripe could not take the payment for the {subscription.plan.name} plan, so the subscription is past due. "
         "Stripe will try the card again. Update the card in the billing portal to keep the plan.",
-        email_subject="Intelli-Hire: your subscription payment failed",
+        email_subject="Your IntelliHire subscription payment failed",
+        details=[("Plan", subscription.plan.name), ("Invoice", payment.invoice_number), ("Status", "Past due")],
     )  # fmt: skip
 
 
@@ -64,5 +68,6 @@ def subscription_ended(subscription, old_plan):
     _tell(
         subscription.company_id, "billing_plan_ended", f"The {old_plan.name} plan has ended",
         "The company is on the Free plan now. Jobs that are already open stay open.",
-        email_subject=f"Intelli-Hire: your {old_plan.name} plan has ended",
+        email_subject=f"Your IntelliHire {old_plan.name} plan has ended",
+        details=[("Previous plan", old_plan.name), ("Plan now", "Free")],
     )  # fmt: skip
