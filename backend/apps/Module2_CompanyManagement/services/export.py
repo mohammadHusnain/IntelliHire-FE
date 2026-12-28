@@ -37,6 +37,7 @@ def build_export(company):
             "name": company.name, "industry": company.industry, "official_email": company.official_email,
             "contact_phone": company.contact_phone, "website": company.website, "description": company.description,
             "headquarters": company.headquarters, "company_size": company.company_size, "status": company.status,
+            "primary_color": company.primary_color, "secondary_color": company.secondary_color,
             "profile_completion": profile_completion(company), "created_at": _iso(company.created_at),
         },
         "team": [

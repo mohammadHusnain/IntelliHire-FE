@@ -51,7 +51,7 @@ class TestListAndDetail:
 
     def test_list_items_expose_admin_summary_and_no_secrets(self, admin_client, pending_company):
         item = admin_client.get(BASE).json()["results"][0]
-        assert set(item) == {"id", "name", "industry", "official_email", "contact_phone", "status", "created_at", "admin"}
+        assert set(item) == {"id", "name", "industry", "official_email", "contact_phone", "logo", "status", "created_at", "admin"}
         assert set(item["admin"]) == {"id", "full_name", "email", "email_verified", "status", "date_joined"}
         assert "password" not in str(item)
 

@@ -63,7 +63,7 @@ class PublicInterviewView(_LinkView):
     def get(self, request, token):
         session = self.session(token)
         engine.ensure_available(session)
-        return Response(engine.public_summary(session))
+        return Response(engine.public_summary(session, request))
 
 
 class PublicInterviewStartView(_LinkView):

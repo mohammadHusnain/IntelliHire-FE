@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 from django.conf import settings
@@ -61,3 +62,12 @@ def validate_phone(value):
     digits = sum(character.isdigit() for character in value)
     if not set(value) <= _PHONE_CHARACTERS or not 7 <= digits <= 15:
         raise ValidationError("Enter a valid phone number.", code="invalid_phone")
+
+
+_HEX_COLOR = re.compile(r"#[0-9A-Fa-f]{6}")
+
+
+def validate_hex_color(value):
+    """#RRGGBB and nothing else: the website puts this value into its styles."""
+    if not _HEX_COLOR.fullmatch(value):
+        raise ValidationError("Enter a colour like #1A2B3C.", code="invalid_color")

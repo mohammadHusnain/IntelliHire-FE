@@ -9,6 +9,13 @@ def profile_completion(company):
     return round(filled * 100 / len(PROFILE_COMPLETION_FIELDS))
 
 
+def logo_url(company, request=None):
+    """The address of the logo for the website, or None."""
+    if not company.logo:
+        return None
+    return request.build_absolute_uri(company.logo.url) if request is not None else company.logo.url
+
+
 def update_company_profile(company, validated_data):
     """Apply a profile edit. A new name regenerates the slug; a replaced logo is deleted after commit."""
     old_logo = company.logo.name if "logo" in validated_data else ""

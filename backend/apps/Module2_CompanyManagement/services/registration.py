@@ -16,8 +16,14 @@ from ..models import Company, CompanyMember
 NAME_TAKEN = "A company with this name is already registered."
 
 
-def register_company_admin(*, company_name, industry, official_email, admin_full_name, admin_phone, password):
-    """Create the admin user, the pending company and the admin membership in one transaction."""
+def register_company_admin(
+    *, company_name, industry, official_email, admin_full_name, admin_phone, password, logo=None, primary_color="", secondary_color=""
+):
+    """Create the admin user, the pending company and the admin membership in one transaction.
+
+    The logo is stored last, and removed again when anything fails, so no orphan file remains.
+    """
+    company = None
     try:
         with transaction.atomic():
             user = User.objects.create_user(
@@ -32,6 +38,8 @@ def register_company_admin(*, company_name, industry, official_email, admin_full
                 industry=industry,
                 official_email=official_email,
                 contact_phone=admin_phone,
+                primary_color=primary_color,
+                secondary_color=secondary_color,
                 created_by=user,
             )
             CompanyMember.objects.create(company=company, user=user, role=MemberRole.ADMIN)
@@ -43,14 +51,25 @@ def register_company_admin(*, company_name, industry, official_email, admin_full
             account_emails.send_verification_email(user)
             emails.send_registration_received_email(user, company)
             emails.send_new_company_to_platform_admins(company)
+            if logo is not None:
+                company.logo.save(logo.name, logo)
     except IntegrityError as exc:
+        _discard_logo(company)
         constraint = violated_constraint(exc)
         if "email" in constraint:
             raise serializers.ValidationError({"official_email": [EMAIL_TAKEN]})
         if "name" in constraint or "slug" in constraint:
             raise serializers.ValidationError({"company_name": [NAME_TAKEN]})
         raise
+    except BaseException:
+        _discard_logo(company)
+        raise
     return user
+
+
+def _discard_logo(company):
+    if company is not None and company.logo:
+        company.logo.storage.delete(company.logo.name)
 
 
 def resubmit_company(*, official_email, password, company_name, industry, admin_full_name, admin_phone):

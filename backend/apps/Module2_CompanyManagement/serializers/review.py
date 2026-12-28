@@ -19,7 +19,7 @@ class CompanyReviewListSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Company
-        fields = ["id", "name", "industry", "official_email", "contact_phone", "status", "created_at", "admin"]
+        fields = ["id", "name", "industry", "official_email", "contact_phone", "logo", "status", "created_at", "admin"]
         read_only_fields = fields
 
 

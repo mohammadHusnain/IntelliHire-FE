@@ -8,7 +8,7 @@ from django.utils.text import slugify
 from apps.common.choices import CompanyStatus, MemberRole
 from apps.common.constraints import enum_check
 from apps.common.storage import RandomUploadPath
-from apps.common.validators import validate_profile_image
+from apps.common.validators import validate_hex_color, validate_profile_image
 
 
 class CompanySize(models.TextChoices):
@@ -42,6 +42,9 @@ class Company(models.Model):
     logo = models.ImageField(
         upload_to=RandomUploadPath("company_logos"), blank=True, validators=[validate_profile_image]
     )
+    # The company's own colours for its workspace, as #RRGGBB. Blank: the IntelliHire colours.
+    primary_color = models.CharField(max_length=7, blank=True, db_default="", validators=[validate_hex_color])
+    secondary_color = models.CharField(max_length=7, blank=True, db_default="", validators=[validate_hex_color])
     company_size = models.CharField(max_length=10, choices=CompanySize.choices, blank=True)
     status = models.CharField(max_length=20, choices=CompanyStatus.choices, default=CompanyStatus.PENDING)
     rejection_reason = models.TextField(blank=True)

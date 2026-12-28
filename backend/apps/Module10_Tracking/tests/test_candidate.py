@@ -79,8 +79,16 @@ class TestAccess:
 class TestRowAndDetail:
     def test_the_row_has_the_documented_fields_only(self, candidate_client, mine):
         row = candidate_client.get(LIST).json()["results"][0]
-        assert set(row) == {"id", "reference", "job_title", "company_name", "applied_at", "status", "status_label", "current_stage", "pending_invitation"}
+        assert set(row) == {"id", "reference", "job_title", "company_name", "company_logo", "applied_at", "status", "status_label", "current_stage", "pending_invitation"}
         assert (row["status_label"], row["current_stage"], row["pending_invitation"]) == ("Submitted", "cv", False)
+
+    def test_the_company_logo_comes_as_a_full_address_or_null(self, candidate_client, mine):
+        assert candidate_client.get(LIST).json()["results"][0]["company_logo"] is None
+        company = mine.job.company
+        company.logo = "company_logos/one.png"
+        company.save()
+        for body in (candidate_client.get(LIST).json()["results"][0], candidate_client.get(f"{LIST}{mine.pk}/").json()):
+            assert body["company_logo"].startswith("http://testserver/") and body["company_logo"].endswith("company_logos/one.png")
 
     @pytest.mark.parametrize("status, label", [("submitted", "Submitted"), ("under_review", "Reviewing"), ("shortlisted", "Shortlisted"), ("interview", "Interview scheduled"), ("selected", "Decision: Selected"), ("rejected", "Decision: Not selected"), ("on_hold", "Decision: On hold")])
     def test_status_labels(self, candidate_client, mine, status, label):
