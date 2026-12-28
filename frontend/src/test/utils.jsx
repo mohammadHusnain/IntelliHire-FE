@@ -23,3 +23,18 @@ export function renderRoutes(routes, start = "/") {
     </MemoryRouter>,
   );
 }
+
+/** Opens one of our drop-downs and picks an option by its value or its words, as a person does with the mouse. */
+export async function choose(user, box, option) {
+  await user.click(box);
+  const list = document.getElementById(box.getAttribute("aria-controls"));
+  const row = [...list.querySelectorAll('[role="option"]')].find((o) => o.dataset.value === option || o.textContent === option);
+  if (!row) throw new Error(`"${option}" is not offered. There is: ${[...list.querySelectorAll('[role="option"]')].map((o) => o.textContent).join(", ")}`);
+  await user.click(row);
+}
+
+/** Opens one of our drop-downs and gives the words of its options. It stays open. */
+export async function offered(user, box) {
+  await user.click(box);
+  return [...document.getElementById(box.getAttribute("aria-controls")).querySelectorAll('[role="option"]')].map((o) => o.textContent);
+}

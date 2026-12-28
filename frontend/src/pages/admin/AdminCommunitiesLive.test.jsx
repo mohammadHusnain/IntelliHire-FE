@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { server } from "@/test/server";
+import { choose } from "@/test/utils";
 import { apiFlag, json, paged, route } from "@/test/fixtures";
 import { setTokens } from "@/api/tokenStorage";
 import { useAuthStore } from "@/store/authStore";
@@ -48,7 +49,7 @@ describe("AdminCommunitiesLive: the content monitor", () => {
     const asked = [];
     mount({ handlers: [route.get("/platform-admin/jobs/", ({ request }) => (asked.push(Object.fromEntries(new URL(request.url).searchParams)), paged([adminJob()])))] });
     const user = userEvent.setup();
-    await user.selectOptions(await screen.findByLabelText("Job status"), "closed");
+    await choose(user, await screen.findByLabelText("Job status"), "closed");
     await waitFor(() => expect(asked.at(-1).status).toBe("closed"));
     await user.type(screen.getByLabelText("Created from"), "2026-01-01");
     await waitFor(() => expect(asked.at(-1).created_from).toBe("2026-01-01"));

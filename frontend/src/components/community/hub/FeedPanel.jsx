@@ -93,7 +93,7 @@ export default function FeedPanel({ focusPostId = "" }) {
 
       <div className="space-y-2">
         <FilterBar value={query} onChange={setQuery} placeholder="Search posts, questions and people">
-          <Select label="Sort posts" value={sort} onChange={setSort} options={SORTS} className="sm:w-48" />
+          <Select sort label="Sort posts" value={sort} onChange={setSort} options={SORTS} className="sm:w-48" />
         </FilterBar>
         <FilterPills label="Show" value={view} onChange={setView} options={FEED_VIEWS} />
       </div>

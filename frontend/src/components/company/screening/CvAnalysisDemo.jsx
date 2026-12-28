@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ActionDialog, Card, Drawer, EmptyState, FormField, Notice, PageHeader, Pager, Select } from "@/components/app/primitives";
-import { APPLICATION_STATUSES } from "@/lib/applicationMap";
+import { STATUS_OPTIONS } from "@/lib/applicationMap";
 import { validThreshold } from "@/lib/cvMap";
 import { ROUTES } from "@/config/routes";
 import { useCompanyActions, useCompanyRecord } from "@/store/companyStore";
@@ -66,7 +66,7 @@ export default function CvAnalysisDemo({ jobId }) {
           </FormField>
           {preview && <Notice className="mt-4" action={<button type="button" disabled={!eligible.length} onClick={() => setConfirm(true)} className="btn-dark">Shortlist {eligible.length}</button>}>{eligible.length} of {all.length} candidates would be shortlisted. No changes have been made.</Notice>}
         </Card>
-        <Select label="Application stage" value={status} onChange={(value) => { setStatus(value); setPage(1); }} options={[{ value: "", label: "All application stages" }, ...APPLICATION_STATUSES]} className="sm:w-56" />
+        <Select label="Application stage" value={status} onChange={(value) => { setStatus(value); setPage(1); }} options={[{ value: "", label: "All application stages" }, ...STATUS_OPTIONS]} className="sm:w-56" />
         <RankingTable rows={rows.slice((page - 1) * 20, page * 20)} onOpen={(row) => setSelected(row.demo)} empty={<EmptyState title="No applications match these filters" />} />
         <Pager page={page} onPage={setPage} hasNext={page * 20 < rows.length} total={`${rows.length} applications`} />
       </div>

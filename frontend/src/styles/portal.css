@@ -90,6 +90,8 @@ html[data-area="admin"] {
 [data-area] .field { border-color: #D6D3D1; transition: border-color 150ms; }
 [data-area] .field:hover { border-color: #A8A29E; }
 [data-area] .field:is(:focus, :focus-visible) { border-color: #0D0D0D; box-shadow: 0 0 0 1px #0D0D0D; }
+[data-area] .field.pick:focus-visible { outline: none; }
+[data-area] .field.pick[aria-expanded="true"] { border-color: #0D0D0D; box-shadow: 0 0 0 1px #0D0D0D; }
 [data-area] .field[aria-invalid="true"]:not(:focus) { border-color: var(--danger); }
 [data-area] .field::placeholder { color: #78716C; }
 

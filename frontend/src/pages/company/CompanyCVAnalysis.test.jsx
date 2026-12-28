@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { server } from "@/test/server";
+import { choose } from "@/test/utils";
 import { apiCvAnalysis, apiJob, apiRankingRow, apiScreeningConfig, apiScreeningProgress, detail, json, paged, route } from "@/test/fixtures";
 import { setTokens } from "@/api/tokenStorage";
 import { useAuthStore } from "@/store/authStore";
@@ -70,9 +71,9 @@ describe("CompanyCVAnalysis: progress and ranking", () => {
       route.get("/applications/app-1/cv-analysis/", () => json(analysis)),
     ] });
     const user = userEvent.setup();
-    await user.selectOptions(await screen.findByLabelText("Analysis state"), "queued");
+    await choose(user, await screen.findByLabelText("Analysis state"), "queued");
     await waitFor(() => expect(asked?.analysis_status).toBe("queued"));
-    await user.selectOptions(screen.getByLabelText("Analysis state"), "");
+    await choose(user, screen.getByLabelText("Analysis state"), "");
     await user.click((await screen.findAllByRole("button", { name: "Details" }))[0]);
     const drawer = await screen.findByRole("dialog", { name: "Sara Malik" });
     expect(await within(drawer).findByText("Strong backend skills with relevant experience.")).toBeInTheDocument();

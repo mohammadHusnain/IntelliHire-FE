@@ -50,7 +50,7 @@ export default function MembersTab({ community, manage, onChanged }) {
     <div className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row">
         <SearchField value={query} onChange={setQuery} placeholder="Search members by name" className="min-w-0 flex-1" />
-        <Select label="Order members by" value={ordering} onChange={setOrdering} options={ORDERINGS} className="sm:w-48" />
+        <Select sort label="Order members by" value={ordering} onChange={setOrdering} options={ORDERINGS} className="sm:w-48" />
       </div>
       {error && <InlineError message={error} />}
       {members.status === "error" && <InlineError message={members.error.message} onRetry={members.reload} />}

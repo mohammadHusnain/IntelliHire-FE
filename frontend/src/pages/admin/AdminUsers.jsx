@@ -173,7 +173,7 @@ export default function AdminUsers() {
       <div className="my-4">
         <FilterBar value={query} onChange={reset(setQuery)} placeholder="Search name, email or company">
           <Select label="Role" value={role} onChange={reset(setRole)} options={ROLES} className="sm:w-44" />
-          <Select label="Sort" value={sort} onChange={reset(setSort)} options={Object.entries(SORTS).map(([k, v]) => ({ value: k, label: v.label }))} className="sm:w-44" />
+          <Select sort label="Sort" value={sort} onChange={reset(setSort)} options={Object.entries(SORTS).map(([k, v]) => ({ value: k, label: v.label }))} className="sm:w-44" />
         </FilterBar>
       </div>
 

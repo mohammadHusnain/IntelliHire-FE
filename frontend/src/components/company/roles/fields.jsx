@@ -1,3 +1,4 @@
+import Select from "@/components/shared/pick/Select";
 import { LIMITS } from "@/lib/jobMap";
 
 const labelClass = "mb-1.5 flex items-baseline justify-between gap-3 text-[13px] font-medium";
@@ -8,15 +9,12 @@ function Note({ error, hint }) {
   return hint ? <p className="mt-1.5 text-[13px] leading-5 text-stone-500">{hint}</p> : null;
 }
 
-/** A labelled select of the role form. `blank` is the text of the empty choice. */
-export function SelectField({ id, label, value, onChange, options, error, disabled, blank, hint }) {
+/** A labelled drop-down of the role form. `optional` is the name of the choice that says nothing. */
+export function SelectField({ id, label, value, onChange, options, error, disabled, optional, hint }) {
   return (
     <div>
       <label htmlFor={id} className={labelClass}>{label}</label>
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} {...problem(error)} className="field cursor-pointer">
-        {blank !== undefined && <option value="">{blank}</option>}
-        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
+      <Select id={id} value={value} onChange={onChange} disabled={disabled} invalid={Boolean(error)} options={optional ? [{ value: "", label: optional }, ...options] : options} />
       <Note error={error} hint={hint} />
     </div>
   );

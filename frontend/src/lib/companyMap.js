@@ -8,10 +8,17 @@ export const mapCompanyStatus = (status) => COMPANY_STATUS[status] ?? status;
 /** Company member roles as the backend names them (not the same as the account role). */
 export const MEMBER_ROLES = [
   { value: "admin", label: "Admin", hint: "Full access, manages the team and the company profile" },
-  { value: "hr_manager", label: "HR manager", hint: "Works with candidates and roles" },
-  { value: "recruiter", label: "Recruiter", hint: "Works with candidates and roles" },
+  { value: "hr_manager", label: "HR manager", hint: "Manages roles, candidates, communities and scoring" },
+  { value: "recruiter", label: "Recruiter", hint: "Creates roles and works with candidates" },
   { value: "viewer", label: "Viewer", hint: "Read-only" },
 ];
+/** What became of an invitation to the team. */
+export const INVITE_STATUS = {
+  pending: { label: "Pending", tone: "warning" },
+  accepted: { label: "Accepted", tone: "success" },
+  expired: { label: "Expired", tone: "danger" },
+  revoked: { label: "Revoked", tone: "neutral" },
+};
 export const memberRoleLabel = (role) => MEMBER_ROLES.find((r) => r.value === role)?.label ?? role ?? "";
 
 /** Only a company admin may edit the profile, the team and the invitations (the server enforces it too). */

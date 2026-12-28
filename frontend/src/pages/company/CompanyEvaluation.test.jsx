@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { server } from "@/test/server";
+import { choose } from "@/test/utils";
 import { json, route } from "@/test/fixtures";
 import { setTokens } from "@/api/tokenStorage";
 import { useAuthStore } from "@/store/authStore";
@@ -64,7 +65,7 @@ describe("CompanyEvaluation", () => {
     await user.type(screen.getByRole("spinbutton", { name: "CV match weight" }), "40");
     await user.clear(screen.getByRole("spinbutton", { name: "Technical weight" }));
     await user.type(screen.getByRole("spinbutton", { name: "Technical weight" }), "30");
-    await user.selectOptions(screen.getByRole("combobox", { name: "Missing stage policy" }), "zero");
+    await choose(user, screen.getByRole("combobox", { name: "Missing stage policy" }), "zero");
     await user.click(screen.getByRole("button", { name: /save scoring policy/i }));
     await waitFor(() => expect(update).toEqual({ weight_cv: 40, weight_screening: 30, weight_technical: 30, missing_stage_policy: "zero" }));
   });
@@ -91,7 +92,7 @@ describe("CompanyEvaluation", () => {
     await openSara(user);
     const dialog = await screen.findByRole("dialog", { name: "Sara Malik" });
     await user.type(within(dialog).getByLabelText("Rationale"), "Strong role-relevant evidence");
-    await user.selectOptions(within(dialog).getByLabelText("Outcome"), "on_hold");
+    await choose(user, within(dialog).getByLabelText("Outcome"), "on_hold");
     await user.click(within(dialog).getByRole("button", { name: /record decision/i }));
     await waitFor(() => expect(requestBody).toEqual({ decision: "on_hold", note: "Strong role-relevant evidence", notify: true }));
     expect(await within(dialog).findByText(/^Decision recorded\./)).toBeInTheDocument();

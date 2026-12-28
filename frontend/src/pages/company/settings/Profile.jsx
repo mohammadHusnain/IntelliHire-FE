@@ -132,7 +132,7 @@ export default function Profile({ canEdit, draft, setDraft, saved, onSaved }) {
       <Panel className="mt-6" title="Company profile" hint="What candidates see on your roles." saved={saved}>
         <div className="grid gap-6 sm:grid-cols-2">
           {field("companyName")}
-          <FormField label={USE_MOCK_API ? "Owner" : "Your name"} htmlFor="owner" error={errors.ownerName} aside={USE_MOCK_API ? undefined : "Shown in the header"}>
+          <FormField label={USE_MOCK_API ? "Owner" : "Your name"} htmlFor="owner" error={errors.ownerName} aside={USE_MOCK_API ? undefined : "Shown in your account menu"}>
             <input id="owner" value={draft.ownerName || ""} maxLength={150} autoComplete="name" onChange={(e) => set("ownerName", e.target.value)} disabled={!canEdit} aria-invalid={errors.ownerName ? "true" : undefined} className="field" />
           </FormField>
           {field("industry")}

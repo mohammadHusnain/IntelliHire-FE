@@ -1,7 +1,7 @@
 // Shared pieces of the platform admin panel (Module 13).
 import { useId, useState } from "react";
 import { Flag, Loader2, RefreshCw } from "lucide-react";
-import { Badge, Drawer, FormField, Notice, PageState } from "@/components/app/primitives";
+import { Badge, DateField, Drawer, FormField, Notice, PageState } from "@/components/app/primitives";
 import { REASON_MAX, ago, countLabel, flagSourceLabel, flagStatusLabel, flagStatusTone, reasonError } from "@/lib/platformMap";
 import { toast } from "@/store/toastStore";
 
@@ -97,12 +97,12 @@ export function FlagForReview({ send, onFlagged, label = "Flag for review", mess
 
 /** Two days, "from" and "to". `names` are what a screen reader calls them. */
 export function DateRange({ from, to, onFrom, onTo, names = ["From", "To"], limited = false }) {
-  const box = "field min-w-0 flex-1 sm:!w-[150px] sm:flex-none";
+  const box = "min-w-0 flex-1 sm:w-[156px] sm:flex-none";
   return (
     <div className="flex w-full items-center gap-2 text-[14px] text-stone-500 sm:w-auto">
-      <input type="date" aria-label={names[0]} title={names[0]} value={from} max={limited ? to : undefined} onChange={(e) => onFrom(e.target.value)} className={box} />
+      <DateField label={names[0]} value={from} max={limited ? to : undefined} onChange={onFrom} className={box} />
       to
-      <input type="date" aria-label={names[1]} title={names[1]} value={to} min={limited ? from : undefined} onChange={(e) => onTo(e.target.value)} className={box} />
+      <DateField label={names[1]} value={to} min={limited ? from : undefined} onChange={onTo} className={box} />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { ChevronRight, Menu, Search, X } from "lucide-react";
+import ScreenGuard from "./ScreenGuard";
 import { Sidebar } from "./shell/Sidebar";
 
 /** Stands in for a screen while its code arrives. Usually it is there already and this is never seen. */
@@ -157,7 +158,7 @@ export default function AppShell({
         <main key={pathname} className="mx-auto max-w-[var(--content)] px-4 pb-16 pt-6 sm:px-6 sm:pt-8 lg:px-8">
           {/* The click is answered at once: the frame stays and only this part waits for a screen that is still on its way. */}
           <Suspense fallback={<ScreenWait />}>
-            <Outlet />
+            <ScreenGuard><Outlet /></ScreenGuard>
           </Suspense>
         </main>
       </div>

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { server } from "@/test/server";
 import { detail, json, paged, route } from "@/test/fixtures";
-import { Where } from "@/test/utils";
+import { Where, choose } from "@/test/utils";
 import { setTokens } from "@/api/tokenStorage";
 import CodingPage from "./CodingPage";
 import CodingCreatePage from "./CodingCreatePage";
@@ -80,7 +80,7 @@ describe("CodingPage: the history", () => {
     await screen.findByText(/no coding challenges yet/i);
     await user.click(screen.getByRole("button", { name: "Completed" }));
     await waitFor(() => expect(urls.at(-1).searchParams.get("status")).toBe("completed"));
-    await user.selectOptions(screen.getByLabelText(/filter by language/i), "java");
+    await choose(user, screen.getByLabelText(/filter by language/i), "java");
     await waitFor(() => expect(urls.at(-1).searchParams.get("language")).toBe("java"));
     await user.type(screen.getByLabelText(/search challenges/i), "graph");
     await waitFor(() => expect(urls.at(-1).searchParams.get("q")).toBe("graph"));

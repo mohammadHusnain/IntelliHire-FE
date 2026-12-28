@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { server } from "@/test/server";
 import { apiApplication, apiCvAnalysis, apiNote, detail, json, route } from "@/test/fixtures";
-import { Where } from "@/test/utils";
+import { Where, choose, offered } from "@/test/utils";
 import { useAuthStore } from "@/store/authStore";
 import { useToastStore } from "@/store/toastStore";
 import { setTokens } from "@/api/tokenStorage";
@@ -169,8 +169,8 @@ describe("CompanyApplicantLive: status", () => {
     const user = userEvent.setup();
     await openChangeStatus(user);
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).queryByRole("option", { name: "Applied" })).not.toBeInTheDocument(); // the current status is not offered
-    await user.selectOptions(within(dialog).getByLabelText("New status"), "shortlisted");
+    expect(await offered(user, within(dialog).getByLabelText("New status"))).not.toContain("Applied"); // the current status is not offered
+    await user.click(within(dialog).getByRole("option", { name: "Shortlisted" }));
     await user.type(within(dialog).getByLabelText(/^Note/), "Great CV");
     expect(within(dialog).getByText("8/1000")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Update status" }));
@@ -194,7 +194,7 @@ describe("CompanyApplicantLive: status", () => {
   it("Reject opens the dialog with 'Rejected' chosen", async () => {
     mount();
     await userEvent.setup().click(await screen.findByRole("button", { name: "Reject" }));
-    expect(within(await screen.findByRole("dialog")).getByLabelText("New status")).toHaveValue("rejected");
+    expect(within(await screen.findByRole("dialog")).getByLabelText("New status")).toHaveTextContent("Rejected");
   });
 
   it("the server's refusal stays in the dialog (the same status, a note that is too long)", async () => {
@@ -202,7 +202,7 @@ describe("CompanyApplicantLive: status", () => {
     const user = userEvent.setup();
     await openChangeStatus(user);
     const dialog = await screen.findByRole("dialog");
-    await user.selectOptions(within(dialog).getByLabelText("New status"), "under_review");
+    await choose(user, within(dialog).getByLabelText("New status"), "under_review");
     await user.click(within(dialog).getByRole("button", { name: "Update status" }));
     expect(await within(dialog).findByText("The application already has this status.")).toBeInTheDocument();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -213,7 +213,7 @@ describe("CompanyApplicantLive: status", () => {
     const user = userEvent.setup();
     await openChangeStatus(user);
     const dialog = await screen.findByRole("dialog");
-    await user.selectOptions(within(dialog).getByLabelText("New status"), "rejected");
+    await choose(user, within(dialog).getByLabelText("New status"), "rejected");
     await user.click(within(dialog).getByLabelText(/email the candidate/i)); // the status path, without an email
     await user.click(within(dialog).getByRole("button", { name: "Update status" }));
     expect(await within(dialog).findByText("Unauthorized access.")).toBeInTheDocument();
@@ -235,8 +235,9 @@ describe("CompanyApplicantLive: status", () => {
     expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();
     await user.click(await screen.findByRole("button", { name: "Change status" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByRole("option", { name: "Shortlisted" })).toBeInTheDocument();
-    expect(within(dialog).queryByRole("option", { name: "Rejected" })).not.toBeInTheDocument();
+    const statuses = await offered(user, within(dialog).getByLabelText("New status"));
+    expect(statuses).toContain("Shortlisted");
+    expect(statuses).not.toContain("Rejected");
   });
 
   it("says plainly that a plain status change is not emailed, and offers the email for a decision", async () => {
@@ -244,9 +245,9 @@ describe("CompanyApplicantLive: status", () => {
     const user = userEvent.setup();
     await openChangeStatus(user);
     const dialog = await screen.findByRole("dialog");
-    await user.selectOptions(within(dialog).getByLabelText("New status"), "shortlisted");
+    await choose(user, within(dialog).getByLabelText("New status"), "shortlisted");
     expect(within(dialog).getByText(/candidate is not emailed about this change/i)).toBeInTheDocument();
-    await user.selectOptions(within(dialog).getByLabelText("New status"), "rejected");
+    await choose(user, within(dialog).getByLabelText("New status"), "rejected");
     expect(within(dialog).getByLabelText(/email the candidate/i)).toBeChecked();
   });
 
@@ -260,7 +261,7 @@ describe("CompanyApplicantLive: status", () => {
     const user = userEvent.setup();
     await openChangeStatus(user);
     const dialog = await screen.findByRole("dialog");
-    await user.selectOptions(within(dialog).getByLabelText("New status"), "rejected");
+    await choose(user, within(dialog).getByLabelText("New status"), "rejected");
     await user.click(within(dialog).getByRole("button", { name: "Update status" }));
     await waitFor(() => expect(body).toEqual({ decision: "rejected", note: "", notify: true }));
     await waitFor(() => expect(toasts()).toContain("Sara Malik is now Rejected"));

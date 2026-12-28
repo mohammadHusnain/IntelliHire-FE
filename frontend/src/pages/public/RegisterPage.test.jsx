@@ -3,7 +3,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { server } from "@/test/server";
 import { detail, json, route } from "@/test/fixtures";
-import { renderRoutes } from "@/test/utils";
+import { renderRoutes, choose } from "@/test/utils";
 import RegisterPage from "./RegisterPage";
 import { api } from "@/api/client";
 import { prepareLogo } from "@/lib/logoFile";
@@ -133,7 +133,7 @@ describe("RegisterPage", () => {
     const user = userEvent.setup();
     await accountStep(user, "company");
     await user.type(await screen.findByLabelText("Company name"), "Acme Inc.");
-    await user.selectOptions(screen.getByLabelText("Industry"), screen.getAllByRole("option")[1]);
+    await choose(user, screen.getByLabelText("Industry"), "Technology");
     await user.type(screen.getByLabelText("Your phone number"), "+92 300 1234567");
     await user.click(cont());
     expect(await screen.findByText("VERIFY PAGE")).toBeInTheDocument();
@@ -147,7 +147,7 @@ describe("RegisterPage", () => {
     const user = userEvent.setup();
     await accountStep(user, "company");
     await user.type(await screen.findByLabelText("Company name"), "Acme Inc.");
-    await user.selectOptions(screen.getByLabelText("Industry"), screen.getAllByRole("option")[1]);
+    await choose(user, screen.getByLabelText("Industry"), "Technology");
     await user.type(screen.getByLabelText("Your phone number"), "+92 300 1234567");
     prepareLogo.mockRejectedValueOnce(new Error("This image looks empty. Choose another one."));
     await user.upload(screen.getByLabelText("Logo file"), new File(["x"], "a.webp", { type: "image/webp" }));

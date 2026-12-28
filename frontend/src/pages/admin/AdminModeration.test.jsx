@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { server } from "@/test/server";
+import { choose } from "@/test/utils";
 import { apiFlag, detail, json, paged, route } from "@/test/fixtures";
 import { setTokens } from "@/api/tokenStorage";
 import { useAuthStore } from "@/store/authStore";
@@ -51,7 +52,7 @@ describe("AdminModeration", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("tab", { name: "Dismissed" }));
     await waitFor(() => expect(asked.at(-1).status).toBe("dismissed"));
-    await user.selectOptions(screen.getByLabelText("Target type"), "job");
+    await choose(user, screen.getByLabelText("Target type"), "job");
     await waitFor(() => expect(asked.at(-1).target_type).toBe("job"));
   });
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { Dialog, FormField } from "@/components/app/primitives";
+import { DateField, Dialog, FormField } from "@/components/app/primitives";
 import { fromDateTimeInput } from "@/lib/jobMap";
 
 /**
@@ -26,7 +26,7 @@ export default function ReopenDialog({ title, busy, error, onConfirm, onClose })
       <p className="mt-2 text-[14px] leading-6 text-stone-600">It keeps the same application link and accepts applications again until the new deadline (between 1 hour and about 6 months from now).</p>
       <div className="mt-5">
         <FormField label="New deadline" htmlFor="reopen-deadline" error={message}>
-          <input id="reopen-deadline" type="datetime-local" value={value} onChange={(e) => { setValue(e.target.value); setLocal(""); }} aria-invalid={message ? "true" : undefined} className="field" autoFocus />
+          <DateField time future id="reopen-deadline" value={value} onChange={(v) => { setValue(v); setLocal(""); }} invalid={Boolean(message)} autoFocus />
         </FormField>
       </div>
     </Dialog>

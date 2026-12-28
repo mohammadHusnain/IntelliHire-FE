@@ -3,7 +3,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { server } from "@/test/server";
 import { detail, errors, json, route } from "@/test/fixtures";
-import { renderRoutes, Where } from "@/test/utils";
+import { renderRoutes, Where, choose } from "@/test/utils";
 import ResubmitCompanyPage from "./ResubmitCompanyPage";
 
 const routes = { "/resubmit-company": <ResubmitCompanyPage />, "/login": <Where /> };
@@ -12,7 +12,7 @@ async function fill(user) {
   await user.type(screen.getByLabelText("Official email"), "owner@acme.example");
   await user.type(screen.getByLabelText("Password"), "Sunny-Day-4711");
   await user.type(screen.getByLabelText("Company name"), "Acme Inc.");
-  await user.selectOptions(screen.getByLabelText("Industry"), "Finance");
+  await choose(user, screen.getByLabelText("Industry"), "Finance");
   await user.type(screen.getByLabelText("Your full name"), "Ali Khan");
   await user.type(screen.getByLabelText("Your phone number"), "+92 300 1234567");
   await user.click(screen.getByRole("button", { name: /submit for review/i }));

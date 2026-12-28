@@ -16,7 +16,7 @@ import { SESSION_STATUSES, sessionTone, words } from "@/lib/interviewSessions";
 import { ROUTES } from "@/config/routes";
 
 const KINDS = [{ value: "", label: "Any kind" }, { value: "screening", label: "Screening" }, { value: "technical", label: "Technical" }];
-const STATUSES = [{ value: "", label: "Any status" }, ...SESSION_STATUSES.map((value) => ({ value, label: words(value) }))];
+const STATUSES = [{ value: "", label: "Any status" }, ...SESSION_STATUSES.map((value) => ({ value, label: words(value), tone: sessionTone(value) }))];
 
 const Status = ({ s }) => (
   <span className="flex flex-wrap items-center gap-2">

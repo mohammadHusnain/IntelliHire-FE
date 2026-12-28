@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { server } from "@/test/server";
+import { choose } from "@/test/utils";
 import { apiJob, detail, json, route } from "@/test/fixtures";
 import { setTokens } from "@/api/tokenStorage";
 import { useAuthStore } from "@/store/authStore";
@@ -108,9 +109,9 @@ describe("CompanyInterviews", () => {
     const asked = [];
     list({ handlers: [route.get("/jobs/job-1/interviews/", ({ request }) => (asked.push(Object.fromEntries(new URL(request.url).searchParams)), json({ count: 1, next: null, previous: null, results: [session()] })))] });
     const user = userEvent.setup();
-    await user.selectOptions(await screen.findByLabelText("Kind"), "technical");
+    await choose(user, await screen.findByLabelText("Kind"), "technical");
     await waitFor(() => expect(asked.at(-1).kind).toBe("technical"));
-    await user.selectOptions(screen.getByLabelText("Status"), "expired");
+    await choose(user, screen.getByLabelText("Status"), "expired");
     await waitFor(() => expect(asked.at(-1).status).toBe("expired"));
   });
 

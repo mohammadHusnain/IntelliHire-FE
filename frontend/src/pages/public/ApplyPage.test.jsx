@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { HttpResponse } from "msw";
 import { server } from "@/test/server";
 import { apiSchema, detail, errors, json, route } from "@/test/fixtures";
-import { renderRoutes } from "@/test/utils";
+import { renderRoutes, choose, offered } from "@/test/utils";
 import ApplyPage from "./ApplyPage";
 
 const routes = { "/apply/:slug": <ApplyPage />, "/": <div>HOME</div> };
@@ -21,7 +21,7 @@ async function fillBasics(user) {
   await user.type(await screen.findByLabelText(/Full name/), "Sara Malik");
   await user.type(screen.getByLabelText(/^Email/), "sara@example.com");
   await user.type(screen.getByLabelText(/Phone number/), "+92 300 1234567");
-  await user.selectOptions(screen.getByLabelText(/Highest education level/), "bachelor");
+  await choose(user, screen.getByLabelText(/Highest education level/), "bachelor");
   await user.type(screen.getByLabelText(/Institution/), "NUST");
   await user.type(screen.getByLabelText(/Graduation year/), "2020");
   await user.upload(screen.getByLabelText(/^CV/), pdf());
@@ -38,7 +38,7 @@ describe("ApplyPage: reading the role", () => {
     expect(screen.getByText("Communication")).toBeInTheDocument();
     const labels = screen.getAllByText(/^(Full name|Email|Phone number|Highest education level|Institution|Graduation year|CV)/).map((e) => e.textContent.replace(/\s*\*|\(optional\)/g, "").trim());
     expect(labels.slice(0, 7)).toEqual(["Full name", "Email", "Phone number", "Highest education level", "Institution", "Graduation year", "CV"]);
-    expect(screen.getByRole("option", { name: "Bachelor's degree" })).toBeInTheDocument();
+    expect(await offered(userEvent.setup(), screen.getByLabelText(/^Highest education level/))).toContain("Bachelor's degree");
   });
 
   it("has no link inside a link (the logo is the only home link)", async () => {
@@ -120,6 +120,9 @@ describe("ApplyPage: applying", () => {
     await user.upload(screen.getByLabelText(/^CV/), new File(["x"], "cv.exe"));
     await user.click(screen.getByRole("button", { name: /submit application/i }));
     expect(await screen.findByText("Only PDF and DOCX files are accepted.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Remove / })); // the wrong one can be taken away
+    expect(screen.queryByRole("button", { name: /^Remove / })).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/^CV/)).toHaveFocus();
     await user.upload(screen.getByLabelText(/^CV/), new File([new Uint8Array(5 * 1024 * 1024 + 1)], "cv.pdf", { type: "application/pdf" }));
     await user.click(screen.getByRole("button", { name: /submit application/i }));
     expect(await screen.findByText("File must be 5 MB or smaller.")).toBeInTheDocument();
@@ -137,7 +140,7 @@ describe("ApplyPage: applying", () => {
     await fillBasics(user);
     await user.click(screen.getByLabelText("Python"));
     await user.click(screen.getByLabelText("Go"));
-    await user.selectOptions(screen.getByLabelText(/Notice period/), "1 month");
+    await choose(user, screen.getByLabelText(/Notice period/), "1 month");
     await user.type(screen.getByLabelText(/Why us/), "Great team");
     await user.click(screen.getByRole("button", { name: /submit application/i }));
     expect(await screen.findByText("Application received")).toBeInTheDocument();
