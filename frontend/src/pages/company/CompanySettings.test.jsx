@@ -174,6 +174,37 @@ describe("CompanySettings: company profile (real API)", () => {
     expect(await screen.findByText("Enter a valid phone number.")).toBeInTheDocument();
   });
 
+  it("saves the person's own name on their account, and the header follows", async () => {
+    let body;
+    let companyCalled = false;
+    mountProfile({ handlers: [
+      route.patch("/auth/me/", async ({ request }) => ((body = await request.json()), json({ id: "c1", email: "ali@acme.example", full_name: body.full_name, role: "company_admin", status: "active", company: { id: "k1", name: "Acme", member_role: "admin", status: "approved" } }))),
+      route.patch("/company/profile/", () => ((companyCalled = true), json(apiCompanyProfile()))),
+    ] });
+    const user = userEvent.setup();
+    const name = screen.getByLabelText("Your name");
+    await user.clear(name);
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("Your name is required")).toBeInTheDocument();
+    expect(body).toBeUndefined();
+    await user.type(name, "Ali Khan ");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(toasts()).toContain("Company profile saved"));
+    expect(body).toEqual({ full_name: "Ali Khan" });
+    expect(companyCalled).toBe(false);
+    expect(useCompanyStore.getState().records.c1.profile.ownerName).toBe("Ali Khan");
+    expect(useAuthStore.getState().user.name).toBe("Ali Khan");
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+  });
+
+  it("a new logo is saved at once and leaves nothing unsaved in the form", async () => {
+    mountProfile({ handlers: [route.patch("/company/profile/", () => json(apiCompanyProfile({ headquarters: "Lahore", company_size: "11-50", logo: "http://x/new.png", profile_completion: 100 })))] });
+    await userEvent.setup().upload(document.querySelector('input[type="file"]'), new File(["x"], "logo.png", { type: "image/png" }));
+    await waitFor(() => expect(toasts()).toContain("Logo updated"));
+    expect(useCompanyStore.getState().records.c1.profile.logo).toBe("http://x/new.png");
+    expect(screen.queryByText("Not saved yet")).not.toBeInTheDocument();
+  });
+
   it("a 403 on save is reported, never shown as saved", async () => {
     mountProfile({ handlers: [route.patch("/company/profile/", () => detail(403, "Unauthorized access.", "permission_denied"))] });
     const user = userEvent.setup();
