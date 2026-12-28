@@ -5,6 +5,10 @@ import { server } from "@/test/server";
 import { detail, json, route } from "@/test/fixtures";
 import { renderRoutes } from "@/test/utils";
 import RegisterPage from "./RegisterPage";
+import { api } from "@/api/client";
+import { prepareLogo } from "@/lib/logoFile";
+
+vi.mock("@/lib/logoFile", async (original) => ({ ...(await original()), prepareLogo: vi.fn(async () => ({ file: new File(["png"], "logo.png", { type: "image/png" }), url: "data:image/png;base64,AA" })) }));
 
 const routes = { "/register": <RegisterPage />, "/verify-email": <div>VERIFY PAGE</div> };
 const cont = () => screen.getByRole("button", { name: /continue|create account/i });
@@ -134,5 +138,30 @@ describe("RegisterPage", () => {
     await user.click(cont());
     expect(await screen.findByText("VERIFY PAGE")).toBeInTheDocument();
     expect(body).toMatchObject({ company_name: "Acme Inc.", official_email: "sara@example.com", admin_full_name: "Sara Malik", admin_phone: "+92 300 1234567" });
+    expect(Object.keys(body).filter((key) => /logo|color/.test(key))).toEqual([]); // both are optional
+  });
+
+  it("sends the logo and the colours that were chosen, and a logo that cannot be read stops nothing", async () => {
+    const post = vi.spyOn(api, "post").mockResolvedValue({ detail: "ok" });
+    renderRoutes(routes, "/register");
+    const user = userEvent.setup();
+    await accountStep(user, "company");
+    await user.type(await screen.findByLabelText("Company name"), "Acme Inc.");
+    await user.selectOptions(screen.getByLabelText("Industry"), screen.getAllByRole("option")[1]);
+    await user.type(screen.getByLabelText("Your phone number"), "+92 300 1234567");
+    prepareLogo.mockRejectedValueOnce(new Error("This image looks empty. Choose another one."));
+    await user.upload(screen.getByLabelText("Logo file"), new File(["x"], "a.webp", { type: "image/webp" }));
+    expect(await screen.findByText("This image looks empty. Choose another one.")).toBeInTheDocument();
+    await user.upload(screen.getByLabelText("Logo file"), new File(["x"], "b.webp", { type: "image/webp" }));
+    expect(await screen.findByAltText("Company logo preview")).toBeInTheDocument();
+    expect(screen.queryByText("This image looks empty. Choose another one.")).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText("Primary colour"), "#b8812e");
+    await user.click(cont());
+    expect(await screen.findByText("VERIFY PAGE")).toBeInTheDocument();
+    const [url, sent] = post.mock.lastCall;
+    post.mockRestore();
+    expect(url).toBe("/auth/register/company/");
+    expect(sent.get("logo").name).toBe("logo.png");
+    expect([sent.get("company_name"), sent.get("primary_color"), sent.has("secondary_color")]).toEqual(["Acme Inc.", "#B8812E", false]);
   });
 });

@@ -1,6 +1,7 @@
 import { Badge, Row, StageStrip } from "@/components/app/primitives";
 import { applicationTone, stageLabel, stagesFor } from "@/lib/applicationStages";
 import { formatDate } from "@/lib/candidateStats";
+import CompanyMark from "@/components/shared/CompanyMark";
 
 /** One application in a list: the job, how far it is, and what the company says. */
 export default function ApplicationRow({ application, detailed = false }) {
@@ -8,6 +9,7 @@ export default function ApplicationRow({ application, detailed = false }) {
   return (
     <Row
       to={`/candidate/applications/${application.id}`}
+      picture={<CompanyMark name={application.companyName} logo={application.companyLogo} size={36} />}
       title={application.jobTitle}
       meta={detailed ? <>{application.companyName}<span className="block">{applied}, {application.reference}</span></> : application.companyName}
     >

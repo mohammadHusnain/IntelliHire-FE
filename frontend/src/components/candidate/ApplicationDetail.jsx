@@ -5,6 +5,7 @@ import { trackingApi } from "@/api/trackingApi";
 import { Badge, Card, CardHeader, FactList, PageHeader, PageState, SideLayout, StageStrip } from "@/components/app/primitives";
 import { useRemote } from "@/hooks/useRemote";
 import { applicationTone } from "@/lib/applicationStages";
+import CompanyMark from "@/components/shared/CompanyMark";
 
 const date = (value) => (value ? new Date(value).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "—");
 const dateTime = (value) => (value ? new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—");
@@ -35,7 +36,7 @@ export default function ApplicationDetail({ id }) {
 
   return (
     <div>
-      <PageHeader title={application.jobTitle} subtitle={application.companyName} actions={all} />
+      <PageHeader picture={<CompanyMark name={application.companyName} logo={application.companyLogo} size={56} className="!rounded-2xl" />} title={application.jobTitle} subtitle={application.companyName} actions={all} />
       <SideLayout side={side}>
         <Card className="p-5 sm:p-6">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
