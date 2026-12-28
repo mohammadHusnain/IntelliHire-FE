@@ -1,10 +1,8 @@
 import { Avatar } from "@/components/app/HeaderMenus";
 import { ActionMenu, Badge, Select } from "@/components/app/primitives";
 import { formatDate } from "@/lib/candidateStats";
-import { MEMBER_ROLES } from "@/lib/companyMap";
+import { INVITE_STATUS, MEMBER_ROLES } from "@/lib/companyMap";
 
-const INVITE_TONE = { pending: "warning", accepted: "success", revoked: "neutral", expired: "danger" };
-const INVITE_WORD = { pending: "Pending", accepted: "Accepted", revoked: "Revoked", expired: "Expired" };
 
 /** People and invitations share one set of columns: who, their title, their role or status, and what can be done. */
 function Line({ avatar, name, note, email, title, end, menu }) {
@@ -56,7 +54,7 @@ export function InvitationRow({ invitation: i, busy, onAction }) {
     <Line
       avatar={<Avatar name={i.name} size={36} />}
       name={i.name}
-      note={<Badge tone={INVITE_TONE[i.status] || "neutral"}>{INVITE_WORD[i.status] || i.status}</Badge>}
+      note={<Badge tone={INVITE_STATUS[i.status]?.tone}>{INVITE_STATUS[i.status]?.label || i.status}</Badge>}
       email={i.email}
       title={[i.roleLabel, i.jobTitle].filter(Boolean).join(", ")}
       end={<span className="text-[13px] leading-5 text-stone-500">{when}</span>}

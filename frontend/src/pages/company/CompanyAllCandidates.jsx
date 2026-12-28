@@ -167,7 +167,7 @@ export default function CompanyAllCandidates() {
         />
         <SearchField value={query} onChange={setQuery} placeholder="Search name or email" className="flex-1" />
         <Select label="Role" value={jobFilter} onChange={setJobFilter} options={[{ value: "all", label: "All roles" }, ...record.jobs.map((j) => ({ value: j.id, label: j.title }))]} />
-        <Select label="Sort" value={sort} onChange={setSort} options={Object.entries(SORTS).map(([k, v]) => ({ value: k, label: v.label }))} />
+        <Select sort label="Sort" value={sort} onChange={setSort} options={Object.entries(SORTS).map(([k, v]) => ({ value: k, label: v.label }))} />
       </div>
 
       {selected.length > 0 && (

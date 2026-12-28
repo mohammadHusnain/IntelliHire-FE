@@ -3,7 +3,7 @@
 // Company:   Account → Company Info
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ChevronDown, ImagePlus } from "lucide-react";
+import { ImagePlus } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { USE_MOCK_API } from "@/config/env";
 import { ROLE_CATEGORIES } from "@/data/rolesData";
@@ -12,13 +12,18 @@ import AuthNotice from "@/components/auth/AuthNotice";
 import CvDrop from "@/components/auth/CvDrop";
 import FieldError from "@/components/auth/FieldError";
 import PasswordRules from "@/components/auth/PasswordRules";
+import BrandPreview from "@/components/company/BrandPreview";
 import ReviewList from "@/components/auth/ReviewList";
 import RolePicker from "@/components/auth/RolePicker";
 import SkillPicker from "@/components/auth/SkillPicker";
 import StepBar from "@/components/auth/StepBar";
 import AuthLayout from "@/components/layout/AuthLayout";
 import AuthField from "@/components/shared/AuthField";
+import Select from "@/components/shared/pick/Select";
+import ColorField from "@/components/shared/ColorField";
 import LiquidWait from "@/components/shared/LiquidWait";
+import { DEFAULT_COLORS } from "@/lib/brandTheme";
+import { LOGO_ACCEPT, LOGO_HINT, prepareLogo } from "@/lib/logoFile";
 
 const CANDIDATE_STEPS = ["Account", "Role & skills", "Links & CV", "Review"];
 const COMPANY_STEPS = ["Account", "Company info"];
@@ -37,8 +42,9 @@ const SERVER_FIELD = {
   full_name: "fullName", email: "email", password: "password", confirm_password: "confirmPassword",
   target_role: "desiredRole", skills: "skills", linkedin_url: "linkedIn", github_url: "github", resume: "cv",
   company_name: "companyName", industry: "industry", official_email: "email", admin_full_name: "fullName", admin_phone: "phone",
+  logo: "logo", primary_color: "primaryColor", secondary_color: "secondaryColor",
 };
-const STEP_OF = { fullName: 1, email: 1, password: 1, confirmPassword: 1, desiredRole: 2, skills: 2, linkedIn: 3, github: 3, cv: 3, companyName: 2, industry: 2, phone: 2 };
+const STEP_OF = { fullName: 1, email: 1, password: 1, confirmPassword: 1, desiredRole: 2, skills: 2, linkedIn: 3, github: 3, cv: 3, companyName: 2, industry: 2, phone: 2, logo: 2, primaryColor: 2, secondaryColor: 2 };
 
 /** {backend_field: [msg]} -> { formField: firstMessage } */
 function mapServerErrors(fieldErrors = {}) {
@@ -96,7 +102,8 @@ export default function RegisterPage() {
       fullName: "", email: "", password: "", confirmPassword: "",
       desiredRole: ROLE_CATEGORIES.some((c) => c.roles.includes(target)) ? target : "", skills: [], linkedIn: "", github: "",
       cvFile: null, cvFileName: "", cvSize: 0,
-      companyName: "", industry: "", phone: "", companySize: "", website: "", description: "", logoPreview: null,
+      companyName: "", industry: "", phone: "", companySize: "", website: "", description: "",
+      logoFile: null, logoPreview: null, primaryColor: "", secondaryColor: "",
     };
   });
   const upd = (field, value) => {
@@ -180,6 +187,9 @@ export default function RegisterPage() {
               companySize: form.companySize,
               website: form.website,
               description: form.description,
+              logoFile: form.logoFile,
+              primaryColor: form.primaryColor,
+              secondaryColor: form.secondaryColor,
             })
           : await registerCandidate({
               ...account,
@@ -226,13 +236,15 @@ export default function RegisterPage() {
     setForm((f) => ({ ...f, cvFile: file, cvFileName: file.name, cvSize: file.size }));
   };
 
-  const handleLogo = (file) => {
-    if (!file || !file.type.startsWith("image/")) return;
-    if (file.size > 2 * 1024 * 1024) return setErrors((e) => ({ ...e, logo: "Logo must be under 2 MB" }));
-    setErrors((e) => ({ ...e, logo: "" }));
-    const reader = new FileReader();
-    reader.onload = (ev) => upd("logoPreview", ev.target.result);
-    reader.readAsDataURL(file);
+  const handleLogo = async (file) => {
+    if (!file) return;
+    try {
+      const logo = await prepareLogo(file);
+      setErrors((e) => ({ ...e, logo: "" }));
+      setForm((f) => ({ ...f, logoFile: logo.file, logoPreview: logo.url }));
+    } catch (problem) {
+      setErrors((e) => ({ ...e, logo: problem.message }));
+    }
   };
 
   const toggleSkill = (skill) =>
@@ -269,54 +281,12 @@ export default function RegisterPage() {
 
   const renderCompany = () => (
     <div className="space-y-6">
-      {USE_MOCK_API && (
-        <div>
-          <p className="auth-label mb-2">Company logo <span className="font-normal">(optional)</span></p>
-          <input ref={logoRef} type="file" accept="image/png,image/jpeg" className="hidden" onChange={(e) => handleLogo(e.target.files[0])} />
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => logoRef.current?.click()}
-              className={`flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-white transition-colors hover:border-ink ${form.logoPreview ? "border-[var(--line-strong)]" : "border-dashed border-[var(--grey-500)]"}`}
-              aria-label={form.logoPreview ? "Change logo" : "Upload logo"}
-            >
-              {form.logoPreview ? (
-                <img src={form.logoPreview} alt="Company logo preview" className="h-full w-full object-cover" />
-              ) : (
-                <ImagePlus size={24} strokeWidth={1.5} aria-hidden className="text-ink" />
-              )}
-            </button>
-            <div className="text-[14px]">
-              <p>PNG or JPG, up to 2 MB.</p>
-              {form.logoPreview && (
-                <button type="button" onClick={() => upd("logoPreview", null)} className="link-brand mt-1">
-                  Remove logo
-                </button>
-              )}
-            </div>
-          </div>
-          <FieldError>{errors.logo}</FieldError>
-        </div>
-      )}
-
       <AuthField label="Company name" autoComplete="organization"
         value={form.companyName} onChange={(e) => upd("companyName", e.target.value)} error={errors.companyName} />
 
       <div>
         <label htmlFor="industry" className="mb-2 block">Industry</label>
-        <div className="relative">
-          <select
-            id="industry"
-            value={form.industry}
-            onChange={(e) => upd("industry", e.target.value)}
-            aria-invalid={errors.industry ? "true" : undefined}
-            className={`field cursor-pointer appearance-none pr-12 ${form.industry ? "" : "!text-[var(--grey-500)]"}`}
-          >
-            <option value="">Select an industry</option>
-            {INDUSTRIES.map((i) => <option key={i} value={i} className="text-ink">{i}</option>)}
-          </select>
-          <ChevronDown size={20} strokeWidth={1.75} aria-hidden className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-ink" />
-        </div>
+        <Select id="industry" value={form.industry} onChange={(value) => upd("industry", value)} options={INDUSTRIES} placeholder="Select an industry" searchLabel="Search industries" invalid={Boolean(errors.industry)} />
         <FieldError>{errors.industry}</FieldError>
       </div>
 
@@ -361,11 +331,48 @@ export default function RegisterPage() {
           </div>
         </>
       )}
-      {!USE_MOCK_API && (
-        <p className="text-[15px]">
-          You will add your logo, team size, website and description after your company is approved.
-        </p>
-      )}
+
+      <fieldset className="space-y-5 border-t border-[var(--line)] pt-6">
+        <legend className="float-left mb-5 w-full">Make it yours <span className="font-normal">(optional)</span></legend>
+        <div className="clear-both">
+          <input ref={logoRef} type="file" accept={LOGO_ACCEPT} aria-label="Logo file" hidden onChange={(e) => { handleLogo(e.target.files[0]); e.target.value = ""; }} />
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => logoRef.current?.click()}
+              className={`flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-white p-1 transition-colors hover:border-ink ${form.logoPreview ? "border-[var(--line-strong)]" : "border-dashed border-[var(--grey-500)]"}`}
+              aria-label={form.logoPreview ? "Change logo" : "Upload logo"}
+            >
+              {form.logoPreview ? (
+                <img src={form.logoPreview} alt="Company logo preview" className="h-full w-full object-contain" />
+              ) : (
+                <ImagePlus size={24} strokeWidth={1.5} aria-hidden className="text-ink" />
+              )}
+            </button>
+            <div className="min-w-0 text-[14px]">
+              <p className="font-medium text-ink">Company logo</p>
+              <p>{LOGO_HINT}</p>
+              {form.logoPreview && (
+                <button type="button" onClick={() => setForm((f) => ({ ...f, logoFile: null, logoPreview: null }))} className="link-brand mt-1">
+                  Remove logo
+                </button>
+              )}
+            </div>
+          </div>
+          <FieldError>{errors.logo}</FieldError>
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <ColorField label="Primary colour" hint="Buttons, links and highlights" value={form.primaryColor} fallback={DEFAULT_COLORS.primaryColor} onChange={(v) => upd("primaryColor", v)} error={errors.primaryColor} />
+          <ColorField label="Secondary colour" hint="Side menu and dark buttons" value={form.secondaryColor} fallback={DEFAULT_COLORS.secondaryColor} onChange={(v) => upd("secondaryColor", v)} error={errors.secondaryColor} />
+        </div>
+        <BrandPreview name={form.companyName.trim()} logo={form.logoPreview} primaryColor={form.primaryColor} secondaryColor={form.secondaryColor} />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px]">
+          <p>Your dashboard will look like this. You can change it later in Settings.</p>
+          {(form.primaryColor || form.secondaryColor) && (
+            <button type="button" onClick={() => setForm((f) => ({ ...f, primaryColor: "", secondaryColor: "" }))} className="link-brand">Use IntelliHire colours</button>
+          )}
+        </div>
+      </fieldset>
 
       <AuthNotice>
         <strong className="font-medium">What happens next?</strong> Our team reviews new company accounts. Once approved, you can post roles and use every AI hiring tool.

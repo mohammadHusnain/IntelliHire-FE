@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { setTokens } from "@/api/tokenStorage";
 import { server } from "@/test/server";
+import { choose } from "@/test/utils";
 import { detail as errorResponse, json, route } from "@/test/fixtures";
 import CandidateApplications from "./CandidateApplications";
 
@@ -38,7 +39,7 @@ describe("CandidateApplications", () => {
     const user = userEvent.setup();
     mount();
     expect(await screen.findByText("Frontend Engineer")).toBeInTheDocument();
-    await user.selectOptions(screen.getByRole("combobox", { name: "Filter applications by status" }), "interview");
+    await choose(user, screen.getByRole("combobox", { name: "Filter applications by status" }), "interview");
     await waitFor(() => expect(listUrl.searchParams.get("status")).toBe("interview"));
     await user.click(screen.getByRole("button", { name: "Next page" }));
     await waitFor(() => expect(listUrl.searchParams.get("page")).toBe("2"));

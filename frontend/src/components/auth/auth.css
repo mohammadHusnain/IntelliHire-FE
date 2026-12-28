@@ -18,7 +18,7 @@
 .auth .field-icon { padding-left: 42px; }
 .auth .field::placeholder { color: var(--grey-500); }
 .auth .field:hover { border-color: var(--grey-500); }
-.auth .field:is(:focus, :focus-visible, [data-open="true"]) { border-color: var(--text-primary); outline: 1px solid var(--text-primary); outline-offset: 0; box-shadow: none; }
+.auth .field:is(:focus, :focus-visible, [data-open="true"], [aria-expanded="true"]) { border-color: var(--text-primary); outline: 1px solid var(--text-primary); outline-offset: 0; box-shadow: none; }
 .auth .field[aria-invalid="true"] { border-color: var(--danger); }
 .auth .field[aria-invalid="true"]:focus { border-color: var(--danger); outline-color: var(--danger); box-shadow: none; }
 .auth .field:disabled { background: var(--panel); color: var(--grey-500); }

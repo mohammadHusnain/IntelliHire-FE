@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { server } from "@/test/server";
 import { apiJob, apiJobRow, detail, json, paged, route } from "@/test/fixtures";
-import { Where } from "@/test/utils";
+import { Where, choose, offered } from "@/test/utils";
 import { useAuthStore } from "@/store/authStore";
 import { useToastStore } from "@/store/toastStore";
 import { setTokens } from "@/api/tokenStorage";
@@ -77,9 +77,9 @@ describe("CompanyJobsLive: the list", () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole("tab", { name: /drafts/i }));
     await waitFor(() => expect(asked.some((q) => q.status === "draft" && q.page === "1")).toBe(true));
-    await user.selectOptions(screen.getByLabelText("Department"), "Engineering");
-    await user.selectOptions(screen.getByLabelText("Employment type"), "contract");
-    await user.selectOptions(screen.getByLabelText("Order by"), "-applications_count");
+    await choose(user, screen.getByLabelText("Department"), "Engineering");
+    await choose(user, screen.getByLabelText("Employment type"), "contract");
+    await choose(user, screen.getByLabelText("Order by"), "-applications_count");
     await user.type(screen.getByPlaceholderText("Search by title"), "django");
     await waitFor(() => expect(asked.some((q) => q.status === "draft" && q.department === "Engineering" && q.employment_type === "contract" && q.ordering === "-applications_count" && q.search === "django")).toBe(true));
     expect(asked.filter((q) => q.page_size === "20" && q.search && q.search !== "django")).toHaveLength(0);
@@ -88,7 +88,7 @@ describe("CompanyJobsLive: the list", () => {
   it("offers every department the company has used", async () => {
     mount();
     await screen.findByText("Senior Django Engineer");
-    expect(within(screen.getByLabelText("Department")).getAllByRole("option").map((o) => o.textContent)).toEqual(["All departments", "Design", "Engineering"]);
+    expect(await offered(userEvent.setup(), screen.getByLabelText("Department"))).toEqual(["All departments", "Design", "Engineering"]);
   });
 
   it("shows friendly empty states", async () => {

@@ -113,6 +113,7 @@ describe("CompanyLayout: the company logo", () => {
     useAuthStore.setState({ isAuthenticated: true, isInitialized: true, user: account });
     const save = (logo) => useCompanyStore.getState().actions.hydrateProfile(account, { companyName: "Acme", ownerName: "Ali", email: "o@acme.example", logo });
     save(null);
+    const ours = () => screen.getAllByRole("link", { name: "IntelliHire home" });
     server.use(route.get("/jobs/", () => paged([])), route.get("/notifications/unread-count/", () => json({ count: 0 })));
     const { container } = render(
       <MemoryRouter initialEntries={["/company/dashboard"]}>
@@ -126,8 +127,13 @@ describe("CompanyLayout: the company logo", () => {
     await screen.findByText("DASH");
     const logos = (src) => container.querySelectorAll(`img[src="${src}"]`);
     expect(logos("/media/one.png")).toHaveLength(0);
+    expect(screen.queryByText("Powered by")).not.toBeInTheDocument();
+    expect(ours()).toHaveLength(1);
 
     act(() => save("/media/one.png"));
+    // The company's own logo leads its menu; ours is small, at the bottom.
+    expect(screen.getByRole("link", { name: "Acme dashboard" }).querySelector("img")).toHaveAttribute("src", "/media/one.png");
+    expect(screen.getByText("Powered by")).toContainElement(ours()[0]);
     expect(logos("/media/one.png").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByRole("button", { name: "Account menu" }).querySelector("img")).toHaveAttribute("src", "/media/one.png");
 
@@ -136,6 +142,11 @@ describe("CompanyLayout: the company logo", () => {
     // A logo that cannot be loaded gives way to the initials instead of a broken picture.
     fireEvent.error(screen.getByRole("button", { name: "Account menu" }).querySelector("img"));
     expect(screen.getByRole("button", { name: "Account menu" }).querySelector("img")).toBeNull();
-    expect(screen.getByRole("button", { name: "Account menu" })).toHaveTextContent("A");
+    expect(screen.getByRole("button", { name: "Account menu" })).toHaveTextContent("Acme"); // the company, not the person
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    expect(screen.getByText(useAuthStore.getState().user.email)).toBeInTheDocument(); // the person, one click away
+    fireEvent.error(screen.getByRole("link", { name: "Acme dashboard" }).querySelector("img"));
+    expect(screen.queryByRole("link", { name: "Acme dashboard" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Powered by")).not.toBeInTheDocument();
   });
 });

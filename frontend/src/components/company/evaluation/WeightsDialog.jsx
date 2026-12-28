@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { Dialog, FormField } from "@/components/app/primitives";
+import { Dialog, FormField, Select } from "@/components/app/primitives";
 import { evaluationApi } from "@/api/evaluationApi";
 import { POLICIES, WEIGHTS, weightsSum } from "@/lib/evaluationMap";
 
@@ -54,9 +54,7 @@ export default function WeightsDialog({ jobId, weights, canEdit, onSaved, onClos
         </div>
         <p className={`text-[13px] leading-5 ${total === 100 ? "text-stone-500" : "text-amber-800"}`}>Weights total {total}%. They must total exactly 100%.</p>
         <FormField label="When a score is missing" htmlFor="missing-policy">
-          <select id="missing-policy" aria-label="Missing stage policy" value={draft.missing_stage_policy} disabled={!canEdit} onChange={(e) => set("missing_stage_policy", e.target.value)} className="field cursor-pointer">
-            {POLICIES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-          </select>
+          <Select id="missing-policy" label="Missing stage policy" value={draft.missing_stage_policy} disabled={!canEdit} onChange={(value) => set("missing_stage_policy", value)} options={POLICIES} />
         </FormField>
         {!canEdit && <p className="text-[13px] leading-5 text-stone-500">Only company admins and HR managers can change weights.</p>}
         {error && <p role="alert" className="text-[13px] text-red-700">{error}</p>}

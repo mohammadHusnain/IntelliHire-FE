@@ -6,6 +6,7 @@ import AuthLayout from "@/components/layout/AuthLayout";
 import AuthField from "@/components/shared/AuthField";
 import { invitationsApi } from "@/api/invitationsApi";
 import { ROUTES } from "@/config/routes";
+import CompanyMark from "@/components/shared/CompanyMark";
 
 /** What each failure of the invitation link means for the person holding it. */
 const HELP = {
@@ -129,6 +130,7 @@ export default function AcceptInvitePage() {
 
       {phase === "ready" && (
         <>
+          <CompanyMark name={invite.companyName} logo={invite.companyLogo} size={56} className="mb-5 !rounded-2xl" />
           <h1 className="display">Join {invite.companyName}</h1>
           <p className="auth-lead">
             You were invited as <span className="font-medium text-ink">{invite.roleLabel}</span> with <span className="break-words font-medium text-ink">{invite.email}</span>. Choose a password to finish.

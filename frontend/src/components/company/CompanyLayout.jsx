@@ -4,6 +4,7 @@ import { Briefcase, Loader2, Plus, Users, WifiOff } from "lucide-react";
 import AppShell from "@/components/app/AppShell";
 import { SidebarUserCard } from "@/components/app/shell/Sidebar";
 import Palette from "@/components/app/CommandPalette";
+import BrandLogo from "@/components/shared/BrandLogo";
 import { Avatar, UserMenu } from "@/components/app/HeaderMenus";
 import ServerNotifications from "@/components/app/ServerNotifications";
 import AnnouncementBanner from "@/components/app/AnnouncementBanner";
@@ -13,6 +14,9 @@ import { companyApi, isBlocked } from "@/api/companyApi";
 import { USE_MOCK_API } from "@/config/env";
 import { useAuthStore } from "@/store/authStore";
 import CompanyBlocked from "./CompanyBlocked";
+import CompanyBrand from "./CompanyBrand";
+import CompanyTheme from "./CompanyTheme";
+import { useCompanyTheme } from "@/hooks/useCompanyTheme";
 import { useOpenJobs } from "@/hooks/useOpenJobs";
 import { useReviewCount } from "@/hooks/useReviewCount";
 import { canEditJobs } from "@/lib/jobMap";
@@ -76,11 +80,17 @@ export function CompanyGate() {
   if (load.status !== "ready" || !record) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-[var(--page)]">
-        <Loader2 className="animate-spin text-brand" size={26} />
+        {/* Grey: whose colours come next is not known yet. */}
+        <Loader2 className="animate-spin text-stone-400" size={26} />
       </div>
     );
   }
-  return <Outlet />;
+  return (
+    <>
+      <CompanyTheme />
+      <Outlet />
+    </>
+  );
 }
 
 export default function CompanyLayout() {
@@ -95,6 +105,9 @@ export default function CompanyLayout() {
   // Only people who may create roles are offered the shortcut (the server refuses everyone else).
   const canPost = USE_MOCK_API || canEditJobs(account);
   const p = record?.profile;
+  const { darkSide } = useCompanyTheme();
+  const [brokenLogo, setBrokenLogo] = useState(null);
+  const ownLogo = p?.logo && p.logo !== brokenLogo;
 
   const nav = useMemo(
     () => COMPANY_NAV.map((g) => ({ ...g, items: g.items.map((i) => ({ ...i, count: i.badge === "review" ? reviewCount : 0, alert: true })) })),
@@ -129,6 +142,8 @@ export default function CompanyLayout() {
   return (
     <AppShell
       homeTo={ROUTES.COMPANY.DASHBOARD}
+      brand={ownLogo && <CompanyBrand key={p.logo} name={p.companyName} logo={p.logo} to={ROUTES.COMPANY.DASHBOARD} onBroken={() => setBrokenLogo(p.logo)} />}
+      dark={darkSide}
       nav={nav}
       navLabel="Company"
       pageMeta={COMPANY_PAGE_META}
@@ -141,14 +156,21 @@ export default function CompanyLayout() {
         ) : null
       }
       renderSidebarBottom={() =>
-        p && <SidebarUserCard avatar={<Avatar name={p.companyName} logo={p.logo} size={36} tone="dark" />} name={p.companyName} subtitle={p.ownerName} />
+        p && (ownLogo ? (
+          // The company is at the top already: here is who is signed in, and whose product this is.
+          <div>
+            <SidebarUserCard avatar={<Avatar name={p.ownerName} size={36} tone="dark" />} name={p.ownerName} subtitle={p.companyName} />
+            <p className="flex items-center gap-2 px-5 pb-4 text-[12px] text-[var(--side-quiet)]">Powered by <BrandLogo to={ROUTES.COMPANY.DASHBOARD} size="xs" tone={darkSide ? "light" : "dark"} /></p>
+          </div>
+        ) : <SidebarUserCard avatar={<Avatar name={p.companyName} size={36} tone="dark" />} name={p.companyName} subtitle={p.ownerName} />)
       }
       headerActions={
         p && (
           <>
             {!USE_MOCK_API && <ServerNotifications emptyText="You are all caught up." />}
             <UserMenu
-              user={{ name: p.ownerName, logo: p.logo, email: USE_MOCK_API ? p.email : account?.email || p.email }}
+              company={{ name: p.companyName, logo: p.logo }}
+              user={{ name: p.ownerName, email: USE_MOCK_API ? p.email : account?.email || p.email }}
               links={[{ icon: Briefcase, label: "Company settings", to: ROUTES.COMPANY.SETTINGS }]}
               onLogout={logout}
             />

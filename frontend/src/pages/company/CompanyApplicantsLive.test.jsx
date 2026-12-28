@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { server } from "@/test/server";
 import { apiApplication, apiApplicationRow, apiJobRow, detail, json, paged, route, statusCounts } from "@/test/fixtures";
-import { Where } from "@/test/utils";
+import { Where, choose } from "@/test/utils";
 import { useAuthStore } from "@/store/authStore";
 import { useToastStore } from "@/store/toastStore";
 import { setTokens } from "@/api/tokenStorage";
@@ -111,10 +111,10 @@ describe("CompanyApplicantsLive: the company-wide view", () => {
     const fake = mount();
     const user = userEvent.setup();
     await screen.findAllByText("Person 1");
-    await user.selectOptions(screen.getByLabelText("Education"), "master");
+    await choose(user, screen.getByLabelText("Education"), "master");
     await user.type(screen.getByLabelText("Applied from"), "2026-03-05");
     await user.type(screen.getByLabelText("Applied to"), "2026-03-10");
-    await user.selectOptions(screen.getByLabelText("Order by"), "full_name");
+    await choose(user, screen.getByLabelText("Order by"), "full_name");
     await waitFor(() => expect(fake.asked.some((q) => q.education_level === "master" && q.submitted_after === "2026-03-05" && q.submitted_before === "2026-03-10" && q.ordering === "full_name")).toBe(true));
   });
 
@@ -156,7 +156,7 @@ describe("CompanyApplicantsLive: the company-wide view", () => {
     const user = userEvent.setup();
     await boardView(user);
     await screen.findByRole("region", { name: "Applied" });
-    await user.selectOptions(screen.getByLabelText("Role"), "job-2");
+    await choose(user, screen.getByLabelText("Role"), "job-2");
     await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Candidates" }).closest("header")).toHaveTextContent("Designer"));
     expect(within(screen.getByRole("region", { name: "Applied" })).queryByText("Person 1")).not.toBeInTheDocument();
   });
@@ -215,7 +215,7 @@ describe("CompanyApplicantsLive: changing status in bulk", () => {
     expect(screen.getByText("2 selected")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /change status…/i }));
     const dialog = await screen.findByRole("dialog");
-    await user.selectOptions(within(dialog).getByLabelText(/new status for 2 candidates/i), "shortlisted");
+    await choose(user, within(dialog).getByLabelText(/new status for 2 candidates/i), "shortlisted");
     await user.type(within(dialog).getByLabelText(/^Note/), "Good CVs");
     await user.click(within(dialog).getByRole("button", { name: "Update status" }));
     await waitFor(() => expect(calls).toEqual([["app-1", { status: "shortlisted", note: "Good CVs" }], ["app-2", { status: "shortlisted", note: "Good CVs" }]]));
@@ -230,7 +230,7 @@ describe("CompanyApplicantsLive: changing status in bulk", () => {
     await user.click(screen.getAllByRole("checkbox")[0]);
     await user.click(screen.getByRole("button", { name: /change status…/i }));
     const dialog = await screen.findByRole("dialog");
-    await user.selectOptions(within(dialog).getByLabelText(/new status/i), "rejected");
+    await choose(user, within(dialog).getByLabelText(/new status/i), "rejected");
     await user.click(within(dialog).getByLabelText(/email the candidate/i)); // the status path, without an email
     await user.click(within(dialog).getByRole("button", { name: "Update status" }));
     await waitFor(() => expect(toasts()).toContain("1 moved, 1 not"));
@@ -312,7 +312,7 @@ describe("CompanyApplicantsLive: the CV match column (Module 6)", () => {
   it("orders by best match through the server", async () => {
     const user = userEvent.setup();
     const fake = mount({ rows: [scored(1, 60, "not_shortlisted"), scored(2, 90, "meets_threshold")] });
-    await user.selectOptions(screen.getByLabelText("Order by"), "-cv_score");
+    await choose(user, screen.getByLabelText("Order by"), "-cv_score");
     await waitFor(() => expect(fake.asked.some((q) => q.ordering === "-cv_score")).toBe(true));
   });
 

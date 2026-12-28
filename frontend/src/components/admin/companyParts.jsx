@@ -1,7 +1,8 @@
 import { Badge } from "@/components/app/primitives";
 import { ACCOUNT_STATUS, companyDecisions } from "@/lib/accountStatus";
+import CompanyMark from "@/components/shared/CompanyMark";
 
-export const CompanyLogo = ({ company, size = 40 }) => (
+export const CompanyLogo = ({ company, size = 40 }) => company.logo ? <CompanyMark name={company.companyName || company.name} logo={company.logo} size={size} /> : (
   <span aria-hidden className="flex shrink-0 items-center justify-center rounded-xl bg-ink text-[13px] font-semibold text-white" style={{ width: size, height: size }}>
     {(company.companyName || company.name || "?").slice(0, 2).toUpperCase()}
   </span>

@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { FormField } from "@/components/app/primitives";
+import { FormField, Select } from "@/components/app/primitives";
 import { evaluationApi } from "@/api/evaluationApi";
 import { words } from "@/lib/interviewSessions";
+
+const OUTCOMES = [{ value: "selected", label: "Select", tone: "success" }, { value: "rejected", label: "Reject", tone: "danger" }, { value: "on_hold", label: "Hold", tone: "neutral" }];
 
 /** The person's decision, with the reason for it. It is kept for good, so nothing is sent without a reason. */
 export default function DecisionForm({ applicationId, onDecided }) {
@@ -33,11 +35,7 @@ export default function DecisionForm({ applicationId, onDecided }) {
     <form onSubmit={submit} className="space-y-4">
       <h3 className="text-[14px] font-semibold text-ink">Record a decision</h3>
       <FormField label="Outcome" htmlFor="decision-outcome">
-        <select id="decision-outcome" value={decision} onChange={(e) => setDecision(e.target.value)} className="field cursor-pointer">
-          <option value="selected">Select</option>
-          <option value="rejected">Reject</option>
-          <option value="on_hold">Hold</option>
-        </select>
+        <Select id="decision-outcome" value={decision} onChange={setDecision} options={OUTCOMES} />
       </FormField>
       <FormField label="Rationale" htmlFor="decision-note">
         <textarea id="decision-note" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} className="field !h-auto resize-y py-3" placeholder="The evidence behind the decision" />

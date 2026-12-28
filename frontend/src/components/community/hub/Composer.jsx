@@ -1,7 +1,7 @@
 // Writing a post: the kinds a person may use, what each needs, an optional image, a link, and who to mention.
 import { useRef, useState } from "react";
 import { ImagePlus, Loader2 } from "lucide-react";
-import { Card, FilterPills } from "@/components/app/primitives";
+import { Card, DateField, FilterPills } from "@/components/app/primitives";
 import { InlineError } from "@/components/community/communityParts";
 import { communityHubApi } from "@/api/communityHubApi";
 import { POST_KINDS, hubErrorText, imageError, isOfficialKind } from "@/lib/communityHub";
@@ -91,7 +91,7 @@ export default function Composer({ onPosted }) {
             </label>
             <label className="block text-[13px] font-medium text-ink">
               Closes on (optional)
-              <input type="datetime-local" value={form.closesAt} onChange={set("closesAt")} className="field mt-2 font-normal" />
+              <DateField time future value={form.closesAt} onChange={(closesAt) => { setForm((f) => ({ ...f, closesAt })); setError(""); }} className="mt-2 font-normal" />
             </label>
             <label className="flex min-h-[32px] items-center gap-2 text-[14px] text-ink sm:col-span-2">
               <input type="checkbox" checked={form.notifyMembers} onChange={set("notifyMembers")} className="h-4 w-4 accent-ink" /> Tell every member about this post

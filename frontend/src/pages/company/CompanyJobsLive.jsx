@@ -126,7 +126,7 @@ export default function CompanyJobsLive() {
         <FilterBar value={query} onChange={reset(setQuery)} placeholder="Search by title" chips={chips} onClear={clearFilters}>
           <Select label="Department" value={department} onChange={reset(setDepartment)} options={[{ value: "", label: "All departments" }, ...(departments.data || []).map((d) => ({ value: d, label: d }))]} className="sm:w-44" />
           <Select label="Employment type" value={type} onChange={reset(setType)} options={[{ value: "", label: "All types" }, ...EMPLOYMENT_TYPES]} className="sm:w-36" />
-          <Select label="Order by" value={ordering} onChange={reset(setOrdering)} options={ORDERINGS} className="sm:w-44" />
+          <Select sort label="Order by" value={ordering} onChange={reset(setOrdering)} options={ORDERINGS} className="sm:w-44" />
         </FilterBar>
       </div>
 

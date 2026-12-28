@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { server } from "@/test/server";
+import { choose } from "@/test/utils";
 import { detail, json, paged, route } from "@/test/fixtures";
 import {
   FakeSocket,
@@ -171,7 +172,7 @@ describe("CommunityHubPage: the feed", () => {
     await screen.findByText("Nothing posted yet");
     await user.click(screen.getByRole("button", { name: "Unanswered" }));
     await waitFor(() => expect(seen.at(-1)).toMatchObject({ kind: "question", unanswered: "true" }));
-    await user.selectOptions(screen.getByLabelText("Sort posts"), "popular");
+    await choose(user, screen.getByLabelText("Sort posts"), "popular");
     await waitFor(() => expect(seen.at(-1)).toMatchObject({ sort: "popular" }));
     await user.click(screen.getByRole("button", { name: "Everything" }));
     await user.type(screen.getByPlaceholderText(/Search posts/), "career");
@@ -713,7 +714,7 @@ describe("CommunityHubPage: the community team", () => {
     await user.click(await within(profile).findByRole("button", { name: /Restrict this member/ }));
     const drawer = await screen.findByRole("dialog", { name: /Restrict this member/ });
     await user.type(within(drawer).getByLabelText("Reason"), "Spam");
-    await user.selectOptions(within(drawer).getByLabelText("For how long"), "30");
+    await choose(user, within(drawer).getByLabelText("For how long"), "30");
     await user.click(within(drawer).getByRole("button", { name: "Restrict" }));
     await waitFor(() => expect(body).toEqual({ reason: "Spam", days: 30 }));
     expect(await within(profile).findByText("Restricted")).toBeInTheDocument();

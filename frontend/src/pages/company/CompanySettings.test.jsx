@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { offered } from "@/test/utils";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { server } from "@/test/server";
 import { apiCompanyProfile, detail, json, route } from "@/test/fixtures";
@@ -10,6 +11,11 @@ import { useCompanyStore } from "@/store/companyStore";
 import { getTokens, setTokens } from "@/api/tokenStorage";
 import RoleProtectedRoute from "@/components/auth/RoleProtectedRoute";
 import CompanySettings from "./CompanySettings";
+import { useCompanyTheme } from "@/hooks/useCompanyTheme";
+import { prepareLogo } from "@/lib/logoFile";
+
+// jsdom cannot draw: what the pictures become is checked in lib/logoFile.test.js and in a browser.
+vi.mock("@/lib/logoFile", async (original) => ({ ...(await original()), prepareLogo: vi.fn(async (file) => ({ file, url: "data:," })) }));
 
 function mount() {
   setTokens({ access: "a", refresh: "r" });
@@ -89,12 +95,13 @@ function mountProfile({ memberRole = "admin", profile = apiCompanyProfile({ head
 }
 
 describe("CompanySettings: company profile (real API)", () => {
-  it("shows the server profile and the backend's company sizes", () => {
+  it("shows the server profile and the backend's company sizes", async () => {
     mountProfile();
     expect(screen.getByLabelText("Company name")).toHaveValue("Acme");
     expect(screen.getByLabelText("Location")).toHaveValue("Lahore");
-    expect(screen.getByLabelText("Team size")).toHaveValue("11-50");
-    expect(screen.getByRole("option", { name: "1,000+ employees" })).toBeInTheDocument();
+    const size = screen.getByLabelText("Team size");
+    expect(size).toHaveTextContent("11–50 employees");
+    expect(await offered(userEvent.setup(), size)).toContain("1,000+ employees");
     expect(screen.getByLabelText("Contact phone")).toHaveValue("+92 300 1234567");
   });
 
@@ -222,15 +229,17 @@ describe("CompanySettings: company profile (real API)", () => {
     expect(screen.queryByRole("button", { name: /upload|replace/i })).not.toBeInTheDocument();
   });
 
-  it("refuses a logo that is not JPG/PNG or is over 2 MB before any upload", async () => {
+  it("takes any kind of image, and says why one cannot be used before any upload", async () => {
     let called = false;
     mountProfile({ handlers: [route.patch("/company/profile/", () => ((called = true), json(apiCompanyProfile())))] });
     const input = document.querySelector('input[type="file"]');
-    await userEvent.setup({ applyAccept: false }).upload(input, new File(["x"], "logo.gif", { type: "image/gif" }));
-    await waitFor(() => expect(toasts()).toContain("Unsupported file"));
-    await userEvent.setup().upload(input, new File([new Uint8Array(2 * 1024 * 1024 + 1)], "logo.png", { type: "image/png" }));
-    await waitFor(() => expect(toasts()).toContain("Image too large"));
+    prepareLogo.mockRejectedValueOnce(new Error("Choose an image under 10 MB."));
+    await userEvent.setup().upload(input, new File(["x"], "logo.webp", { type: "image/webp" }));
+    await waitFor(() => expect(toasts()).toContain("Couldn't update the logo"));
+    expect(useToastStore.getState().toasts.at(-1).message).toBe("Choose an image under 10 MB.");
     expect(called).toBe(false);
+    await userEvent.setup().upload(input, new File(["<svg/>"], "logo.svg", { type: "image/svg+xml" }));
+    await waitFor(() => expect(called).toBe(true));
   });
 
   it("uploads a valid logo and shows it", async () => {
@@ -238,5 +247,64 @@ describe("CompanySettings: company profile (real API)", () => {
     await userEvent.setup().upload(document.querySelector('input[type="file"]'), new File([new Uint8Array([137, 80])], "logo.png", { type: "image/png" }));
     await waitFor(() => expect(toasts()).toContain("Logo updated"));
     expect(await screen.findByAltText("Company logo")).toHaveAttribute("src", "http://api.test/media/logo.png");
+  });
+});
+
+describe("CompanySettings: brand colours", () => {
+  const Theme = () => <output data-testid="theme">{JSON.stringify(useCompanyTheme().vars)}</output>;
+  const theme = () => JSON.parse(screen.getByTestId("theme").textContent);
+  const withColors = (primary_color, secondary_color) => apiCompanyProfile({ headquarters: "Lahore", company_size: "11-50", primary_color, secondary_color });
+
+  it("the workspace follows while choosing, keeps the colours once saved, and can go back to ours", async () => {
+    const sent = [];
+    mountProfile({ handlers: [route.patch("/company/profile/", async ({ request }) => {
+      const body = await request.json();
+      sent.push(body);
+      return json(withColors(body.primary_color, body.secondary_color));
+    })] });
+    const page = render(<Theme />);
+    const user = userEvent.setup();
+    expect(theme()).toEqual({});
+    expect(screen.queryByRole("button", { name: "Use IntelliHire colours" })).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Primary colour"), "b8812e");
+    await user.type(screen.getByLabelText("Secondary colour"), "#3b2412");
+    expect(theme()).toMatchObject({ "--orange": "#B8812E", "--side": "#3B2412" });
+    expect(sent).toEqual([]);
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(toasts()).toContain("Company profile saved"));
+    expect(sent).toEqual([{ primary_color: "#B8812E", secondary_color: "#3B2412" }]);
+    expect(useCompanyStore.getState().records.c1.profile).toMatchObject({ primaryColor: "#B8812E", secondaryColor: "#3B2412" });
+
+    await user.click(screen.getByRole("button", { name: "Use IntelliHire colours" }));
+    expect(theme()).toEqual({});
+    expect(screen.getByLabelText("Primary colour")).toHaveValue("");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(sent[1]).toEqual({ primary_color: "", secondary_color: "" }));
+    page.unmount();
+  });
+
+  it("colours that were not saved are gone when Settings is left", async () => {
+    const page = mountProfile();
+    render(<Theme />);
+    await userEvent.setup().type(screen.getByLabelText("Primary colour"), "#112233");
+    expect(theme()).toHaveProperty("--orange", "#112233");
+    page.unmount();
+    await waitFor(() => expect(theme()).toEqual({}));
+  });
+
+  it("a half-typed code changes nothing, and only an admin can choose", async () => {
+    const page = mountProfile();
+    render(<Theme />);
+    const user = userEvent.setup();
+    const box = screen.getByLabelText("Primary colour");
+    await user.type(box, "#1122");
+    expect(theme()).toEqual({});
+    await user.tab();
+    expect(box).toHaveValue("");
+    page.unmount();
+    mountProfile({ memberRole: "recruiter" });
+    expect(screen.getByLabelText("Primary colour")).toBeDisabled();
+    expect(screen.getByLabelText("Pick the secondary colour")).toBeDisabled();
   });
 });

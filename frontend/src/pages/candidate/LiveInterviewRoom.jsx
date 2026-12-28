@@ -14,6 +14,7 @@ import logo from "@/assets/logo/logo.png";
 import { interviewsApi } from "@/api/interviewsApi";
 import { liveInterviewError, openLiveInterview } from "@/api/liveInterviewSocket";
 import { MicrophoneDenied, openAudio } from "@/lib/liveAudio";
+import CompanyMark from "@/components/shared/CompanyMark";
 
 const KIND_LABEL = { screening: "Screening interview", technical: "Technical interview", mock: "Practice interview" };
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -173,6 +174,7 @@ export default function LiveInterviewRoom({ token, practice }) {
 
         {(phase === "ready" || phase === "connecting") && summary && (
           <div className="rounded-2xl border border-[var(--line)] bg-white p-6">
+            {summary.company_name && <CompanyMark name={summary.company_name} logo={summary.company_logo} size={48} className="mb-4" />}
             <p className={practice ? "text-[14px] text-stone-500" : "text-[12px] font-semibold uppercase tracking-wide text-brand"}>{kind}</p>
             <h1 className="mt-1 text-[22px] font-semibold text-ink">{summary.role_title}</h1>
             {summary.company_name && <p className="text-[13px] text-stone-500">{summary.company_name}</p>}

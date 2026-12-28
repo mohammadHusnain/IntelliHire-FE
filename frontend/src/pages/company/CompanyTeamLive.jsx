@@ -6,11 +6,11 @@ import JobTitleDialog from "@/components/company/team/JobTitleDialog";
 import { InvitationRow, MemberRow } from "@/components/company/team/TeamRows";
 import { companyApi, isBlocked } from "@/api/companyApi";
 import { useRemote } from "@/hooks/useRemote";
-import { isCompanyAdmin } from "@/lib/companyMap";
+import { INVITE_STATUS, isCompanyAdmin } from "@/lib/companyMap";
 import { useAuthStore } from "@/store/authStore";
 import { toast } from "@/store/toastStore";
 
-const FILTERS = [["", "All invitations"], ["pending", "Pending"], ["accepted", "Accepted"], ["expired", "Expired"], ["revoked", "Revoked"]].map(([value, label]) => ({ value, label }));
+const FILTERS = [{ value: "", label: "All invitations" }, ...Object.entries(INVITE_STATUS).map(([value, status]) => ({ value, ...status }))];
 
 /** Real-backend team page: members, role changes, (de)activation and staff invitations. */
 export default function CompanyTeamLive() {

@@ -1,5 +1,6 @@
-import { FormField, FormSection } from "@/components/app/primitives";
+import { DateField, FormField, FormSection } from "@/components/app/primitives";
 import AuthField from "@/components/shared/AuthField";
+import SuggestField from "@/components/shared/pick/SuggestField";
 import SkillsInput from "@/components/jobs/SkillsInput";
 import { EDUCATION_LEVELS, EMPLOYMENT_TYPES, LIMITS, WORK_MODES } from "@/lib/jobMap";
 import { SelectField, TextArea } from "./fields";
@@ -21,12 +22,9 @@ export default function RoleFields({ form, set, errors, readOnly, locked, depart
       <FormSection id="role-basics" title="The basics">
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <AuthField className="sm:col-span-2" label="Role title" maxLength={LIMITS.title} placeholder="e.g. Senior Django Engineer" {...text("title")} />
-          <div>
-            <AuthField label="Department" list="job-departments" maxLength={LIMITS.department} placeholder="e.g. Engineering" {...text("department")} {...fixed} />
-            <datalist id="job-departments">{departments.map((d) => <option key={d} value={d} />)}</datalist>
-          </div>
-          <SelectField id="job-type" label="Employment type" options={EMPLOYMENT_TYPES} blank="Select…" {...pick("employmentType")} {...fixed} />
-          <SelectField id="job-mode" label="Workplace" options={WORK_MODES} blank="Not specified" {...pick("workMode")} {...fixed} />
+          <SuggestField label="Department" options={departments} onPick={(v) => set("department", v)} maxLength={LIMITS.department} placeholder="e.g. Engineering" {...text("department")} {...fixed} />
+          <SelectField id="job-type" label="Employment type" options={EMPLOYMENT_TYPES} {...pick("employmentType")} {...fixed} />
+          <SelectField id="job-mode" label="Workplace" options={WORK_MODES} optional="Not specified" {...pick("workMode")} {...fixed} />
           <AuthField label="Location" maxLength={LIMITS.location} placeholder={form.workMode === "remote" ? "Optional for remote roles" : "City, Country"} {...text("location")} />
           <AuthField label="Openings" type="number" min="1" max={LIMITS.openings} {...text("openings")} {...fixed} />
         </div>
@@ -50,10 +48,7 @@ export default function RoleFields({ form, set, errors, readOnly, locked, depart
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
           <AuthField label="Salary from" type="number" min="0" {...text("salaryMin")} />
           <AuthField label="Salary to" type="number" min="0" {...text("salaryMax")} />
-          <div>
-            <AuthField label="Currency" list="job-currencies" maxLength={LIMITS.currency} placeholder="PKR" {...text("salaryCurrency")} onChange={(e) => set("salaryCurrency", e.target.value.toUpperCase())} />
-            <datalist id="job-currencies">{CURRENCIES.map((c) => <option key={c} value={c} />)}</datalist>
-          </div>
+          <SuggestField label="Currency" options={CURRENCIES} onPick={(v) => set("salaryCurrency", v)} maxLength={LIMITS.currency} placeholder="PKR" {...text("salaryCurrency")} onChange={(e) => set("salaryCurrency", e.target.value.toUpperCase())} />
         </div>
         <label className="flex min-h-[24px] items-center gap-3 text-[14px] text-ink">
           <input type="checkbox" checked={form.showSalary} disabled={readOnly} onChange={(e) => set("showSalary", e.target.checked)} className="h-4 w-4 accent-ink" /> Show the salary to candidates
@@ -63,7 +58,7 @@ export default function RoleFields({ form, set, errors, readOnly, locked, depart
       <FormSection id="role-deadline" title="Deadline" hint="Applications stop at this time, in your time zone. Needed to publish.">
         <div className="max-w-sm">
           <FormField label="Applications close" htmlFor="job-deadline" error={errors.deadline}>
-            <input id="job-deadline" type="datetime-local" value={form.deadline} onChange={(e) => set("deadline", e.target.value)} disabled={readOnly} aria-invalid={errors.deadline ? "true" : undefined} className="field" />
+            <DateField time future id="job-deadline" value={form.deadline} onChange={(v) => set("deadline", v)} disabled={readOnly} invalid={Boolean(errors.deadline)} />
             <p className="mt-1.5 text-[13px] leading-5 text-stone-500">Between 1 hour and about 6 months from now.{daysLeft != null && ` ${daysLeft} ${daysLeft === 1 ? "day" : "days"} left.`}</p>
           </FormField>
         </div>

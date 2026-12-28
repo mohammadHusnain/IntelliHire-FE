@@ -88,6 +88,8 @@ export const apiCompanyProfile = (overrides = {}) => ({
   description: "",
   headquarters: "",
   logo: null,
+  primary_color: "",
+  secondary_color: "",
   company_size: "",
   status: "approved",
   profile_completion: 0,

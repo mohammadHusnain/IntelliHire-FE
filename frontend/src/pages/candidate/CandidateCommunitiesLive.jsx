@@ -20,6 +20,7 @@ import { useRemote } from "@/hooks/useRemote";
 import { LIMITS } from "@/lib/communityMap";
 import { formatDate, relativeTime } from "@/lib/candidateStats";
 import { toast } from "@/store/toastStore";
+import CompanyMark from "@/components/shared/CompanyMark";
 
 export default function CandidateCommunitiesLive() {
   const [tab, setTab] = useState("discover");
@@ -116,8 +117,9 @@ function InvitationCard({ invitation, onDone }) {
 function CommunityCard({ community, badges, about, action }) {
   return (
     <Card as="li" className="flex flex-col p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+      <div className="flex items-start gap-3">
+        <CompanyMark name={community.companyName} logo={community.companyLogo} size={44} />
+        <div className="mr-auto min-w-0">
           <h2 className="text-[16px] font-semibold leading-6 text-ink [overflow-wrap:anywhere]">{community.name}</h2>
           <p className="text-[13px] leading-5 text-stone-500">{community.companyName}</p>
         </div>

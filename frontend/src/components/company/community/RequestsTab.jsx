@@ -8,7 +8,7 @@ import { relativeTime } from "@/lib/candidateStats";
 import { toast } from "@/store/toastStore";
 import { PeopleList, PersonRow } from "./parts";
 
-const FILTERS = ["pending", "approved", "rejected", "auto_rejected"].map((value) => ({ value, label: requestStatusLabel(value) }));
+const FILTERS = ["pending", "approved", "rejected", "auto_rejected"].map((value) => ({ value, label: requestStatusLabel(value), tone: requestStatusTone(value) }));
 
 export default function RequestsTab({ community, onChanged }) {
   const [status, setStatus] = useState("pending");

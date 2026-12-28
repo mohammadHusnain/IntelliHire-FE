@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Download, FileSearch, List, LayoutGrid, Loader2 } from "lucide-react";
-import { EmptyState, FilterBar, FormField, Notice, PageHeader, PageState, Pager, Segmented, Select, Tabs } from "@/components/app/primitives";
+import { EmptyState, FilterBar, FormField, Notice, PageHeader, PageState, Pager, Segmented, Select, Tabs, DateField } from "@/components/app/primitives";
 import CompanyBlocked from "@/components/company/CompanyBlocked";
 import ApplicantsBoard from "@/components/company/applicants/ApplicantsBoard";
 import ApplicantsTable from "@/components/company/applicants/ApplicantsTable";
@@ -147,7 +147,7 @@ function Applicants({ routeJobId }) {
     );
   }
 
-  const stages = [{ value: "", label: "All", count: c.total }, ...APPLICATION_STATUSES.map((s) => ({ value: s.value, label: s.label, count: c[s.value] }))];
+  const stages = [{ value: "", label: "All", count: c.total }, ...APPLICATION_STATUSES.map((s) => ({ value: s.value, label: s.label, tone: s.tone, count: c[s.value] }))];
   const chips = [
     education && { label: educationLabel(education), onRemove: () => reset(setEducation)("") },
     from && { label: `From ${formatDate(from)}`, onRemove: () => reset(setFrom)("") },
@@ -177,7 +177,7 @@ function Applicants({ routeJobId }) {
       {view === "list" && (
         <>
           <div className="hidden sm:block"><Tabs value={tab} onChange={reset(setTab)} options={stages} /></div>
-          <Select label="Stage" value={tab} onChange={reset(setTab)} options={stages.map((s) => ({ value: s.value, label: `${s.value ? s.label : "All stages"} (${s.count ?? 0})` }))} className="sm:hidden" />
+          <Select label="Stage" value={tab} onChange={reset(setTab)} options={stages.map((s) => ({ value: s.value, tone: s.tone, label: `${s.value ? s.label : "All stages"} (${s.count ?? 0})` }))} className="sm:hidden" />
         </>
       )}
       <div className={`mb-4 ${view === "list" ? "mt-2 sm:mt-4" : ""}`}>
@@ -190,19 +190,16 @@ function Applicants({ routeJobId }) {
           more={(
             <>
               <FormField label="Education" htmlFor="applicants-education">
-                <select id="applicants-education" value={education} onChange={(e) => reset(setEducation)(e.target.value)} className="field cursor-pointer">
-                  <option value="">Any education</option>
-                  {EDUCATION_LEVELS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
-                </select>
+                <Select id="applicants-education" value={education} onChange={reset(setEducation)} options={[{ value: "", label: "Any education" }, ...EDUCATION_LEVELS]} />
               </FormField>
-              <FormField label="Applied from" htmlFor="applicants-from"><input id="applicants-from" type="date" value={from} max={to || undefined} onChange={(e) => reset(setFrom)(e.target.value)} className="field" /></FormField>
-              <FormField label="Applied to" htmlFor="applicants-to"><input id="applicants-to" type="date" value={to} min={from || undefined} onChange={(e) => reset(setTo)(e.target.value)} className="field" /></FormField>
+              <FormField label="Applied from" htmlFor="applicants-from"><DateField id="applicants-from" value={from} max={to || undefined} onChange={reset(setFrom)} /></FormField>
+              <FormField label="Applied to" htmlFor="applicants-to"><DateField id="applicants-to" value={to} min={from || undefined} onChange={reset(setTo)} /></FormField>
               <FormField label="Minimum CV match" htmlFor="applicants-score"><input id="applicants-score" type="number" min="0" max="100" step="1" placeholder="0 to 100" value={minScore} onChange={(e) => reset(setMinScore)(e.target.value)} className="field" /></FormField>
             </>
           )}
         >
           <Select label="Role" value={jobId} onChange={changeJob} options={[{ value: "", label: "All roles" }, ...(jobs.data?.results || []).map((j) => ({ value: j.id, label: j.title }))]} className="sm:w-48" />
-          {view === "list" && <Select label="Order by" value={ordering} onChange={reset(setOrdering)} options={ORDERINGS} className="sm:w-48" />}
+          {view === "list" && <Select sort label="Order by" value={ordering} onChange={reset(setOrdering)} options={ORDERINGS} className="sm:w-48" />}
           <Segmented ariaLabel="View" value={view} onChange={setView} className={view === "board" ? "" : "!hidden md:!inline-grid"} options={[{ value: "list", label: "Table", icon: List }, { value: "board", label: "Board", icon: LayoutGrid }]} />
         </FilterBar>
         {from && to && from > to && <p role="alert" className="mt-3 text-[13px] text-amber-800">The start date is after the end date, so nothing can match.</p>}

@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { server } from "@/test/server";
+import { choose as pickFrom } from "@/test/utils";
 import { apiInvitation, apiMember, detail, json, route } from "@/test/fixtures";
 import { useAuthStore } from "@/store/authStore";
 import { setTokens } from "@/api/tokenStorage";
@@ -57,7 +58,7 @@ describe("CompanyTeamLive", () => {
     let body;
     mount({ handlers: [route.patch("/company/members/2/", async ({ request }) => ((body = await request.json()), json({ ...bob, role: "viewer" })))] });
     const user = userEvent.setup();
-    await user.selectOptions(await screen.findByLabelText("Role of Bob Rao"), "viewer");
+    await pickFrom(user, await screen.findByLabelText("Role of Bob Rao"), "viewer");
     await waitFor(() => expect(toasts()).toContain("Role updated"));
     expect(body).toEqual({ role: "viewer" });
   });
@@ -78,7 +79,7 @@ describe("CompanyTeamLive", () => {
       handlers: [route.patch("/company/members/3/", () => detail(400, "The company must keep at least one active admin.", "last_admin"))],
     });
     const user = userEvent.setup();
-    await user.selectOptions(await screen.findByLabelText("Role of Zed Admin"), "viewer");
+    await pickFrom(user, await screen.findByLabelText("Role of Zed Admin"), "viewer");
     await waitFor(() => expect(toasts()).toContain("Couldn't do that"));
     expect(useToastStore.getState().toasts.some((t) => /at least one active admin/.test(t.message))).toBe(true);
   });
@@ -101,7 +102,7 @@ describe("CompanyTeamLive", () => {
     await openInvite(user);
     await user.type(screen.getByLabelText("Full name"), "Nina Shah");
     await user.type(screen.getByLabelText("Work email"), "nina@acme.example");
-    await user.selectOptions(screen.getByLabelText("Role"), "hr_manager");
+    await pickFrom(user, screen.getByLabelText("Role"), "hr_manager");
     await user.click(screen.getByRole("button", { name: /send invitation/i }));
     await waitFor(() => expect(toasts()).toContain("Invitation sent"));
     expect(body).toEqual({ email: "nina@acme.example", full_name: "Nina Shah", role: "hr_manager", job_title: "" });
@@ -170,7 +171,7 @@ describe("CompanyTeamLive", () => {
   it("filters invitations on the server", async () => {
     const asked = [];
     mount({ handlers: [route.get("/company/invitations/", ({ request }) => (asked.push(new URL(request.url).searchParams.get("status")), json([])))] });
-    await userEvent.setup().selectOptions(await screen.findByLabelText("Filter invitations"), "accepted");
+    await pickFrom(userEvent.setup(), await screen.findByLabelText("Filter invitations"), "accepted");
     await waitFor(() => expect(asked).toContain("accepted"));
   });
 

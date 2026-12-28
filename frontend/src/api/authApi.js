@@ -29,6 +29,25 @@ function candidateBody(form) {
   return body;
 }
 
+function companyBody(form) {
+  const body = {
+    company_name: form.companyName,
+    industry: form.industry,
+    official_email: form.email,
+    admin_full_name: form.fullName,
+    admin_phone: form.phone,
+    password: form.password,
+    confirm_password: form.confirmPassword,
+    ...(form.primaryColor && { primary_color: form.primaryColor }),
+    ...(form.secondaryColor && { secondary_color: form.secondaryColor }),
+  };
+  if (!form.logoFile) return body;
+  const data = new FormData(); // a picture needs multipart
+  for (const [key, value] of Object.entries(body)) data.append(key, value);
+  data.append("logo", form.logoFile, form.logoFile.name);
+  return data;
+}
+
 const realAuthApi = {
   async login(email, password) {
     const data = await api.post("/auth/login/", { email, password }, { auth: false });
@@ -37,20 +56,7 @@ const realAuthApi = {
 
   registerCandidate: (form) => api.post("/auth/register/candidate/", candidateBody(form), { auth: false }),
 
-  registerCompany: (form) =>
-    api.post(
-      "/auth/register/company/",
-      {
-        company_name: form.companyName,
-        industry: form.industry,
-        official_email: form.email,
-        admin_full_name: form.fullName,
-        admin_phone: form.phone,
-        password: form.password,
-        confirm_password: form.confirmPassword,
-      },
-      { auth: false },
-    ),
+  registerCompany: (form) => api.post("/auth/register/company/", companyBody(form), { auth: false }),
 
   verifyEmail: (email, code) => api.post("/auth/verify-email/", { email, code }, { auth: false }),
   resendVerification: (email) => api.post("/auth/resend-verification/", { email }, { auth: false }),

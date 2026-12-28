@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 
 export function Segmented({ options, value, onChange, size = "md", className = "", ariaLabel }) {
   const at = Math.max(0, options.findIndex((o) => o.value === value));
@@ -86,19 +86,6 @@ export function FilterPills({ options, value, onChange, label }) {
         );
       })}
     </div>
-  );
-}
-
-/** The browser's own select, so it works with every keyboard and phone, in our frame. */
-export function Select({ value, onChange, options, label, className = "" }) {
-  return (
-    <label className={`relative block ${className}`}>
-      <span className="sr-only">{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="field cursor-pointer appearance-none truncate pl-3 pr-9 font-medium">
-        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
-      <ChevronDown size={16} aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-stone-500" />
-    </label>
   );
 }
 

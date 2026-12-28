@@ -1,3 +1,7 @@
+import DateField from "@/components/shared/pick/DateField";
+import Select from "@/components/shared/pick/Select";
+import FileField from "./FileField";
+
 const inputCls = "field";
 
 /**
@@ -26,10 +30,14 @@ export default function ApplicationFormFields({ fields, values = {}, onChange = 
             break;
           case "single_choice":
             control = (
-              <select id={id} value={value || ""} onChange={(e) => onChange(f.key, e.target.value)} disabled={readOnly} aria-invalid={error ? "true" : undefined} className={`${inputCls} cursor-pointer`}>
-                <option value="">Select…</option>
-                {f.options.map((o) => <option key={o} value={o}>{labelOf(o)}</option>)}
-              </select>
+              <Select
+                id={id}
+                value={value || ""}
+                onChange={(picked) => onChange(f.key, picked)}
+                disabled={readOnly}
+                invalid={Boolean(error)}
+                options={[...(f.required ? [] : [{ value: "", label: "No answer" }]), ...f.options.map((o) => ({ value: o, label: labelOf(o) }))]}
+              />
             );
             break;
           case "multiple_choice": {
@@ -53,19 +61,14 @@ export default function ApplicationFormFields({ fields, values = {}, onChange = 
           }
           case "file":
             control = (
-              <input
-                id={id}
-                type="file"
-                accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                disabled={readOnly}
-                onChange={(e) => onChange(f.key, e.target.files?.[0] || null)}
-                aria-invalid={error ? "true" : undefined}
-                className="block w-full text-[13.5px] text-stone-600 file:mr-3 file:rounded-lg file:border-0 file:bg-stone-100 file:px-3 file:py-2 file:text-[13px] file:font-semibold file:text-stone-700"
-              />
+              <FileField id={id} file={value instanceof File ? value : null} onChange={(picked) => onChange(f.key, picked)} accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={readOnly} invalid={Boolean(error)} />
             );
             break;
+          case "date":
+            control = <DateField id={id} value={value || ""} onChange={(picked) => onChange(f.key, picked)} disabled={readOnly} invalid={Boolean(error)} />;
+            break;
           default: {
-            const type = { number: "number", email: "email", url: "url", date: "date" }[f.type] || "text";
+            const type = { number: "number", email: "email", url: "url" }[f.type] || "text";
             control = <input id={id} type={type} maxLength={type === "text" ? f.max_length || undefined : undefined} value={value || ""} onChange={(e) => onChange(f.key, e.target.value)} disabled={readOnly} aria-invalid={error ? "true" : undefined} className={inputCls} />;
           }
         }
@@ -74,7 +77,6 @@ export default function ApplicationFormFields({ fields, values = {}, onChange = 
             {label}
             {control}
             {f.help_text && <p className="mt-1.5 text-[12.5px] text-stone-500">{f.help_text}</p>}
-            {value instanceof File && <p className="mt-1.5 text-[12.5px] text-stone-500">{value.name} · {(value.size / 1024).toFixed(0)} KB</p>}
             {error && <p role="alert" className="mt-1.5 text-[12.5px] text-red-600">{error}</p>}
           </div>
         );

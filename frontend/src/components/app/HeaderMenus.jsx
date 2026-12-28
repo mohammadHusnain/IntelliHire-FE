@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, CheckCheck, LogOut } from "lucide-react";
+import { Bell, CheckCheck, ChevronDown, LogOut } from "lucide-react";
 import useDismiss from "@/hooks/useDismiss";
 import { initials, relativeTime } from "@/lib/candidateStats";
 
@@ -16,7 +16,7 @@ export function Avatar({ name, photo, logo, size = 36, className = "", tone = "p
     <img src={src} alt="" width={size} height={size} onError={() => setBroken(src)} className={`shrink-0 ${shape} ${className}`} style={{ width: size, height: size }} />
   ) : (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-full font-medium ${tone === "dark" ? "bg-[#292524] text-white" : "bg-[#E7E2DB] text-ink"} ${className}`}
+      className={`flex shrink-0 items-center justify-center rounded-full font-medium ${tone === "dark" ? "bg-[var(--side-chip,#292524)] text-[var(--side-chip-text,#FFFFFF)]" : "bg-[#E7E2DB] text-ink"} ${className}`}
       style={{ width: size, height: size, fontSize: Math.max(11, size * 0.36) }}
     >
       {initials(name)}
@@ -111,8 +111,8 @@ export function NotificationsPopover({
   );
 }
 
-/** user: { name, email, photo }, links: [{ icon, label, to }] */
-export function UserMenu({ user, links = [], onLogout, tone }) {
+/** user: { name, email, photo }, links: [{ icon, label, to }]. In a company's workspace the header names the `company` ({ name, logo }) and the open menu the person. */
+export function UserMenu({ user, company, links = [], onLogout, tone }) {
   const [open, setOpen] = useState(false);
   const ref = useDismiss(open, () => setOpen(false));
   const navigate = useNavigate();
@@ -125,15 +125,16 @@ export function UserMenu({ user, links = [], onLogout, tone }) {
         onClick={() => setOpen((v) => !v)}
         aria-label="Account menu"
         aria-expanded={open}
-        className="touch relative flex items-center gap-2 rounded-full p-1 transition-colors hover:bg-stone-100 sm:pr-3"
+        className={`touch relative flex items-center gap-2 rounded-xl p-1 transition-colors hover:bg-stone-100 sm:pr-2 ${open ? "bg-stone-100" : ""}`}
       >
-        <Avatar name={user.name} photo={user.photo} logo={user.logo} size={32} tone={tone} />
-        <span className="hidden max-w-[120px] truncate text-[14px] font-medium text-ink sm:block">{user.name.split(" ")[0]}</span>
+        {company ? <Avatar name={company.name} logo={company.logo} size={32} tone="dark" /> : <Avatar name={user.name} photo={user.photo} size={32} tone={tone} />}
+        <span className="hidden max-w-[200px] truncate text-[14px] font-medium text-ink sm:block">{company ? company.name : user.name.split(" ")[0]}</span>
+        <ChevronDown size={16} aria-hidden className={`hidden shrink-0 text-stone-500 transition-transform duration-150 sm:block ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
         <div className="animate-fade-in-up absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-[var(--line)] bg-white shadow-float">
           <div className="flex items-center gap-3 border-b border-[var(--line)] p-4">
-            <Avatar name={user.name} photo={user.photo} logo={user.logo} size={40} tone={tone} />
+            <Avatar name={user.name} photo={user.photo} size={40} tone={tone} />
             <div className="min-w-0">
               <p className="truncate text-[14px] font-semibold text-ink">{user.name}</p>
               <p className="truncate text-[12px] text-stone-500">{user.email}</p>

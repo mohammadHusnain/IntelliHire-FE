@@ -186,7 +186,7 @@ export default function InterviewSetup() {
           </Step>
 
           <Step n={2} title="Target role" subtitle="Questions and skill matching adapt to this role." done={!!role} delay={60}>
-            <RolePicker id="role-picker" value={role} onChange={chooseRole} invalid={roleError} />
+            <RolePicker id="role-picker" label="Target role" value={role} onChange={chooseRole} invalid={roleError} />
             {roleError && <p className="mt-1.5 text-[12.5px] text-red-600 animate-fade-in">Choose the role you are preparing for.</p>}
             {recentRoles.length > 0 && (
               <div className="mt-3 flex flex-wrap items-center gap-2">

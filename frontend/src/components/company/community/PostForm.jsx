@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Drawer, FormField, Segmented } from "@/components/app/primitives";
+import { DateField, Drawer, FormField, Segmented, Select } from "@/components/app/primitives";
 import { communitiesApi } from "@/api/communitiesApi";
 import { useOpenJobs } from "@/hooks/useOpenJobs";
 import { LIMITS, POST_KINDS, postBody, postError } from "@/lib/communityMap";
@@ -64,13 +64,10 @@ export default function PostForm({ community, post = null, onClose, onSaved }) {
         <FormField label="Title" {...field("title")}><input {...props("title")} maxLength={LIMITS.postTitle} /></FormField>
         <FormField label="Body" {...field("body")}><textarea {...props("body")} rows={6} maxLength={LIMITS.postBody} className="field !h-auto py-3" /></FormField>
         <FormField label="Link one of your published roles (optional)" {...field("jobId", "job")}>
-          <select {...props("jobId")} className="field cursor-pointer">
-            <option value="">No role</option>
-            {jobs.map((job) => <option key={job.id} value={job.id}>{job.title}</option>)}
-          </select>
+          <Select id="post-jobId" value={form.jobId} onChange={(value) => set("jobId", value)} options={[{ value: "", label: "No role" }, ...jobs.map((job) => ({ value: job.id, label: job.title }))]} searchLabel="Search roles" />
         </FormField>
         <FormField label="Or an external link (optional)" {...field("applyUrl")}><input {...props("applyUrl")} maxLength={LIMITS.applyUrl} placeholder="https://" /></FormField>
-        <FormField label="Closes on (optional)" {...field("closesAt")}><input {...props("closesAt")} type="date" /></FormField>
+        <FormField label="Closes on (optional)" {...field("closesAt")}><DateField future id="post-closesAt" value={form.closesAt} onChange={(value) => set("closesAt", value)} /></FormField>
         {!post && (
           <label className="flex items-start gap-3 text-[14px] leading-6 text-ink">
             <input type="checkbox" checked={form.notifyMembers} onChange={(e) => set("notifyMembers", e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-ink" /> Notify every member, in the app and by email, sent in batches of 50.

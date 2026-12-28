@@ -22,6 +22,7 @@ const KINDS = {
     many: "jobs",
     search: "Search by title",
     statusName: "Job status",
+    tone: (status) => JOB_STATUS[status]?.tone,
     statuses: [["", "Any status"], ["draft", "Draft"], ["open", "Open"], ["closed", "Closed"]],
     dates: true,
     load: ({ q, status, from, to, page }, o) => platformAdminApi.jobs({ q, status, createdFrom: from, createdTo: to, page, pageSize: PAGE_SIZE }, o),
@@ -36,6 +37,7 @@ const KINDS = {
     many: "communities",
     search: "Search by name",
     statusName: "Community status",
+    tone: communityStatusTone,
     statuses: [["", "Any status"], ["active", "Active"], ["archived", "Archived"], ["removed", "Removed"]],
     load: ({ q, status, page }, o) => platformAdminApi.communities({ q, status, page, pageSize: PAGE_SIZE }, o),
     empty: ["No communities match", "Change the filters, or no company has created one yet."],
@@ -89,7 +91,7 @@ function Monitor({ kind, version, refresh }) {
   return (
     <div className="mt-4 space-y-4">
       <FilterBar value={query} onChange={reset(setQuery)} placeholder={kind.search}>
-        <Select label={kind.statusName} value={status} onChange={reset(setStatus)} options={kind.statuses.map(([value, label]) => ({ value, label }))} className="sm:w-40" />
+        <Select label={kind.statusName} value={status} onChange={reset(setStatus)} options={kind.statuses.map(([value, label]) => ({ value, label, tone: value ? kind.tone(value) : undefined }))} className="sm:w-40" />
         {kind.dates && <DateRange names={["Created from", "Created to"]} from={from} to={to} onFrom={reset(setFrom)} onTo={reset(setTo)} />}
       </FilterBar>
 

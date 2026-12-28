@@ -3,6 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { server } from "@/test/server";
+import { offered } from "@/test/utils";
 import { apiJobRow, paged, route } from "@/test/fixtures";
 import { useAuthStore } from "@/store/authStore";
 import { useCommunityStore } from "@/store/communityStore";
@@ -27,8 +28,8 @@ describe("CompanyCommunity (real jobs)", () => {
     mount([apiJobRow({ id: "j1", title: "Backend Engineer", location: "Lahore", share_url: "http://localhost:5173/apply/aaa" }), apiJobRow({ id: "j2", title: "Designer", location: "", share_url: "http://localhost:5173/apply/bbb" })]);
     const user = userEvent.setup();
     const select = await screen.findByLabelText("Role to share");
-    expect([...select.options].map((o) => o.textContent)).toEqual(["Backend Engineer · Lahore", "Designer"]);
-    await user.selectOptions(select, "j2");
+    expect(await offered(user, select)).toEqual(["Backend EngineerLahore", "Designer"]); // the place is a line of its own
+    await user.click(screen.getByRole("option", { name: "Designer" }));
     const writeText = vi.fn().mockResolvedValue();
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     await user.click(screen.getByRole("button", { name: /copy post/i }));
@@ -44,6 +45,6 @@ describe("CompanyCommunity (real jobs)", () => {
   it("never offers a role whose deadline already passed", async () => {
     mount([apiJobRow({ id: "j1", title: "Expired role", days_left: 0 }), apiJobRow({ id: "j2", title: "Live role" })]);
     const select = await screen.findByLabelText("Role to share");
-    expect([...select.options].map((o) => o.textContent)).toEqual(["Live role · Lahore"]);
+    expect(await offered(userEvent.setup(), select)).toEqual(["Live roleLahore"]);
   });
 });
