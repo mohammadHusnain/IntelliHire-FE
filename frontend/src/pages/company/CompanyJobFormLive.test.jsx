@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { server } from "@/test/server";
 import { apiField, apiJob, detail, future, json, route } from "@/test/fixtures";
-import { Where } from "@/test/utils";
+import { Where, choose } from "@/test/utils";
 import { useAuthStore } from "@/store/authStore";
 import { useToastStore } from "@/store/toastStore";
 import { setTokens } from "@/api/tokenStorage";
@@ -33,8 +33,8 @@ const draftJob = (o = {}) => apiJob({ status: "draft", deadline: null, days_left
 async function fillValid(user, { skipDeadline = false } = {}) {
   await user.type(screen.getByLabelText("Role title"), "Data Engineer");
   await user.type(screen.getByLabelText("Department"), "Data");
-  await user.selectOptions(screen.getByLabelText("Employment type"), "full_time");
-  await user.selectOptions(screen.getByLabelText("Workplace"), "hybrid");
+  await choose(user, screen.getByLabelText("Employment type"), "full_time");
+  await choose(user, screen.getByLabelText("Workplace"), "hybrid");
   await user.type(screen.getByLabelText("Location"), "Lahore");
   await user.type(screen.getByLabelText(/^Description/), "Build pipelines.");
   await user.type(screen.getByLabelText(/^Required skills/), "Python{Enter}");
@@ -71,7 +71,7 @@ describe("CompanyJobFormLive: new role", () => {
     await user.type(screen.getByLabelText("Department"), "Data");
     await user.click(screen.getByRole("button", { name: /add a question/i }));
     await user.type(screen.getByLabelText("Question"), "LinkedIn profile");
-    await user.selectOptions(screen.getByLabelText("Answer type"), "url");
+    await choose(user, screen.getByLabelText("Answer type"), "url");
     await user.click(screen.getByRole("button", { name: "Add question" }));
     expect(screen.getByText("LinkedIn profile")).toBeInTheDocument();
     await user.click(screen.getByRole("radio", { name: /automated/i }));
@@ -181,7 +181,10 @@ describe("CompanyJobFormLive: editing", () => {
     const title = await screen.findByLabelText("Role title");
     expect(title).toHaveValue("Senior Django Engineer");
     expect(screen.getByLabelText("Department")).toHaveValue("Engineering");
-    expect(document.querySelectorAll("#job-departments option")).toHaveLength(2);
+    await user.clear(screen.getByLabelText("Department"));
+    expect(screen.getAllByRole("option")).toHaveLength(2);
+    await user.click(screen.getByRole("option", { name: "Engineering" }));
+    expect(screen.getByLabelText("Department")).toHaveValue("Engineering");
     await user.clear(title);
     await user.type(title, "Renamed");
     await user.click(screen.getByRole("button", { name: "Save as draft" }));
@@ -311,7 +314,7 @@ describe("Application form builder (on the edit page)", () => {
     const form = screen.getByRole("form", { name: "New question" });
     expect(within(form).queryByLabelText(/Option 1/)).not.toBeInTheDocument();
     await user.type(within(form).getByLabelText("Question"), "Why us?");
-    await user.selectOptions(within(form).getByLabelText("Answer type"), "long_text");
+    await choose(user, within(form).getByLabelText("Answer type"), "long_text");
     await user.type(within(form).getByLabelText(/Maximum length/), "500");
     await user.click(within(form).getByRole("button", { name: "Add question" }));
     await waitFor(() => expect(toasts()).toContain("Question added"));
@@ -326,7 +329,7 @@ describe("Application form builder (on the edit page)", () => {
     await user.click(await screen.findByRole("button", { name: /add a question/i }));
     const form = screen.getByRole("form", { name: "New question" });
     await user.type(within(form).getByLabelText("Question"), "Pick");
-    await user.selectOptions(within(form).getByLabelText("Answer type"), "single_choice");
+    await choose(user, within(form).getByLabelText("Answer type"), "single_choice");
     await user.click(within(form).getByRole("button", { name: /add option/i }));
     await user.type(within(form).getByLabelText("Option 1"), "A");
     await user.click(within(form).getByRole("button", { name: "Add question" }));
@@ -344,7 +347,7 @@ describe("Application form builder (on the edit page)", () => {
     await user.click(await screen.findByRole("button", { name: /add a question/i }));
     const form = screen.getByRole("form", { name: "New question" });
     await user.type(within(form).getByLabelText("Question"), "Pick one");
-    await user.selectOptions(within(form).getByLabelText("Answer type"), "single_choice");
+    await choose(user, within(form).getByLabelText("Answer type"), "single_choice");
     for (const text of ["A", "B"]) {
       await user.click(within(form).getByRole("button", { name: /add option/i }));
       await user.type(within(form).getAllByLabelText(/^Option \d/).at(-1), text);

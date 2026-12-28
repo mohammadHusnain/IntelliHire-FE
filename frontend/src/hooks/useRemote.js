@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ApiError } from "@/api/errors";
 
 /**
  * Loads data from the server and keeps it in step with `deps`.
@@ -20,7 +21,10 @@ export function useRemote(load, deps = []) {
       })
       .catch((error) => {
         if (controller.signal.aborted || error?.code === "aborted") return;
-        setResult((current) => ({ key, data: current.data, error }));
+        // Only the server's own words are for people. Anything else is a fault in our code: it goes to the console.
+        const known = error instanceof ApiError;
+        if (!known) console.error(error);
+        setResult((current) => ({ key, data: current.data, error: known ? error : new ApiError() }));
       });
     return () => controller.abort();
     // `load` is read through `key`: callers pass what it depends on in `deps`

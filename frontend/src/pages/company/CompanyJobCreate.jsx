@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Loader2, Plus, Save, X } from "lucide-react";
-import { Badge, Card, CardHeader, PageHeader } from "@/components/app/primitives";
+import { Badge, Card, CardHeader, PageHeader, Select } from "@/components/app/primitives";
 import AuthField from "@/components/shared/AuthField";
 import Reveal from "@/components/shared/Reveal";
 import RolePicker from "@/components/candidate/RolePicker";
@@ -17,13 +17,11 @@ const blank = {
   description: "", responsibilities: "", requirements: "", skills: [], hiringStages: PIPELINE, status: "Draft",
 };
 
-function Select({ label, value, onChange, options }) {
+function Pick({ label, ...rest }) {
   return (
     <div>
-      <label className="mb-1.5 block text-[13px] font-medium text-stone-700">{label}</label>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="field cursor-pointer" aria-label={label}>
-        {options.map((o) => <option key={o}>{o}</option>)}
-      </select>
+      <p className="mb-1.5 text-[13px] font-medium text-stone-700">{label}</p>
+      <Select label={label} {...rest} />
     </div>
   );
 }
@@ -109,16 +107,16 @@ export default function CompanyJobCreate() {
               <div className="mt-6 space-y-5">
                 <div>
                   <label className="mb-1.5 block text-[13px] font-medium text-stone-700">Role title</label>
-                  <RolePicker value={form.title} onChange={(v) => set("title", v)} invalid={!!errors.title} placeholder="Search the role catalogue" />
+                  <RolePicker label="Role title" value={form.title} onChange={(v) => set("title", v)} invalid={!!errors.title} placeholder="Search the role catalogue" />
                   {errors.title && <p className="mt-1.5 text-[12.5px] text-red-600">{errors.title}</p>}
                   <p className="mt-1.5 text-[12.5px] text-stone-500">Picking from the catalogue lets us suggest the right skills and interview questions.</p>
                 </div>
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                  <Select label="Department" value={form.department} onChange={(v) => set("department", v)} options={departmentOptions} />
-                  <Select label="Location" value={form.location} onChange={(v) => set("location", v)} options={locationOptions} />
-                  <Select label="Workplace" value={form.workplaceType} onChange={(v) => set("workplaceType", v)} options={workplaceTypes} />
-                  <Select label="Employment type" value={form.jobType} onChange={(v) => set("jobType", v)} options={jobTypes} />
-                  <Select label="Experience level" value={form.experienceLevel} onChange={(v) => set("experienceLevel", v)} options={experienceLevels} />
+                  <Pick label="Department" value={form.department} onChange={(v) => set("department", v)} options={departmentOptions} />
+                  <Pick label="Location" value={form.location} onChange={(v) => set("location", v)} options={locationOptions} />
+                  <Pick label="Workplace" value={form.workplaceType} onChange={(v) => set("workplaceType", v)} options={workplaceTypes} />
+                  <Pick label="Employment type" value={form.jobType} onChange={(v) => set("jobType", v)} options={jobTypes} />
+                  <Pick label="Experience level" value={form.experienceLevel} onChange={(v) => set("experienceLevel", v)} options={experienceLevels} />
                   <AuthField label="Openings" type="number" min="1" value={form.openings} onChange={(e) => set("openings", e.target.value)} />
                   <AuthField label="Salary from" type="number" value={form.salaryMin} onChange={(e) => set("salaryMin", e.target.value)} placeholder="45000" hint="Optional" />
                   <AuthField label="Salary to" type="number" value={form.salaryMax} onChange={(e) => set("salaryMax", e.target.value)} error={errors.salaryMax} placeholder="65000" />

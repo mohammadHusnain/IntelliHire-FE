@@ -153,7 +153,9 @@ describe("CompanyJobPreviewLive", () => {
 
   it("uses an uploaded-file label for the CV and lists option labels for the education choice", async () => {
     mount();
-    expect(await screen.findByRole("option", { name: "Bachelor's degree" })).toBeInTheDocument();
+    const education = await screen.findByLabelText(/^Highest education level/);
+    expect(education).toBeDisabled(); // a preview only shows it
+    expect(education).toHaveTextContent("Select…");
     expect(screen.getByText("PDF or DOCX, 5 MB or smaller.")).toBeInTheDocument();
   });
 });

@@ -13,14 +13,14 @@ import { cvAnalysisApi } from "@/api/cvAnalysisApi";
 import { isBlocked } from "@/api/companyApi";
 import { jobsApi } from "@/api/jobsApi";
 import { useRemote } from "@/hooks/useRemote";
-import { APPLICATION_STATUSES } from "@/lib/applicationMap";
+import { STATUS_OPTIONS } from "@/lib/applicationMap";
 import { ANALYSIS_STATES, canManageScreening, canRunScreening } from "@/lib/cvMap";
 import { USE_MOCK_API } from "@/config/env";
 import { ROUTES } from "@/config/routes";
 import { useAuthStore } from "@/store/authStore";
 import { toast } from "@/store/toastStore";
 
-const STAGES = [{ value: "", label: "All application stages" }, ...APPLICATION_STATUSES];
+const STAGES = [{ value: "", label: "All application stages" }, ...STATUS_OPTIONS];
 /** How often the progress endpoint is asked again while a run is working. */
 const POLL_MS = 4000;
 const NO_FILTERS = { status: "", analysisStatus: "", minScore: "" };

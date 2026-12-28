@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ChevronDown, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import AuthNotice from "@/components/auth/AuthNotice";
 import FieldError from "@/components/auth/FieldError";
 import AuthLayout from "@/components/layout/AuthLayout";
 import AuthField from "@/components/shared/AuthField";
+import Select from "@/components/shared/pick/Select";
 import { invitationsApi } from "@/api/invitationsApi";
 import { useCountdown } from "@/hooks/useCountdown";
 import { INDUSTRIES } from "@/lib/industries";
@@ -88,13 +89,7 @@ export default function ResubmitCompanyPage() {
         <AuthField label="Company name" autoComplete="organization" value={form.companyName} onChange={(e) => set("companyName", e.target.value)} error={errors.companyName} />
         <div>
           <label htmlFor="resubmit-industry" className="mb-2 block">Industry</label>
-          <div className="relative">
-            <select id="resubmit-industry" value={form.industry} onChange={(e) => set("industry", e.target.value)} aria-invalid={errors.industry ? "true" : undefined} className="field cursor-pointer appearance-none pr-12">
-              <option value="">Select an industry</option>
-              {INDUSTRIES.map((i) => <option key={i} value={i}>{i}</option>)}
-            </select>
-            <ChevronDown size={20} strokeWidth={1.75} aria-hidden className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-ink" />
-          </div>
+          <Select id="resubmit-industry" value={form.industry} onChange={(value) => set("industry", value)} options={INDUSTRIES} placeholder="Select an industry" searchLabel="Search industries" invalid={Boolean(errors.industry)} />
           <FieldError>{errors.industry}</FieldError>
         </div>
         <AuthField label="Your full name" autoComplete="name" value={form.fullName} onChange={(e) => set("fullName", e.target.value)} error={errors.fullName} />

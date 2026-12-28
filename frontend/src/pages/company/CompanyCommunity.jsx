@@ -66,14 +66,7 @@ export default function CompanyCommunity() {
         <Reveal>
           <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
             <p className="shrink-0 text-[13.5px] font-semibold text-ink">Role to share</p>
-            <select
-              value={shareJob}
-              onChange={(e) => setShareJob(e.target.value)}
-              aria-label="Role to share"
-              className="field !h-10 min-w-0 flex-1 cursor-pointer !text-[13.5px]"
-            >
-              {openJobs.map((j) => <option key={j.id} value={j.id}>{j.title}{j.location ? ` · ${j.location}` : ""}</option>)}
-            </select>
+            <Select label="Role to share" value={shareJob} onChange={setShareJob} options={openJobs.map((j) => ({ value: j.id, label: j.title, hint: j.location || undefined }))} searchLabel="Search roles" className="min-w-0 flex-1" />
             <p className="shrink-0 text-[12.5px] text-stone-500">Copy a ready-made post for any community below.</p>
           </Card>
         </Reveal>

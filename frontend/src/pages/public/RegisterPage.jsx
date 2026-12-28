@@ -3,7 +3,7 @@
 // Company:   Account → Company Info
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ChevronDown, ImagePlus } from "lucide-react";
+import { ImagePlus } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { USE_MOCK_API } from "@/config/env";
 import { ROLE_CATEGORIES } from "@/data/rolesData";
@@ -19,6 +19,7 @@ import SkillPicker from "@/components/auth/SkillPicker";
 import StepBar from "@/components/auth/StepBar";
 import AuthLayout from "@/components/layout/AuthLayout";
 import AuthField from "@/components/shared/AuthField";
+import Select from "@/components/shared/pick/Select";
 import ColorField from "@/components/shared/ColorField";
 import LiquidWait from "@/components/shared/LiquidWait";
 import { DEFAULT_COLORS } from "@/lib/brandTheme";
@@ -285,19 +286,7 @@ export default function RegisterPage() {
 
       <div>
         <label htmlFor="industry" className="mb-2 block">Industry</label>
-        <div className="relative">
-          <select
-            id="industry"
-            value={form.industry}
-            onChange={(e) => upd("industry", e.target.value)}
-            aria-invalid={errors.industry ? "true" : undefined}
-            className={`field cursor-pointer appearance-none pr-12 ${form.industry ? "" : "!text-[var(--grey-500)]"}`}
-          >
-            <option value="">Select an industry</option>
-            {INDUSTRIES.map((i) => <option key={i} value={i} className="text-ink">{i}</option>)}
-          </select>
-          <ChevronDown size={20} strokeWidth={1.75} aria-hidden className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-ink" />
-        </div>
+        <Select id="industry" value={form.industry} onChange={(value) => upd("industry", value)} options={INDUSTRIES} placeholder="Select an industry" searchLabel="Search industries" invalid={Boolean(errors.industry)} />
         <FieldError>{errors.industry}</FieldError>
       </div>
 

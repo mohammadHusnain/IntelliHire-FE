@@ -457,6 +457,42 @@
   .field[aria-invalid='true'] { border-color: var(--danger); }
   .field[aria-invalid='true']:focus { box-shadow: 0 0 0 4px rgba(220,38,38,0.12); }
   .field-icon { padding-left: 42px; }
+  .field:disabled { cursor: not-allowed; border-color: #E7E5E4; background: #F5F5F4; color: #57534E; }
+
+  /* Drop-downs, suggestions and calendars: components/shared/pick. One look on every page, in every browser. */
+  .pick { display: flex; align-items: center; gap: 8px; padding-right: 12px; text-align: left; cursor: pointer; }
+  .pick-blank { color: #78716C; }
+  .pick-arrow { flex-shrink: 0; color: #78716C; transition: transform 150ms; }
+  .pick[aria-expanded="true"] .pick-arrow { transform: rotate(180deg); }
+  .pick-pop {
+    position: fixed; z-index: 160; display: flex; flex-direction: column; overflow: hidden;
+    border: 1px solid var(--line); border-radius: 12px; background: #FFFFFF;
+    box-shadow: 0 1px 2px rgb(13 13 13 / 0.05), 0 16px 40px -12px rgb(13 13 13 / 0.22);
+    font: 400 14px/20px var(--font-ui); letter-spacing: 0; color: #44403C;
+    animation: pickDown 130ms var(--ease-premium);
+  }
+  .pick-pop[data-up="true"] { animation-name: pickUp; }
+  .pick-list { position: relative; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px; }
+  .pick-group { padding: 10px 10px 4px; font-size: 13px; line-height: 18px; color: #78716C; }
+  .pick-option { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 7px 10px; border-radius: 8px; cursor: pointer; user-select: none; }
+  .pick-option[data-active] { background: #F5F5F4; color: #0D0D0D; }
+  .pick-option[aria-selected="true"] { font-weight: 500; color: #0D0D0D; }
+  .pick-option[aria-disabled] { cursor: not-allowed; opacity: 0.5; }
+  .pick-search { display: flex; flex-shrink: 0; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-bottom: 1px solid var(--line); }
+  .pick-search input { min-width: 0; flex: 1; height: 100%; border: 0; background: none; color: #0D0D0D; }
+  .pick-search input::placeholder { color: #78716C; }
+  .pick-pop .pick-search input[type="text"]:focus-visible { outline: none; box-shadow: none; }
+  .pick-calendar { overflow-y: auto; }
+  .pick-day { height: 36px; border-radius: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  @media (max-width: 767px), (pointer: coarse) {
+    .pick-pop, .pick-search input { font-size: 16px; }
+    .pick-option { min-height: 44px; }
+    .pick-day { height: 40px; }
+  }
+  /* The browser's own calendar button gives way to ours. */
+  .date-input { padding-right: 40px; }
+  .date-input::-webkit-calendar-picker-indicator { display: none; }
+  .date-input[data-empty] { color: #78716C; }
 
   .animate-saved { animation: savedFlash 1800ms var(--ease-premium) forwards; }
   .animate-step-next { animation: stepNext 420ms var(--ease-premium) both; }
@@ -467,6 +503,8 @@
 
 @layer utilities {
 
+  @keyframes pickDown { from { opacity: 0; transform: translateY(-4px); } }
+  @keyframes pickUp { from { opacity: 0; transform: translateY(4px); } }
   @keyframes fadeIn {
     from { opacity: 0; }
     to   { opacity: 1; }

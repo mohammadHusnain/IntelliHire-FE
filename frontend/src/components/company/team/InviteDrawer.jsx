@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { Drawer, FormField } from "@/components/app/primitives";
+import { Drawer, FormField, Select } from "@/components/app/primitives";
 import { companyApi } from "@/api/companyApi";
 import { MEMBER_ROLES } from "@/lib/companyMap";
 import { toast } from "@/store/toastStore";
@@ -36,15 +36,16 @@ export default function InviteDrawer({ onSent, onClose }) {
     }
   };
 
+  const set = (key, value) => {
+    setForm((f) => ({ ...f, [key]: value }));
+    setErrors((er) => ({ ...er, [key]: "", form: "" }));
+  };
   const props = (key) => ({
     id: `invite-${key}`,
     value: form[key],
     "aria-invalid": errors[key] ? "true" : undefined,
     className: "field",
-    onChange: (e) => {
-      setForm((f) => ({ ...f, [key]: e.target.value }));
-      setErrors((er) => ({ ...er, [key]: "", form: "" }));
-    },
+    onChange: (e) => set(key, e.target.value),
   });
   const field = (key) => ({ htmlFor: `invite-${key}`, error: errors[key] });
 
@@ -64,10 +65,7 @@ export default function InviteDrawer({ onSent, onClose }) {
         <FormField label="Full name" {...field("fullName")}><input {...props("fullName")} autoComplete="off" autoFocus /></FormField>
         <FormField label="Work email" {...field("email")}><input {...props("email")} type="email" autoComplete="off" /></FormField>
         <FormField label="Role" {...field("role")}>
-          <select {...props("role")} className="field cursor-pointer">
-            {MEMBER_ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-          </select>
-          <p className="mt-2 text-[13px] leading-5 text-stone-500">{MEMBER_ROLES.find((r) => r.value === form.role)?.hint}.</p>
+          <Select id="invite-role" value={form.role} onChange={(value) => set("role", value)} options={MEMBER_ROLES} invalid={Boolean(errors.role)} />
         </FormField>
         <FormField label="Job title" aside="Optional" {...field("jobTitle")}><input {...props("jobTitle")} maxLength={100} /></FormField>
         {errors.form && <p role="alert" className="text-[13px] text-red-700">{errors.form}</p>}

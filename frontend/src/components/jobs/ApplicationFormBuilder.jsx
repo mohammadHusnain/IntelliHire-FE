@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
-import { ActionDialog, FormField, FormSection, Notice } from "@/components/app/primitives";
+import { ActionDialog, FormField, FormSection, Notice, Select } from "@/components/app/primitives";
 import { jobFieldsApi } from "@/api/jobFieldsApi";
 import { LIMITS, blankFieldForm, fieldBody, fieldProblems, fieldTypeLabel, formFromField, isChoiceType, isTextType, mapFieldErrors, FIELD_TYPES } from "@/lib/jobMap";
 import { toast } from "@/store/toastStore";
@@ -177,9 +177,15 @@ export default function ApplicationFormBuilder({ job: given, canEdit, onChanged 
           </FormField>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <FormField label="Answer type" htmlFor="q-type" error={editor.errors.type}>
-              <select id="q-type" value={form.type} disabled={editingLocked} onChange={(e) => setEditor((s) => ({ ...s, form: { ...s.form, type: e.target.value, options: isChoiceType(e.target.value) ? s.form.options : [], maxLength: isTextType(e.target.value) ? s.form.maxLength : "" }, errors: { ...s.errors, type: "" } }))} className="field cursor-pointer">
-                {FIELD_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-              </select>
+              <Select
+                id="q-type"
+                value={form.type}
+                disabled={editingLocked}
+                invalid={Boolean(editor.errors.type)}
+                onChange={(type) => setEditor((s) => ({ ...s, form: { ...s.form, type, options: isChoiceType(type) ? s.form.options : [], maxLength: isTextType(type) ? s.form.maxLength : "" }, errors: { ...s.errors, type: "" } }))}
+                options={FIELD_TYPES}
+                search={false}
+              />
               {editingLocked && <p className="mt-1.5 text-[13px] leading-5 text-stone-500">The type can&apos;t change once applications exist.</p>}
             </FormField>
             {isTextType(form.type) && (

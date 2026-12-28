@@ -83,9 +83,7 @@ function EditDialog({ community, onSave, onClose }) {
           <AuthField label="Name" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} error={errors.name} placeholder="e.g. Frontend Developers Pakistan" />
           <div>
             <label htmlFor="cat" className="mb-1.5 block text-[13px] font-medium text-stone-700">Category</label>
-            <select id="cat" value={form.category} onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))} className="field cursor-pointer">
-              {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-            </select>
+            <Select id="cat" value={form.category} onChange={(category) => setForm((f) => ({ ...f, category }))} options={CATEGORIES} />
           </div>
           <div>
             <label htmlFor="desc" className="mb-1.5 block text-[13px] font-medium text-stone-700">Description</label>

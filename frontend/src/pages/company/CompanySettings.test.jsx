@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { offered } from "@/test/utils";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { server } from "@/test/server";
 import { apiCompanyProfile, detail, json, route } from "@/test/fixtures";
@@ -94,12 +95,13 @@ function mountProfile({ memberRole = "admin", profile = apiCompanyProfile({ head
 }
 
 describe("CompanySettings: company profile (real API)", () => {
-  it("shows the server profile and the backend's company sizes", () => {
+  it("shows the server profile and the backend's company sizes", async () => {
     mountProfile();
     expect(screen.getByLabelText("Company name")).toHaveValue("Acme");
     expect(screen.getByLabelText("Location")).toHaveValue("Lahore");
-    expect(screen.getByLabelText("Team size")).toHaveValue("11-50");
-    expect(screen.getByRole("option", { name: "1,000+ employees" })).toBeInTheDocument();
+    const size = screen.getByLabelText("Team size");
+    expect(size).toHaveTextContent("11–50 employees");
+    expect(await offered(userEvent.setup(), size)).toContain("1,000+ employees");
     expect(screen.getByLabelText("Contact phone")).toHaveValue("+92 300 1234567");
   });
 

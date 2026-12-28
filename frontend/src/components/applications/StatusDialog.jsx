@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { Dialog, FormField } from "@/components/app/primitives";
-import { APPLICATION_STATUSES, LIMITS, statusLabel } from "@/lib/applicationMap";
+import { Dialog, FormField, Select } from "@/components/app/primitives";
+import { LIMITS, STATUS_OPTIONS, statusLabel } from "@/lib/applicationMap";
 import { DECISION_STATUSES } from "@/api/applicationsApi";
 
 /**
@@ -15,7 +15,7 @@ export default function StatusDialog({ title, current = null, initial = "", coun
   const [notify, setNotify] = useState(true);
   const decision = DECISION_STATUSES.includes(status);
   const [local, setLocal] = useState("");
-  const options = APPLICATION_STATUSES.filter((s) => s.value !== current);
+  const options = STATUS_OPTIONS.filter((s) => s.value !== current);
 
   const submit = (e) => {
     e.preventDefault();
@@ -31,10 +31,7 @@ export default function StatusDialog({ title, current = null, initial = "", coun
       {current && <p className="mt-1 text-[14px] text-stone-600">Now: {statusLabel(current)}</p>}
       <div className="mt-5 space-y-5">
         <FormField label={count > 1 ? `New status for ${count} candidates` : "New status"} htmlFor="status-new">
-          <select id="status-new" value={status} onChange={(e) => { setStatus(e.target.value); setLocal(""); }} aria-invalid={message ? "true" : undefined} className="field cursor-pointer" autoFocus>
-            <option value="">Choose…</option>
-            {options.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-          </select>
+          <Select id="status-new" value={status} onChange={(value) => { setStatus(value); setLocal(""); }} options={options} placeholder="Select a status" invalid={Boolean(message)} autoFocus />
         </FormField>
         <FormField label="Note (optional, kept in the history)" htmlFor="status-note" aside={`${note.length}/${LIMITS.statusNote}`}>
           <textarea id="status-note" rows={3} maxLength={LIMITS.statusNote} value={note} onChange={(e) => setNote(e.target.value)} className="field !h-auto resize-none py-3" />

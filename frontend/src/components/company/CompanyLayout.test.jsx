@@ -142,7 +142,9 @@ describe("CompanyLayout: the company logo", () => {
     // A logo that cannot be loaded gives way to the initials instead of a broken picture.
     fireEvent.error(screen.getByRole("button", { name: "Account menu" }).querySelector("img"));
     expect(screen.getByRole("button", { name: "Account menu" }).querySelector("img")).toBeNull();
-    expect(screen.getByRole("button", { name: "Account menu" })).toHaveTextContent("A");
+    expect(screen.getByRole("button", { name: "Account menu" })).toHaveTextContent("Acme"); // the company, not the person
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    expect(screen.getByText(useAuthStore.getState().user.email)).toBeInTheDocument(); // the person, one click away
     fireEvent.error(screen.getByRole("link", { name: "Acme dashboard" }).querySelector("img"));
     expect(screen.queryByRole("link", { name: "Acme dashboard" })).not.toBeInTheDocument();
     expect(screen.queryByText("Powered by")).not.toBeInTheDocument();

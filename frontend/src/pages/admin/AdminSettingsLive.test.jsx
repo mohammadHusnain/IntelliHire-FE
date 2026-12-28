@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { server } from "@/test/server";
+import { choose } from "@/test/utils";
 import { apiAiSettings, apiPromptVersion, json, paged, route } from "@/test/fixtures";
 import { setTokens } from "@/api/tokenStorage";
 import { useAuthStore } from "@/store/authStore";
@@ -177,7 +178,7 @@ describe("AdminSettingsLive: the announcement", () => {
     ] });
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText(/message/i), "Maintenance tonight.");
-    await user.selectOptions(screen.getByLabelText(/shown to/i), "candidate");
+    await choose(user, screen.getByLabelText(/shown to/i), "candidate");
     await user.click(screen.getByRole("button", { name: "Turn on" }));
     await waitFor(() => expect(body).toEqual({ enabled: true, text: "Maintenance tonight.", tone: "info", audience: "candidate" }));
   });

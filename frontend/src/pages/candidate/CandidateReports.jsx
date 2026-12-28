@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
-  ArrowUpDown,
   ChevronRight,
   Download,
   FileBarChart2,
@@ -14,7 +13,7 @@ import {
   SearchX,
   X,
 } from "lucide-react";
-import { Badge, Card, CardHeader, EmptyState, PageHeader, ScoreRing, Segmented, StatStrip, StatTile, TrendChart } from "@/components/app/primitives";
+import { Badge, Card, CardHeader, EmptyState, PageHeader, ScoreRing, Segmented, Select, StatStrip, StatTile, TrendChart } from "@/components/app/primitives";
 import Reveal from "@/components/shared/Reveal";
 import { useCandidateRecord } from "@/store/candidateStore";
 import {
@@ -253,10 +252,7 @@ export default function CandidateReports() {
             }
           />
           <div className="mt-4 md:hidden">
-            <select value={metric} onChange={(e) => setMetric(e.target.value)} className="field !h-10 !text-[14px]" aria-label="Chart metric">
-              <option value="overall">Overall</option>
-              {Object.keys(DIMENSION_LABEL).map((k) => <option key={k} value={k}>{DIMENSION_LABEL[k]}</option>)}
-            </select>
+            <Select label="Chart metric" value={metric} onChange={setMetric} options={[{ value: "overall", label: "Overall" }, ...Object.entries(DIMENSION_LABEL).map(([value, label]) => ({ value, label }))]} />
           </div>
           <div className="mt-6">
             <TrendChart key={metric} points={chartPoints} height={210} />
@@ -290,13 +286,7 @@ export default function CandidateReports() {
               options={[{ value: "all", label: "All" }, { value: "general", label: "General" }, { value: "technical", label: "Technical" }, { value: "role-specific", label: "Role" }]}
             />
           </div>
-          <label className="relative">
-            <span className="sr-only">Sort</span>
-            <ArrowUpDown size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
-            <select value={sort} onChange={(e) => setSort(e.target.value)} className="h-10 cursor-pointer appearance-none rounded-xl border border-[var(--line)] bg-white pl-8 pr-4 text-[13px] font-semibold text-stone-600 outline-none transition-colors hover:border-stone-300 focus:border-brand">
-              {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-            </select>
-          </label>
+          <Select sort label="Sort" value={sort} onChange={setSort} options={Object.entries(SORTS).map(([value, s]) => ({ value, label: s.label }))} className="!w-auto min-w-[168px]" />
           <Segmented
             size="sm"
             ariaLabel="View"

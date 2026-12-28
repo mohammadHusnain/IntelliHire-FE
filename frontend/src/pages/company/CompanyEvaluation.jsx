@@ -10,14 +10,14 @@ import { evaluationApi } from "@/api/evaluationApi";
 import { jobsApi } from "@/api/jobsApi";
 import { useRemote } from "@/hooks/useRemote";
 import { useAuthStore } from "@/store/authStore";
-import { APPLICATION_STATUSES, statusLabel } from "@/lib/applicationMap";
+import { STATUS_OPTIONS, statusLabel } from "@/lib/applicationMap";
 import { downloadFile, toCsv } from "@/lib/csv";
 import { COMPARE_MAX, PARTIAL_OPTIONS, POLICIES, STAGE_OPTIONS, WEIGHTS, canEditWeights } from "@/lib/evaluationMap";
 import { ROUTES } from "@/config/routes";
 
 const EMPTY_ROWS = [];
 const NO_FILTERS = { status: "", stage: "", partial: "", minScore: "", maxScore: "" };
-const STATUSES = [{ value: "", label: "All statuses" }, ...APPLICATION_STATUSES];
+const STATUSES = [{ value: "", label: "All statuses" }, ...STATUS_OPTIONS];
 const labelOf = (options, value) => options.find((o) => o.value === value)?.label;
 
 /** The candidates of one role by their total score: what each stage gave, who to compare, and the decision. */

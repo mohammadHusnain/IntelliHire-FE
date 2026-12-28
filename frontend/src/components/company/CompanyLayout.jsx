@@ -169,7 +169,8 @@ export default function CompanyLayout() {
           <>
             {!USE_MOCK_API && <ServerNotifications emptyText="You are all caught up." />}
             <UserMenu
-              user={{ name: p.ownerName, logo: p.logo, email: USE_MOCK_API ? p.email : account?.email || p.email }}
+              company={{ name: p.companyName, logo: p.logo }}
+              user={{ name: p.ownerName, email: USE_MOCK_API ? p.email : account?.email || p.email }}
               links={[{ icon: Briefcase, label: "Company settings", to: ROUTES.COMPANY.SETTINGS }]}
               onLogout={logout}
             />

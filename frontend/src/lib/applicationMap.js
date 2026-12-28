@@ -12,6 +12,8 @@ export const APPLICATION_STATUSES = [
   { value: "on_hold", label: "On hold", tone: "neutral", hint: "Paused" },
   { value: "rejected", label: "Rejected", tone: "danger", hint: "Not proceeding" },
 ];
+/** The same seven for a drop-down. */
+export const STATUS_OPTIONS = APPLICATION_STATUSES.map(({ value, label, tone }) => ({ value, label, tone }));
 export const statusLabel = (value) => APPLICATION_STATUSES.find((s) => s.value === value)?.label ?? value ?? "";
 export const statusTone = (value) => APPLICATION_STATUSES.find((s) => s.value === value)?.tone ?? "neutral";
 
