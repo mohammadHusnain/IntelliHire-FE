@@ -62,7 +62,7 @@ const PROFILE_FIELDS = {
   location: "headquarters",
   phone: "contact_phone",
 };
-export const COMPANY_FIELD_TO_FORM = { ...Object.fromEntries(Object.entries(PROFILE_FIELDS).map(([form, field]) => [field, form])), logo: "logo" };
+export const COMPANY_FIELD_TO_FORM = { ...Object.fromEntries(Object.entries(PROFILE_FIELDS).map(([form, field]) => [field, form])), logo: "logo", full_name: "ownerName" };
 
 /** Only the fields that differ from `base`, under their backend names. */
 export function changedCompanyFields(draft, base) {

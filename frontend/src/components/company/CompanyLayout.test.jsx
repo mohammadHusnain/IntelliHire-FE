@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { server } from "@/test/server";
@@ -103,5 +103,39 @@ describe("CompanyLayout: the sidebar review badge", () => {
     await screen.findByText("DASH");
     expect(screen.queryByText("7")).not.toBeInTheDocument();
     expect(screen.queryByText("0")).not.toBeInTheDocument();
+  });
+});
+
+describe("CompanyLayout: the company logo", () => {
+  it("shows a new logo in the sidebar and the header at once, and the initials when there is none", async () => {
+    setTokens({ access: "a", refresh: "r" });
+    const account = { id: "u1", role: "company", status: "active", name: "Ali", email: "ali@acme.example", memberRole: "admin", companyStatus: "approved" };
+    useAuthStore.setState({ isAuthenticated: true, isInitialized: true, user: account });
+    const save = (logo) => useCompanyStore.getState().actions.hydrateProfile(account, { companyName: "Acme", ownerName: "Ali", email: "o@acme.example", logo });
+    save(null);
+    server.use(route.get("/jobs/", () => paged([])), route.get("/notifications/unread-count/", () => json({ count: 0 })));
+    const { container } = render(
+      <MemoryRouter initialEntries={["/company/dashboard"]}>
+        <Routes>
+          <Route element={<CompanyLayout />}>
+            <Route path="/company/dashboard" element={<div>DASH</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+    await screen.findByText("DASH");
+    const logos = (src) => container.querySelectorAll(`img[src="${src}"]`);
+    expect(logos("/media/one.png")).toHaveLength(0);
+
+    act(() => save("/media/one.png"));
+    expect(logos("/media/one.png").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole("button", { name: "Account menu" }).querySelector("img")).toHaveAttribute("src", "/media/one.png");
+
+    act(() => save("/media/two.png"));
+    expect(logos("/media/one.png")).toHaveLength(0);
+    // A logo that cannot be loaded gives way to the initials instead of a broken picture.
+    fireEvent.error(screen.getByRole("button", { name: "Account menu" }).querySelector("img"));
+    expect(screen.getByRole("button", { name: "Account menu" }).querySelector("img")).toBeNull();
+    expect(screen.getByRole("button", { name: "Account menu" })).toHaveTextContent("A");
   });
 });
