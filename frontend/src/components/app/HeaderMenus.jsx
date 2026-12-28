@@ -4,10 +4,16 @@ import { Bell, CheckCheck, LogOut } from "lucide-react";
 import useDismiss from "@/hooks/useDismiss";
 import { initials, relativeTime } from "@/lib/candidateStats";
 
-/** tone="dark" is a company or an admin, everyone else is a person. */
-export function Avatar({ name, photo, size = 36, className = "", tone = "person" }) {
-  return photo ? (
-    <img src={photo} alt="" width={size} height={size} className={`shrink-0 rounded-full object-cover ${className}`} style={{ width: size, height: size }} />
+/**
+ * tone="dark" is a company or an admin, everyone else is a person. `photo` is a person (a circle, cropped to fill);
+ * `logo` is a company (a rounded square, never cropped). A picture that cannot be loaded gives way to the initials.
+ */
+export function Avatar({ name, photo, logo, size = 36, className = "", tone = "person" }) {
+  const [broken, setBroken] = useState(null);
+  const src = logo || photo;
+  const shape = logo ? "rounded-[10px] bg-white object-contain ring-1 ring-[var(--line)]" : "rounded-full object-cover";
+  return src && src !== broken ? (
+    <img src={src} alt="" width={size} height={size} onError={() => setBroken(src)} className={`shrink-0 ${shape} ${className}`} style={{ width: size, height: size }} />
   ) : (
     <span
       className={`flex shrink-0 items-center justify-center rounded-full font-medium ${tone === "dark" ? "bg-[#292524] text-white" : "bg-[#E7E2DB] text-ink"} ${className}`}
@@ -121,13 +127,13 @@ export function UserMenu({ user, links = [], onLogout, tone }) {
         aria-expanded={open}
         className="touch relative flex items-center gap-2 rounded-full p-1 transition-colors hover:bg-stone-100 sm:pr-3"
       >
-        <Avatar name={user.name} photo={user.photo} size={32} tone={tone} />
+        <Avatar name={user.name} photo={user.photo} logo={user.logo} size={32} tone={tone} />
         <span className="hidden max-w-[120px] truncate text-[14px] font-medium text-ink sm:block">{user.name.split(" ")[0]}</span>
       </button>
       {open && (
         <div className="animate-fade-in-up absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-[var(--line)] bg-white shadow-float">
           <div className="flex items-center gap-3 border-b border-[var(--line)] p-4">
-            <Avatar name={user.name} photo={user.photo} size={40} tone={tone} />
+            <Avatar name={user.name} photo={user.photo} logo={user.logo} size={40} tone={tone} />
             <div className="min-w-0">
               <p className="truncate text-[14px] font-semibold text-ink">{user.name}</p>
               <p className="truncate text-[12px] text-stone-500">{user.email}</p>

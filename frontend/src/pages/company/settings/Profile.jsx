@@ -16,6 +16,7 @@ export default function Profile({ canEdit, draft, setDraft, saved, onSaved }) {
   const record = useCompanyRecord();
   const { updateProfile, hydrateProfile } = useCompanyActions();
   const account = useAuthStore((s) => s.user);
+  const updateMe = useAuthStore((s) => s.updateMe);
   const logoInput = useRef(null);
   const [logoBusy, setLogoBusy] = useState(false);
   const [errors, setErrors] = useState({});
@@ -27,9 +28,20 @@ export default function Profile({ canEdit, draft, setDraft, saved, onSaved }) {
     if (errors[key]) setErrors((e) => ({ ...e, [key]: "" }));
   };
 
+  // The name belongs to the person's own account, everything else to the company. The header and the sidebar follow at once.
+  const saveName = async () => {
+    const fullName = draft.ownerName.trim();
+    if (fullName === record.profile.ownerName) return account;
+    const me = await updateMe({ fullName });
+    if (!me.success) throw Object.assign(new Error(me.error), { fieldErrors: { full_name: me.fieldErrors?.full_name || [me.error] } });
+    hydrateProfile(me.user, { ownerName: me.user.name });
+    return me.user;
+  };
+
   const save = async () => {
     const found = {};
     if (draft.companyName.trim().length < 2) found.companyName = "Company name is required";
+    if (!USE_MOCK_API && !draft.ownerName?.trim()) found.ownerName = "Your name is required";
     if (draft.website && !isWebsite(draft.website)) found.website = "Enter a full URL, including https://";
     setErrors(found);
     if (Object.keys(found).length || saving) return;
@@ -39,8 +51,11 @@ export default function Profile({ canEdit, draft, setDraft, saved, onSaved }) {
         await new Promise((r) => setTimeout(r, 400));
         updateProfile(draft);
       } else {
+        const me = await saveName();
         const changes = changedCompanyFields(draft, record.profile);
-        if (Object.keys(changes).length) hydrateProfile(account, await companyApi.saveProfile(changes, account));
+        const profile = Object.keys(changes).length ? await companyApi.saveProfile(changes, me) : { ownerName: me.name };
+        hydrateProfile(me, profile);
+        setDraft((d) => ({ ...d, ...profile }));
       }
       onSaved();
       toast({ title: "Company profile saved", message: "Candidates see this on your roles." });
@@ -58,7 +73,8 @@ export default function Profile({ canEdit, draft, setDraft, saved, onSaved }) {
     try {
       const profile = await action();
       hydrateProfile(account, profile);
-      setDraft((d) => ({ ...d, logo: profile.logo }));
+      // The server counts the logo in how complete the profile is: keep both, or the form would look unsaved.
+      setDraft((d) => ({ ...d, logo: profile.logo, completion: profile.completion }));
       toast(done);
     } catch (error) {
       toast({ type: "error", title: failed, message: error.fieldErrors?.logo?.[0] || error.message });
@@ -99,8 +115,8 @@ export default function Profile({ canEdit, draft, setDraft, saved, onSaved }) {
         )}
         <div className="grid gap-6 sm:grid-cols-2">
           {field("companyName")}
-          <FormField label="Owner" htmlFor="owner" aside={USE_MOCK_API ? undefined : "Your account name"}>
-            <input id="owner" value={draft.ownerName || ""} onChange={(e) => set("ownerName", e.target.value)} readOnly={!USE_MOCK_API} disabled={USE_MOCK_API && !canEdit} className="field" />
+          <FormField label={USE_MOCK_API ? "Owner" : "Your name"} htmlFor="owner" error={errors.ownerName} aside={USE_MOCK_API ? undefined : "Shown in the header"}>
+            <input id="owner" value={draft.ownerName || ""} maxLength={150} autoComplete="name" onChange={(e) => set("ownerName", e.target.value)} disabled={!canEdit} aria-invalid={errors.ownerName ? "true" : undefined} className="field" />
           </FormField>
           {field("industry")}
           {field("companySize")}

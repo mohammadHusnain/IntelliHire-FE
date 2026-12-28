@@ -141,14 +141,14 @@ export default function CompanyLayout() {
         ) : null
       }
       renderSidebarBottom={() =>
-        p && <SidebarUserCard avatar={<Avatar name={p.companyName} size={36} tone="dark" />} name={p.companyName} subtitle={p.ownerName} />
+        p && <SidebarUserCard avatar={<Avatar name={p.companyName} logo={p.logo} size={36} tone="dark" />} name={p.companyName} subtitle={p.ownerName} />
       }
       headerActions={
         p && (
           <>
             {!USE_MOCK_API && <ServerNotifications emptyText="You are all caught up." />}
             <UserMenu
-              user={{ name: p.ownerName, email: USE_MOCK_API ? p.email : account?.email || p.email }}
+              user={{ name: p.ownerName, logo: p.logo, email: USE_MOCK_API ? p.email : account?.email || p.email }}
               links={[{ icon: Briefcase, label: "Company settings", to: ROUTES.COMPANY.SETTINGS }]}
               onLogout={logout}
             />
