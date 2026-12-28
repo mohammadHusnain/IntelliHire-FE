@@ -1,5 +1,6 @@
 """Who hears about what: HR notifications and the candidate's invitation. Ids and codes only in payloads and events."""
 from apps.common.choices import MemberRole, UserStatus
+from apps.common.email_design import button, compose, facts, note, steps, text, when
 from apps.common.mail import send_email_on_commit
 from apps.Module2_CompanyManagement.models import CompanyMember
 from apps.Module5_Foundation.notifications import notify, notify_many
@@ -51,27 +52,62 @@ def notify_hr(session, kind, title, body=""):
     )  # fmt: skip
 
 
+def interview_blocks(session, raw_token):
+    """What a candidate needs before starting, the same in the invitation and in the reminder."""
+    from .kinds import rules_for
+
+    minutes = estimated_minutes(session)
+    length = f"about {minutes} minute{'' if minutes == 1 else 's'}"
+    if getattr(rules_for(session.kind), "live", False):
+        format_name, how = "Spoken call", [
+            "You talk with an AI interviewer. Speak naturally and it replies out loud.",
+            f"It takes {length} and ends by itself when the time is up.",
+            "You need a working microphone and a quiet place. Headphones help. You do not need an account.",
+            "What you say is transcribed for the hiring team. A person reviews the result.",
+        ]
+    else:
+        format_name, how = f"{session.question_target} written questions", [
+            "You read each question and type your answer.",
+            f"It takes {length}. You can pause and come back with the same link.",
+            "You do not need an account.",
+        ]
+    return [
+        button("Start the interview", interview_url(raw_token)),
+        facts(
+            ("Role", session.role_title),
+            ("Company", session.application.job.company.name),
+            ("Format", format_name),
+            ("Time needed", length.capitalize()),
+            ("Please start before", when(session.expires_at)),
+        ),
+        steps("How it works", *how),
+    ]
+
+
 def send_invitation(session, raw_token):
     """The only place the raw token is used: the link in the candidate's email (marked sensitive, wiped after sending)."""
     application = session.application
     company = application.job.company.name
-    deadline = session.expires_at.strftime("%d %B %Y, %H:%M UTC")
+    kind = session.get_kind_display().lower()
     send_email_on_commit(
         to=application.email,
-        subject=f"Your {session.get_kind_display().lower()} interview for {session.role_title} at {company}",
-        body=(
-            f"Hello {application.full_name},\n\n"
-            f"{company} would like to invite you to a {session.get_kind_display().lower()} interview for {session.role_title}.\n\n"
-            f"Start here: {interview_url(raw_token)}\n"
-            f"Please start before: {deadline}\n\n"
-            f"What to expect: about {estimated_minutes(session)} minutes and {session.question_target} questions. You type your "
-            "answers, you can pause and come back with the same link, and no account is needed. "
-            f"{AI_DISCLAIMER}\n\n"
-            "This link is private. Please do not share it.\n"
-        ),
+        subject=f"Your {kind} interview for {session.role_title} at {company}",
         kind="interview_invitation",
         sensitive=True,
         related=session,
+        **compose(
+            heading="Your interview invitation",
+            name=application.full_name,
+            preview=f"{session.role_title} at {company}. Please start before {when(session.expires_at)}.",
+            blocks=[
+                text(f"{company} would like to invite you to a {kind} interview for {session.role_title}. You can start whenever you are ready."),
+                *interview_blocks(session, raw_token),
+                note("How AI is used", AI_DISCLAIMER),
+                note("Keep this link private", "It opens your interview. Please do not share it."),
+            ],
+            company=company,
+            reason=f"You received this email because you applied for a job at {company}.",
+        ),
     )
     if session.candidate_user_id:
         notify(

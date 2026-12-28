@@ -8,11 +8,11 @@ from django.utils.text import slugify
 
 from apps.common.choices import CompanyStatus, MemberRole, UserRole, UserStatus
 from apps.common.errors import ApiError
-from apps.common.mail import send_email_on_commit
 from apps.Module2_CompanyManagement.models import CompanyMember
 from apps.Module5_Foundation.events import log_event
 from apps.Module5_Foundation.notifications import notify, notify_many, notify_platform_admins, preference_enabled_user_ids
 
+from .. import emails
 from ..models import (
     Community,
     CommunityInvitation,
@@ -122,10 +122,7 @@ def remove(community, user, reason):
         email_ids = _community_email_ids(member_ids)
         for member in members:
             if member.user_id in email_ids:
-                send_email_on_commit(
-                    to=member.user.email, subject=f"{community.name} is no longer available",
-                    body=f"Hello {member.user.full_name},\n\nThe community {community.name} by {community.company.name} has been closed and is no longer available.\n", kind="community_removed",
-                )
+                emails.send_community_removed(member.user, community)
         log_event("community.removed", actor=user, company=community.company_id, target=community, summary="Community removed", metadata={"members": len(members)})
         publish(community_group(community.pk), "community.removed", {"community_id": community.pk})
 
@@ -162,10 +159,7 @@ def remove_member(community, user_id, staff, reason):
         if membership.user_id in _community_notice_ids([membership.user_id]):
             notify(membership.user, "community_member_removed", f"You were removed from {community.name}", reason[:500], payload={"community_id": str(community.pk)})
         if membership.user_id in _community_email_ids([membership.user_id]):
-            send_email_on_commit(
-                to=membership.user.email, subject=f"You were removed from {community.name}",
-                body=f"Hello {membership.user.full_name},\n\nYou are no longer a member of {community.name} by {community.company.name}.\nReason: {reason}\n", kind="community_member_removed",
-            )
+            emails.send_member_removed(membership.user, community, reason)
         log_event("community.member_removed", actor=staff, company=community.company_id, target=community, summary="Member removed")
         publish(user_group(membership.user_id), "membership.revoked", {"community_id": community.pk})
 
@@ -220,10 +214,7 @@ def approve(request, staff):
         if request.user_id in _community_notice_ids([request.user_id]):
             notify(request.user, "community_join_approved", f"You joined {community.name}", link=candidate_link(community), payload={"community_id": str(community.pk)})
         if request.user_id in _community_email_ids([request.user_id]):
-            send_email_on_commit(
-                to=request.user.email, subject=f"Welcome to {community.name}",
-                body=f"Hello {request.user.full_name},\n\nYour request to join {community.name} by {community.company.name} was approved.\n", kind="community_join_approved",
-            )
+            emails.send_join_approved(request.user, community, candidate_link(community))
         log_event("community.request_approved", actor=staff, company=community.company_id, target=community, summary="Join request approved")
 
 
@@ -259,10 +250,7 @@ def invite(community, staff, user, message=""):
     if user.pk in _community_notice_ids([user.pk]):
         notify(user, "community_invitation", f"You are invited to {community.name}", message[:500], link=candidate_link(community), payload={"community_id": str(community.pk), "invitation_id": str(invitation.pk)})
     if user.pk in _community_email_ids([user.pk]):
-        send_email_on_commit(
-            to=user.email, subject=f"You are invited to join {community.name}",
-            body=f"Hello {user.full_name},\n\n{community.company.name} invited you to join the community {community.name}.\n{message}\n\nThe invitation is valid for {INVITATION_DAYS} days.\n", kind="community_invitation",
-        )
+        emails.send_invitation(user, community, message, INVITATION_DAYS, candidate_link(community))
     log_event("community.invited", actor=staff, company=community.company_id, target=community, summary="Candidate invited")
     return invitation, check_eligibility(user, community)
 
