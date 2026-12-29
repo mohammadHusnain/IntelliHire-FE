@@ -91,7 +91,7 @@ def test_nothing_in_the_message_is_downloaded():
 @pytest.mark.parametrize("name", ART)
 def test_every_picture_is_light_and_has_the_right_size(name):
     data = (design.FOLDER / "art" / f"{name}.png").read_bytes()
-    assert data[:8] == b"\x89PNG\r\n\x1a\n" 
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
     assert len(data) < 20_000  # Gmail lists a heavier picture as an attachment under the subject
     assert (int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")) == (1160, 464)
 
