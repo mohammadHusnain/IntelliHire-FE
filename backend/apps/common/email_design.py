@@ -6,7 +6,9 @@ so names, reasons and posts typed by people are safe to pass in.
 
     send_email_on_commit(to=..., subject=..., kind=..., **compose(picture="verify", heading=..., blocks=[text(...), code(...)], ...))
 
-`picture` is a file in `templates/email/art/`, drawn by `scripts/email_art.py`: one for each kind of email.
+`picture` is one of the pictures `scripts/email_art.py` draws, one for each kind of email. With `EMAIL_PICTURES_URL` set,
+the email shows the moving one from the public website; otherwise the still one in `templates/email/art/` travels inside it.
+Moving pictures are never put inside: they are too heavy, and Gmail lists a heavy picture as an attachment under the subject.
 """
 import re
 from email.mime.image import MIMEImage
@@ -17,6 +19,7 @@ from pathlib import Path
 from django.conf import settings
 from django.template.loader import render_to_string
 from django.utils import timezone
+from PIL import Image
 
 FOLDER = Path(__file__).parent / "templates" / "email"
 LOGO = "logo"
@@ -151,8 +154,6 @@ def compose(*, heading, blocks, preview, reason, picture="", name="", company=No
             block["gap"] = 10  # a paragraph needs more air under a table or a box than under another paragraph
         if block["kind"] == before["kind"] == "note":
             block["close"] = True
-    if picture:
-        _picture_bytes(picture)  # a misspelt name should fail here, not when the email is sent
     greeting = f"Hello {name}," if name else "Hello,"
     support = _support_address()
     sender = f"Sent by IntelliHire for {company.name}." if company else "Sent by IntelliHire."
@@ -163,7 +164,7 @@ def compose(*, heading, blocks, preview, reason, picture="", name="", company=No
         "email/message.html",
         {
             "heading": heading, "greeting": greeting, "blocks": blocks, "preview": preview, "reason": reason, "sender": sender,
-            "help_line": help_line, "support": support, "year": timezone.now().year, "logo": _cid(LOGO), "picture": picture and _cid(picture),
+            "help_line": help_line, "support": support, "year": timezone.now().year, "logo": _cid(LOGO), "picture": picture and _picture(picture),
             "company": company and {"name": company.name, "mark": mark(company.name, company.primary_color)},
             "button": next((block for block in blocks if block["kind"] == "button"), None),
         },
@@ -175,13 +176,26 @@ def _cid(name):
     return f"cid:intellihire-{name}"
 
 
+def _picture(name):
+    """Where the picture of an email comes from. A misspelt name fails here, not when the email is sent."""
+    ground, site = _ground(name), settings.EMAIL_PICTURES_URL
+    return {"ground": ground, "src": f"{site}/{name}.gif" if site else _cid(name), "still": f"{site}/{name}.png" if site else ""}
+
+
+@lru_cache(maxsize=64)
+def _ground(name):
+    """The colour behind a picture: it fills the space until the picture is there, or where a mail app blocks pictures."""
+    with Image.open(FOLDER / "art" / f"{name}.png") as image:
+        return "#{:02X}{:02X}{:02X}".format(*image.convert("RGB").getpixel((0, 0)))
+
+
 @lru_cache(maxsize=64)
 def _picture_bytes(name):
     return (FOLDER / (f"{LOGO}.png" if name == LOGO else f"art/{name}.png")).read_bytes()
 
 
 def attach_pictures(message, html):
-    """Put the logo and the picture inside the message: they show without a public address or the "display images" button."""
+    """Put the pictures an email refers to by `cid:` inside the message: they show without the "display images" button."""
     for name in dict.fromkeys(re.findall(r'src="cid:intellihire-([a-z-]+)"', html)):
         image = MIMEImage(_picture_bytes(name), "png")
         image.add_header("Content-ID", f"<intellihire-{name}>")

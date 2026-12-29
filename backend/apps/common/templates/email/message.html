@@ -1,4 +1,4 @@
-{# Mail apps ignore most CSS: tables for layout, styles written on each element, and nothing that needs to be downloaded. #}<!DOCTYPE html>
+{# Mail apps ignore most CSS: tables for layout, styles written on each element, and an email that is complete without its picture. #}<!DOCTYPE html>
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
@@ -47,7 +47,7 @@
 </tr></table>
 </td></tr>
 {% if picture %}
-<tr><td style="font-size:0;line-height:0;"><img src="{{ picture }}" width="578" alt="" style="display:block;width:100%;max-width:578px;height:auto;border:0;outline:none;"></td></tr>
+<tr><td bgcolor="{{ picture.ground }}" style="background:{{ picture.ground }};font-size:0;line-height:0;">{% if picture.still %}<picture><source media="(prefers-reduced-motion: reduce)" srcset="{{ picture.still }}">{% endif %}<img src="{{ picture.src }}" width="578" height="231" alt="" style="display:block;width:100%;max-width:578px;height:auto;border:0;outline:none;">{% if picture.still %}</picture>{% endif %}</td></tr>
 {% endif %}
 <tr><td class="pad" style="padding:{% if picture %}32px{% else %}12px{% endif %} 36px 0;">
 <h1 class="title" style="margin:0;font-size:30px;line-height:37px;font-weight:600;letter-spacing:-0.7px;color:#0D0D0D;word-break:break-word;">{{ heading }}</h1>

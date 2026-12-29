@@ -1,21 +1,28 @@
 """Draws the picture at the top of each IntelliHire email.
 
-    python scripts/email_art.py            every picture, into apps/common/templates/email/art/
-    python scripts/email_art.py selected   only the ones named
+    python scripts/email_art.py                 every picture, still and moving
+    python scripts/email_art.py verify          only the ones named
+    python scripts/email_art.py --still         only the still ones, into apps/common/templates/email/art/
+    python scripts/email_art.py --moving        only the moving ones, into the public folder of the website
 
 One idea runs through all of them: a row of the thing the email is about, with yours brought forward in the middle.
 Only Pillow is needed. A new email type gets a function here with `@picture(...)`, and its name goes to `compose(picture=...)`.
 """
+import io
 import math
+import struct
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFile, ImageFilter
 
 OUT = Path(__file__).resolve().parent.parent / "apps" / "common" / "templates" / "email" / "art"
 W, H = 580, 232  # the size in the email; saved at twice that, drawn at six times
 FINE, SAVED = 6, 2
+MOVING = Path(__file__).resolve().parents[2] / "frontend" / "public" / "email"
+STILL_LIMIT = 19_500  # bytes
+FRAME, ROUNDS, COLOURS, FLAT = 50, 3, 255, 8  # milliseconds, times played, colours of a moving picture, the flat ones
 
 INK, WHITE, ORANGE, DEEP = "#0D0D0D", "#FFFFFF", "#FF5A1F", "#D9430D"
 STONE, STONE_SIDE, STONE_LINE = "#E9E5DE", "#D3CDC3", "#8C857B"
@@ -30,12 +37,53 @@ GROUNDS = {
 PICTURES = {}
 
 
-def picture(ground):
+def picture(ground, seconds=4.0):
+    """`seconds` is how long the motion of a picture takes, once round."""
+
     def add(draw):
-        PICTURES[draw.__name__.replace("_", "-")] = (ground, draw)
+        PICTURES[draw.__name__.replace("_", "-")] = (ground, draw, seconds)
         return draw
 
     return add
+
+
+# --- Motion ---------------------------------------------------------------------------------------------------------
+# `s.t` runs from 0 to 1. At both ends a picture is finished: that is the still one, and all an old Outlook shows.
+def span(t, a, b):
+    """How far `t` has come on the way from a to b, from 0 to 1."""
+    return min(1.0, max(0.0, (t - a) / (b - a)))
+
+
+def ease(x):
+    return x * x * (3 - 2 * x)
+
+
+def spring(x):
+    """Goes a little too far, then settles."""
+    return 1 + 2.4 * (x - 1) ** 3 + 1.4 * (x - 1) ** 2
+
+
+def fall(x):
+    """Lands and bounces."""
+    for end, middle, floor in ((1, 0, 0), (2, 1.5, 0.75), (2.5, 2.25, 0.9375), (2.76, 2.625, 0.984375)):
+        if x < end / 2.75:
+            return 7.5625 * (x - middle / 2.75) ** 2 + floor
+    return 1.0
+
+
+def away(t, gone, back, how=spring):
+    """1 while a thing is in its place. It leaves during `gone` and is in its place again after `back`."""
+    return how(span(t, *back)) if t >= back[0] else 1 - ease(span(t, *gone))
+
+
+def wave(x):
+    """Up and down again, once."""
+    return math.sin(math.pi * x)
+
+
+def turned(points, degrees, cx=0, cy=0):
+    c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    return [(cx + (u - cx) * c - (v - cy) * s, cy + (u - cx) * s + (v - cy) * c) for u, v in points]
 
 
 # --- Flat shapes, as lists of points --------------------------------------------------------------------------------
@@ -79,12 +127,13 @@ def hull(points):
 
 # --- The scene: x runs to the lower right, y to the lower left, z up --------------------------------------------------
 class Scene:
-    def __init__(self, ground, cx=W / 2, cy=H / 2):
+    def __init__(self, ground, t=0.0, fine=FINE, cx=W / 2, cy=H / 2):
+        self.t, self.fine = t, fine
         self.colour, self.quiet = GROUNDS[ground]
         self.cx, self.cy, self.lw = cx, cy, 1.5
         self.dark = ground == "ink"
         self.line = "#6B645D" if self.dark else INK
-        self.image = Image.new("RGB", (W * FINE, H * FINE), self.colour)
+        self.image = Image.new("RGB", (W * self.fine, H * self.fine), self.colour)
         self.pen = ImageDraw.Draw(self.image)
 
     def at(self, x, y, z=0):
@@ -92,11 +141,11 @@ class Scene:
 
     # Drawing straight on the picture
     def fill(self, points, colour):
-        self.pen.polygon([(x * FINE, y * FINE) for x, y in points], fill=colour)
+        self.pen.polygon([(x * self.fine, y * self.fine) for x, y in points], fill=colour)
 
     def stroke(self, points, colour=None, width=None, closed=False):
-        colour, width = colour or self.line, (width or self.lw) * FINE
-        points = [(x * FINE, y * FINE) for x, y in (points + points[:1] if closed else points)]
+        colour, width = colour or self.line, (width or self.lw) * self.fine
+        points = [(x * self.fine, y * self.fine) for x, y in (points + points[:1] if closed else points)]
         self.pen.line(points, fill=colour, width=round(width), joint="curve")
         for x, y in points if len(points) < 12 else (points[0], points[-1]):
             self.pen.ellipse((x - width / 2, y - width / 2, x + width / 2, y + width / 2), fill=colour)
@@ -177,7 +226,7 @@ class Scene:
     def person(self, x, y, colour=WHITE, side=None, line=None, z=0, size=1.0, shadow=True):
         s = size
         if shadow:
-            self.shadow(circle(x, y, 11 * s, 24), z=z, blur=3)
+            self.shadow(circle(x, y, 11 * s, 24), blur=3)
         foot, neck = [self.at(px, py, z) for px, py in circle(x, y, 11 * s, 48)], [self.at(px, py, z + 27 * s) for px, py in circle(x, y, 5 * s, 48)]
         body = hull(foot + neck)
         self.fill(body, colour)
@@ -241,24 +290,24 @@ class Scene:
         if quiet:
             face, side, line = self.quiet
             metal, mark = face, line
-        lift = 13 if open_ else 0
-        outer = [(-17, 40), *[(17 * math.cos(math.radians(a)), 58 + 17 * math.sin(math.radians(a))) for a in range(180, -1, -10)], (17, 40 if not open_ else 47)]
-        inner = [(10, 40 if not open_ else 47), *[(10 * math.cos(math.radians(a)), 58 + 10 * math.sin(math.radians(a))) for a in range(0, 181, 10)], (-10, 40)]
+        lift, leg = 13 * open_, 40 + 7 * open_
+        outer = [(-17, 40), *[(17 * math.cos(math.radians(a)), 58 + 17 * math.sin(math.radians(a))) for a in range(180, -1, -10)], (17, leg)]
+        inner = [(10, leg), *[(10 * math.cos(math.radians(a)), 58 + 10 * math.sin(math.radians(a))) for a in range(0, 181, 10)], (-10, 40)]
         self.panel(x, y + 6, z + lift, outer + inner, 7, metal, mix(metal, "#000000", 0.18), line)
         body = self.panel(x, y, z, rrect(-29, 0, 29, 48, 8), 20, face, side, line)
         self.on(body, circle(0, 27, 5.5, 32), mark, fill=True)
         self.on(body, [(0, 24), (0, 14)], mark, width=4.2)
 
-    def bubble(self, x, y, z, w=64, h=42, face=WHITE, side=STONE, line=None, t=6, lines=(0.72, 0.46), ink="#CFC9BF", tail=-1, right=False):
+    def bubble(self, x, y, z, w=64, h=42, face=WHITE, side=STONE, line=None, t=6, lines=(0.72, 0.46), ink="#CFC9BF", tail=-1, right=False, size=1.0):
         u = tail * w * 0.22
         shape = rrect(-w / 2, 0, w / 2, h, 9)
         # The tail goes between the two bottom corners.
         low = [(u - 7, 0), (u - 7 + 7 * tail, -10), (u + 6, 0)] if tail < 0 else [(u - 6, 0), (u + 7, -10), (u + 7, 0)]
         shape = shape[-9:] + low + shape[:-9]
-        plane = self.panel(x, y, z, shape, t, face, side, line, right=right)
+        plane = self.panel(x, y, z, [(px * size, py * size) for px, py in shape], t, face, side, line, right=right)
         for i, share in enumerate(lines):
             v = h * 0.66 - i * 11
-            self.on(plane, [(-w * 0.34, v), (-w * 0.34 + w * 0.68 * share, v)], ink, width=2.6)
+            self.on(plane, [(-w * 0.34 * size, v * size), ((-w * 0.34 + w * 0.68 * share) * size, v * size)], ink, width=2.6 * size)
         return plane
 
     def warning(self, x, y, z, size=30, face=ORANGE, side=DEEP, mark=INK, line=None, right=False):
@@ -267,10 +316,8 @@ class Scene:
         self.on(plane, [(0, s * 1.02), (0, s * 0.58)], mark, width=4.6)
         self.on(plane, circle(0, s * 0.30, 2.8, 24), mark, fill=True)
 
-    def save(self, name):
-        small = self.image.resize((W * SAVED, H * SAVED), Image.LANCZOS)
-        OUT.mkdir(parents=True, exist_ok=True)
-        small.quantize(255, method=Image.Quantize.MAXCOVERAGE, kmeans=6, dither=Image.Dither.NONE).save(OUT / f"{name}.png", optimize=True)
+    def small(self):
+        return self.image.resize((W * SAVED, H * SAVED), Image.LANCZOS)
 
 
 def _rounded(points, r, n=6):
@@ -297,29 +344,34 @@ def row(step, count, first=None):
 # --- The account ----------------------------------------------------------------------------------------------------
 @picture("ink")
 def verify(s):
+    # The code is typed, then accepted.
     s.cy = 128
     for _, x, y in row(84, 3):
         s.envelope(x, y, quiet=True)
     s.envelope(0, 0, w=104, d=70, h=8)
     plane = s.panel(-2, -6, 8, rrect(-38, 0, 38, 62, 7), 5, ORANGE, DEEP, INK)
     for i in range(6):
-        s.on(plane, rrect(-31 + i * 10.7, 15, -23 + i * 10.7, 30, 2), INK, fill=True)
-    s.tick(plane, 0, 45, 17, width=4)
+        full = away(s.t, (0.05, 0.11), (0.20 + i * 0.07, 0.26 + i * 0.07))
+        s.on(plane, rrect(-31 + i * 10.7, 15, -23 + i * 10.7, 17.4 + 12.6 * full, 1.2), INK, fill=True)
+    size = away(s.t, (0.05, 0.11), (0.68, 0.80))
+    if size > 0.05:
+        s.tick(plane, 0, 45, 17 * size, width=4 * size)
 
 
 @picture("ink")
 def password(s):
+    # The lock closes, the key jumps, the lock opens.
     s.cy = 150
     for _, x, y in row(76, 4):
         s.lock(x, y, quiet=True)
-    s.lock(-8, 0, open_=True, line=INK)
-    # The key, in front
+    s.lock(-8, 0, open_=away(s.t, (0.06, 0.18), (0.48, 0.60)), line=INK)
     x, y = 46, 34
-    s.panel(x, y, 0, circle(0, 17, 17, 48), 7, WHITE, STONE, INK)
-    s.panel(x, y, 0, rrect(16, 13, 70, 21), 7, WHITE, STONE, INK)
+    z = 20 * wave(span(s.t, 0.28, 0.48)) + 6 * wave(span(s.t, 0.48, 0.58))
+    s.panel(x, y, z, circle(0, 17, 17, 48), 7, WHITE, STONE, INK)
+    s.panel(x, y, z, rrect(16, 13, 70, 21), 7, WHITE, STONE, INK)
     for u in (50, 61):
-        s.panel(x, y, 0, rrect(u, 3, u + 6, 14), 7, WHITE, STONE, INK)
-    plane = s.panel(x, y, 0, rrect(16, 13, 70, 21), 7, WHITE, STONE, INK)
+        s.panel(x, y, z, rrect(u, 3, u + 6, 14), 7, WHITE, STONE, INK)
+    plane = s.panel(x, y, z, rrect(16, 13, 70, 21), 7, WHITE, STONE, INK)
     s.on(plane, circle(0, 17, 6.5, 32), s.colour, fill=True)
 
 
@@ -342,17 +394,20 @@ def company_received(s):
     face = s.disc(48, 40, 30, 25, ORANGE, DEEP, t=7)
     s.on(face, circle(0, 0, 19, 48), WHITE, fill=True)
     s.on(face, circle(0, 0, 19, 48), INK, closed=True)
-    s.on(face, [(0, 12), (0, 0), (9, -5)], INK, width=3)
+    hand = turned([(0, 12)], -360 * ease(span(s.t, 0.08, 0.88)))[0]  # the time that our review takes
+    s.on(face, [hand, (0, 0), (9, -5)], INK, width=3)
 
 
-@picture("peach")
+@picture("peach", seconds=3.2)
 def company_review(s):
     s.cy = 157
     street(s)
     s.building(0, 0, 92, w=54, d=54, lit={(False, 1, 1)})
-    # A magnifier in front of it
-    s.panel(34, 52, 44, [(16, -21), (22, -15), (43, -36), (37, -42)], 6, INK, INK)
-    glass = s.disc(34, 52, 44, 28, WHITE, STONE, t=6)
+    # A magnifier that looks over it
+    round_ = 2 * math.pi * ease(span(s.t, 0.06, 0.90))
+    x, z = 34 - 24 * math.sin(round_), 44 + 13 * (1 - math.cos(round_))
+    s.panel(x, 52, z, [(16, -21), (22, -15), (43, -36), (37, -42)], 6, INK, INK)
+    glass = s.disc(x, 52, z, 28, WHITE, STONE, t=6)
     s.on(glass, circle(0, 0, 21, 48), "#FFF4EE", fill=True)
     s.on(glass, circle(0, 0, 21, 48), INK, closed=True)
     for u in (-13, 1):
@@ -367,19 +422,24 @@ def company_again(s):
     s.building(0, 0, 92, w=54, d=54)
     s.shadow(circle(56, 42, 18, 32), blur=4)
     face = s.disc(48, 40, 30, 27, ORANGE, DEEP, t=7)
-    s.on(face, arc(0, 0, 14, 60, 350, 40), INK, width=4)
-    s.on(face, [(8, 24), (7, 12), (19, 10)], INK, width=4)
+    turn = -360 * ease(span(s.t, 0.10, 0.62))
+    s.on(face, turned(arc(0, 0, 14, 60, 350, 40), turn), INK, width=4)
+    s.on(face, turned([(8, 24), (7, 12), (19, 10)], turn), INK, width=4)
 
 
 @picture("orange")
 def company_approved(s):
+    # The lights go on, floor by floor, and the tick lands.
     s.cy = 157
     street(s)
-    s.building(0, 0, 92, w=54, d=54, lit={(side, r, c) for side in (True, False) for r in range(4) for c in range(3)})
-    s.shadow(circle(56, 42, 18, 32), blur=4)
-    face = s.disc(48, 40, 32, 28, INK, INK, t=8, line=INK)
-    s.on(face, circle(0, 0, 28, 48), "#3B1405", closed=True)
-    s.tick(face, 0, 0, 26, WHITE, 5)
+    lit = {(side, r, c) for side in (True, False) for r in range(4) for c in range(3) if s.t < 0.06 or s.t > 0.16 + (3 - r) * 0.09 + c * 0.025}
+    s.building(0, 0, 92, w=54, d=54, lit=lit)
+    size = away(s.t, (0.04, 0.12), (0.54, 0.68))
+    if size > 0.05:
+        s.shadow(circle(56, 42, 18 * size, 32), blur=4)
+        face = s.disc(48, 40, 32, 28 * size, INK, INK, t=8, line=INK)
+        s.on(face, circle(0, 0, 28 * size, 48), "#3B1405", closed=True)
+        s.tick(face, 0, 0, 26 * size, WHITE, 5 * size)
 
 
 @picture("paper")
@@ -389,10 +449,13 @@ def company_correct(s):
         s.sheet(x, y, quiet=True)
     s.sheet(0, 0, z=14, w=80, d=100, accent=INK)
     top = s.top(-40, -50, 17.5)
-    s.on(top, rrect(8, 57, 66, 67, 3), ORANGE, fill=True)
-    # A pencil on the line to correct
-    a, b = s.at(24, 14, 20), s.at(24, 14, 84)
-    lean = 26
+    # A pencil goes back and writes the line again
+    done = away(s.t, (0.08, 0.26), (0.32, 0.74), ease)
+    if done > 0.03:
+        s.on(top, rrect(8, 57, 8 + 58 * done, 67, min(3, 25 * done)), ORANGE, fill=True)
+    x, lift = 24 - 56 * (1 - done), 16 * wave(span(s.t, 0.08, 0.30))
+    a, b = s.at(x, 14, 20 + lift), s.at(x, 14, 84 + lift)
+    lean = 26 + (5 * math.sin(done * 6 * math.pi) if s.t > 0.32 else 0)
     tip, low, high, end = a, (a[0] + lean * 0.2, a[1] - 13), (b[0] + lean, b[1] + 4), (b[0] + lean * 1.12, b[1] - 6)
     s.stroke([low, high], INK, 11.5)
     s.stroke([low, high], ORANGE, 8.6)
@@ -402,11 +465,13 @@ def company_correct(s):
     s.stroke([tip, (low[0] - 5.4, low[1] - 1), (low[0] + 5.4, low[1] + 1.5)], INK, closed=True)
 
 
-def badge(s, x, y, z=0, quiet=False, face=WHITE, side=STONE, line=None, spot=ORANGE, ink=INK, soft="#CFC9BF", strap=INK):
+def badge(s, x, y, z=0, quiet=False, face=WHITE, side=STONE, line=None, spot=ORANGE, ink=INK, soft="#CFC9BF", strap=INK, turn=0.0):
+    """`turn` swings it, in degrees, around the point its strap hangs from."""
     if quiet:
         face, side, line = s.quiet
         spot, ink, soft, strap = mix(face, line, 0.6), line, mix(face, line, 0.5), line
-    plane = s.panel(x, y, z, rrect(-27, 0, 27, 72, 8), 5, face, side, line)
+    flat = s.panel(x, y, z, turned(rrect(-27, 0, 27, 72, 8), turn, 0, 165), 5, face, side, line)
+    plane = lambda u, v: flat(*turned([(u, v)], turn, 0, 165)[0])  # noqa: E731
     s.on(plane, rrect(-8, 62, 8, 66, 2), strap, fill=True)
     s.on(plane, circle(0, 42, 11, 40), spot, fill=True)
     s.on(plane, [(-15, 21), (15, 21)], ink, width=2.8)
@@ -414,18 +479,19 @@ def badge(s, x, y, z=0, quiet=False, face=WHITE, side=STONE, line=None, spot=ORA
     return plane
 
 
-@picture("peach")
+@picture("peach", seconds=3.2)
 def team_invitation(s):
     s.cy = 150
     for i, x, y in row(46, 6, 56):
         s.shadow(rrect(x - 27, y, x + 27, y + 6), blur=3, depth=0.08)
         badge(s, x, y, quiet=True)
     s.shadow(rrect(-27, 24, 27, 34), blur=6)
-    lift = 12
-    plane = badge(s, 16, 26, lift, face=ORANGE, side=DEEP, spot=WHITE, ink=INK, soft=INK)
+    lift, hook = 12, s.at(16, 31)[0]
+    swing = span(s.t, 0.04, 0.80)
+    plane = badge(s, 16, 26, lift, face=ORANGE, side=DEEP, spot=WHITE, ink=INK, soft=INK, turn=9 * math.sin(4 * math.pi * swing) * (1 - swing))
     for u in (-6, 6):
-        s.stroke([plane(u * 0.6, 64), (plane(0, 64)[0] + u * 3.4, -4)], INK, 4.4)
-        s.stroke([plane(u * 0.6, 64), (plane(0, 64)[0] + u * 3.4, -4)], WHITE, 1.8)
+        s.stroke([plane(u * 0.6, 64), (hook + u * 3.4, -4)], INK, 4.4)
+        s.stroke([plane(u * 0.6, 64), (hook + u * 3.4, -4)], WHITE, 1.8)
     s.on(plane, [(0, 48), (0, 36)], ORANGE, width=3)
     s.on(plane, [(-6, 42), (6, 42)], ORANGE, width=3)
 
@@ -444,14 +510,15 @@ def application_received(s):
         plane = lambda u, v, x=x: s.at(x + u, -x + 3, v)  # noqa: E731
         s.on(plane, circle(-13, 48, 5, 24), mix(face, line, 0.7), fill=True)
         s.on(plane, [(-3, 50), (15, 50)], line, width=2)
-    plane = s.panel(0, 0, 22, rrect(-34, 0, 34, 84, 6), 5, WHITE, STONE)
+    drop = away(s.t, (0.05, 0.20), (0.30, 0.62), fall)
+    plane = s.panel(0, 0, 22 + 160 * (1 - drop), rrect(-34, 0, 34, 84, 6), 5, WHITE, STONE)
     s.cv(lambda u, v: plane(u - 34, v), 68, 84)
     top, low = s.at(0, 26, 34)[1], s.at(0, 32, 30)[1]
     s.fill([(0, top), (W, top), (W, H), (0, H)], INK)
     s.fill([(0, top), (W, top), (W, low), (0, low)], "#33302C")
     s.fill(rrect(W / 2 - 34, low + 17, W / 2 + 34, low + 35, 5), WHITE)
     s.stroke([(W / 2 - 22, low + 26), (W / 2 + 8, low + 26)], INK, 3)
-    s.fill(circle(W / 2 + 21, low + 26, 4.5), ORANGE)
+    s.fill(circle(W / 2 + 21, low + 26, 4.5 + 2.5 * wave(span(s.t, 0.42, 0.60))), ORANGE)
 
 
 def microphone(s, x, y, line=None):
@@ -477,7 +544,7 @@ def voice(s, heights, face, side, line, skip=1, step=15):
             s.slab(t, -t, 0, 11, 11, h, 3, face, side, line)
 
 
-@picture("peach")
+@picture("peach", seconds=3.2)
 def interview_screening(s):
     s.cy = 182
     waves = (22, 46, 78, 40, 96, 62, 30, 70, 44, 20, 52, 28, 60, 34, 16, 40, 24)
@@ -486,7 +553,9 @@ def interview_screening(s):
         colour = (ORANGE, DEEP, INK) if i < 5 else s.quiet
         for sign in (-1, 1):
             t = sign * (3.1 + i) * 14.5
-            s.slab(t, -t, 0, 11, 11, waves[i], 3, *colour)
+            beats = (3, 2, 4, 3, 2)[(i + (sign > 0)) % 5]  # whole numbers: every bar is back at the end
+            dip = 0.62 * math.sin(math.pi * beats * s.t) ** 2 if i < 5 else 0
+            s.slab(t, -t, 0, 11, 11, waves[i] * (1 - dip), 3, *colour)
     microphone(s, 0, 0)
 
 
@@ -504,12 +573,20 @@ def interview_technical(s):
     keys = s.top(0, 24, 6)
     for r in range(3):
         for c in range(9):
-            s.on(keys, rrect(-54 + c * 12.2, -24 + r * 12, -45 + c * 12.2, -15 + r * 12, 2), ORANGE if (r, c) == (1, 8) else "#CFC9BF", fill=True)
+            hot = (r, c) == (1, 8) if not 0.12 < s.t < 0.80 else r * 9 + c == int(s.t * 34) * 11 % 27
+            s.on(keys, rrect(-54 + c * 12.2, -24 + r * 12, -45 + c * 12.2, -15 + r * 12, 2), ORANGE if hot else "#CFC9BF", fill=True)
     s.on(keys, rrect(-18, 17, 18, 34, 3), "#E9E5DE", fill=True)
     screen = s.panel(0, -20, 6, rrect(-64, 0, 64, 84, 7), 4, INK, "#2B2724")
     for i, (a, b, colour) in enumerate(((-52, -20, ORANGE), (-42, 14, WHITE), (-42, 34, "#8C857B"), (-32, 4, WHITE), (-42, -12, "#8C857B"), (-52, -36, ORANGE))):
-        s.on(screen, [(a, 70 - i * 11), (b, 70 - i * 11)], colour, width=3.2)
-    s.on(screen, rrect(8, 12, 12, 24), ORANGE, fill=True)
+        # The code is written line by line, with the cursor at its end.
+        typed = 1.0 if s.t < 0.06 else span(s.t, 0.12 + i * 0.11, 0.22 + i * 0.11)
+        if typed:
+            s.on(screen, [(a, 70 - i * 11), (a + (b - a) * typed, 70 - i * 11)], colour, width=3.2)
+        if 0 < typed < 1 or (i == 0 and 0.06 <= s.t <= 0.12):
+            u = a + (b - a) * typed + 5
+            s.on(screen, rrect(u, 64 - i * 11, u + 4, 76 - i * 11), ORANGE, fill=True)
+    if s.t < 0.06 or s.t > 0.94 or 0.78 < s.t < 0.86:
+        s.on(screen, rrect(8, 12, 12, 24), ORANGE, fill=True)
 
 
 @picture("peach")
@@ -522,13 +599,17 @@ def interview_written(s):
     s.slab(0, 26, 0, 150, 60, 9, 8, WHITE, STONE, shadow=True)
     for r in range(3):
         for c in range(9):
-            hot = (r, c) in {(0, 6), (2, 4)}
-            s.slab(-60 + c * 15, 10 + r * 16, 9, 12, 12, 4, 3, ORANGE if hot else WHITE, DEEP if hot else STONE, width=1.1)
+            # While the answer is written, one key after the other goes down.
+            hot = (r, c) in {(0, 6), (2, 4)} if not 0.12 < s.t < 0.76 else r * 9 + c == int(s.t * 30) * 11 % 27
+            s.slab(-60 + c * 15, 10 + r * 16, 9, 12, 12, 1.5 if hot and 0.12 < s.t < 0.76 else 4, 3, ORANGE if hot else WHITE, DEEP if hot else STONE, width=1.1)
     plane = s.bubble(-20, -30, 22, w=116, h=58, lines=())
-    s.on(plane, [(-44, 42), (40, 42)], INK, width=3)
-    s.on(plane, [(-44, 30), (22, 30)], "#CFC9BF", width=3)
-    s.on(plane, [(-44, 16), (-20, 16)], ORANGE, width=3)
-    s.on(plane, [(-13, 22), (-13, 10)], ORANGE, width=2.6)
+    for i, (end, v, colour) in enumerate(((40, 42, INK), (22, 30, "#CFC9BF"), (-20, 16, ORANGE))):
+        typed = 1.0 if s.t < 0.06 else span(s.t, (0.12, 0.38, 0.60)[i], (0.36, 0.58, 0.74)[i])
+        if typed:
+            s.on(plane, [(-44, v), (-44 + (end + 44) * typed, v)], colour, width=3)
+        if 0 < typed < 1 or (i == 2 and (s.t < 0.06 or s.t > 0.92 or 0.74 <= s.t < 0.82)):
+            u = -37 + (end + 44) * typed
+            s.on(plane, [(u, v + 6), (u, v - 6)], ORANGE, width=2.6)
 
 
 @picture("peach")
@@ -543,11 +624,16 @@ def interview_reminder(s):
     s.shadow(rrect(-40, 6, 44, 30), blur=7)
     dial = s.disc(6, 14, 66, 62, INK, INK, t=16)
     s.on(dial, circle(0, 0, 53, 72), WHITE, fill=True)
-    s.on(dial, [(0, 0), *arc(0, 0, 46, 0, 90, 24)], ORANGE, fill=True)
+    # The time runs once round; the part that is left comes back behind the hand.
+    hand = 360 * ease(span(s.t, 0.16, 0.90))
+    left = (90 * (1 - ease(span(s.t, 0.03, 0.14))), 90) if s.t < 0.16 else (0, min(90, hand))
+    if left[1] - 90 + left[0] > 1 or (s.t >= 0.16 and left[1] > 1):
+        low = 0 if s.t < 0.16 else 90 - left[1]
+        s.on(dial, [(0, 0), *arc(0, 0, 46, low, left[0] if s.t < 0.16 else 90, 24)], ORANGE, fill=True)
     for k in range(12):
         a = math.radians(k * 30)
         s.on(dial, [(43 * math.cos(a), 43 * math.sin(a)), (48 * math.cos(a), 48 * math.sin(a))], INK, width=2.4)
-    s.on(dial, [(0, 34), (0, 0), (25, 0)], INK, width=4.6)
+    s.on(dial, [turned([(0, 34)], -hand)[0], (0, 0), (25, 0)], INK, width=4.6)
     s.on(dial, circle(0, 0, 4.4, 24), INK, fill=True)
 
 
@@ -561,10 +647,13 @@ def decision_selected(s):
                 continue
             x, y = i * 62 + depth * 92, -i * 62 + depth * 92
             s.sheet(x, y, w=54, d=70, quiet=True)
-    s.shadow(rrect(-40, -50, 40, 50), blur=9, depth=0.42, shift=(10, 14))
-    s.sheet(0, 0, z=52, w=80, d=100, shadow=False)
-    face = s.disc(34, 30, 60, 23, INK, INK, t=7, line=INK)
-    s.tick(face, 0, 0, 22, WHITE, 4.4)
+    # Yours rises out of all the others, and the tick lands on it.
+    up, size = away(s.t, (0.08, 0.22), (0.30, 0.54)), away(s.t, (0.03, 0.10), (0.54, 0.68))
+    s.shadow(rrect(-40, -50, 40, 50), blur=4 + 5 * min(1, up), depth=0.42, shift=(10 * up, 14 * up))
+    s.sheet(0, 0, z=4 + 48 * up, w=80, d=100, shadow=False)
+    if size > 0.05:
+        face = s.disc(34, 30, 12 + 48 * up, 23 * size, INK, INK, t=7, line=INK)
+        s.tick(face, 0, 0, 22 * size, WHITE, 4.4 * size)
 
 
 @picture("paper")
@@ -573,10 +662,14 @@ def decision_letter(s):
     for _, x, y in row(84, 3):
         s.envelope(x, y, quiet=True)
     s.envelope(0, 0, w=112, d=76, h=8)
-    plane = s.panel(0, -8, 8, rrect(-42, 0, 42, 66, 6), 3, WHITE, STONE)
-    s.on(plane, [(-30, 52), (-4, 52)], INK, width=2.8)
-    for i, end in enumerate((30, 24, 30, 8)):
-        s.on(plane, [(-30, 40 - i * 9), (end, 40 - i * 9)], "#CFC9BF", width=2.2)
+    # The letter comes out of its envelope, slowly.
+    high = 66 * away(s.t, (0.08, 0.30), (0.40, 0.82), ease)
+    if high > 2:
+        plane = s.panel(0, -8, 8, rrect(-42, 0, 42, high, min(6, high / 2)), 3, WHITE, STONE)
+        for i, end in enumerate((-4, 30, 24, 30, 8)):
+            v = high - (14 if i == 0 else 17 + i * 9)
+            if v > 2:
+                s.on(plane, [(-30, v), (end, v)], INK if i == 0 else "#CFC9BF", width=2.8 if i == 0 else 2.2)
 
 
 @picture("paper")
@@ -586,7 +679,7 @@ def decision_on_hold(s):
         s.sheet(x, y, quiet=True)
     s.sheet(0, 0, z=10, w=80, d=100, accent=INK)
     for t in (-13, 13):
-        s.slab(16 + t, 16 - t, 13.5, 15, 15, 54, 4, ORANGE, DEEP, INK)
+        s.slab(16 + t, 16 - t, 13.5, 15, 15, 54 - 16 * wave(span(s.t, 0.08 if t < 0 else 0.16, 0.80 if t < 0 else 0.88)) ** 2, 4, ORANGE, DEEP, INK)
 
 
 @picture("peach")
@@ -608,12 +701,16 @@ def tracking(s):
         s.slab(x, y, 0, 55, 55, h, 10, *colours)
         top = s.lay(x, y, h)
         if i == 0:
-            s.on(top, [(-14, 0), (-4, 11), (15, -11)], WHITE, width=4)
+            size = away(s.t, (0.04, 0.12), (0.62, 0.74))
+            if size > 0.05:
+                s.on(top, [(-14 * size, 0), (-4 * size, 11 * size), (15 * size, -11 * size)], WHITE, width=4 * size)
         elif i > 1:
             s.on(top, circle(0, 0, 13, 40), line, width=2.2, closed=True)
-    # The pin on the stage you are at
-    x, y = spots[1]
-    cx, cy = s.at(x, y, 24)
+    # The pin comes from the stage before to the one you are at
+    share = away(s.t, (0.08, 0.26), (0.36, 0.58), ease)
+    hop = 24 * wave(span(s.t, 0.08, 0.26)) + 24 * wave(span(s.t, 0.36, 0.58)) + 6 * wave(span(s.t, 0.58, 0.68))
+    (x0, y0), (x1, y1) = spots[:2]
+    cx, cy = s.at(x0 + (x1 - x0) * share, y0 + (y1 - y0) * share, 12 + 12 * share + hop)
     cy -= 56
     pin = [(cx, cy + 50), *[(cx + 25 * math.cos(math.radians(a)), cy + 25 * math.sin(math.radians(a))) for a in range(148, 393, 6)]]
     s.fill(pin, WHITE)
@@ -623,17 +720,18 @@ def tracking(s):
 
 
 # --- The community --------------------------------------------------------------------------------------------------
-def ring_of_people(s, r=72, n=8, mine=None, colour=ORANGE, shade=DEEP, gap=None, faces=(WHITE, STONE, None)):
-    """People around a table. `mine` is painted in `colour`; `gap` is a free place."""
+def ring_of_people(s, r=72, n=8, mine=None, colour=ORANGE, shade=DEEP, gap=None, faces=(WHITE, STONE, None), far=0.0, jump=None, pulse=0.0):
+    """People around a table. `mine` is painted in `colour`, `far` from its place; `gap` is a free place."""
     for i in sorted(range(n), key=lambda i: math.sin(math.radians(i * 360 / n + 67.5))):
         a = math.radians(i * 360 / n + 22.5)
         x, y = r * math.cos(a), r * math.sin(a)
         if i == gap:
-            s.on(s.top(x, y, 0), circle(0, 0, 14, 40), ORANGE, width=3.2, closed=True)
+            s.on(s.top(x, y, 0), circle(0, 0, 14 + 5 * pulse, 40), ORANGE, width=3.2, closed=True)
         elif i == mine:
+            x, y = (r + far) * math.cos(a), (r + far) * math.sin(a)
             s.person(x, y, colour, shade, INK, size=1.15)
         else:
-            s.person(x, y, *faces, size=1.15)
+            s.person(x, y, *faces, size=1.15, z=jump(i) if jump else 0)
 
 
 def crowd(s, near=172):
@@ -649,9 +747,11 @@ def community_welcome(s):
     s.cy = 134
     crowd(s)
     s.slab(0, 0, 0, 74, 74, 14, 37, "#FFD9C9", "#F2B49B", INK, shadow=True)
-    ring_of_people(s, mine=1, colour=INK, shade="#2B2724")
+    # You walk up to your place, and the others jump for joy.
+    far = 110 * (1 - away(s.t, (0.06, 0.24), (0.32, 0.56), ease))
+    ring_of_people(s, mine=1, colour=INK, shade="#2B2724", far=far, jump=lambda i: 9 * wave(span(s.t, 0.56 + (i * 3 % 8) * 0.025, 0.70 + (i * 3 % 8) * 0.025)))
     a = math.radians(67.5)
-    s.ball(72 * math.cos(a), 72 * math.sin(a), 39, 9.8, WHITE, INK)
+    s.ball((72 + far) * math.cos(a), (72 + far) * math.sin(a), 39, 9.8, WHITE, INK)
 
 
 @picture("peach")
@@ -659,8 +759,11 @@ def community_invitation(s):
     s.cy = 134
     crowd(s)
     s.slab(0, 0, 0, 74, 74, 14, 37, WHITE, STONE, shadow=True)
-    ring_of_people(s, gap=1)
-    s.bubble(4, 4, 52, w=62, h=36, face=ORANGE, side=DEEP, lines=(0.9, 0.5), ink=INK)
+    # The call goes out, and the free place answers.
+    ring_of_people(s, gap=1, pulse=wave(span(s.t, 0.48, 0.66)) + wave(span(s.t, 0.68, 0.86)))
+    size = away(s.t, (0.05, 0.13), (0.22, 0.38))
+    if size > 0.08:
+        s.bubble(4, 4, 52, w=62, h=36, face=ORANGE, side=DEEP, lines=(0.9, 0.5), ink=INK, size=size)
 
 
 @picture("paper")
@@ -668,6 +771,8 @@ def community_left(s):
     s.cx, s.cy = W / 2 - 56, 126
     ring_of_people(s, r=62, faces=(s.quiet[0], s.quiet[1], s.quiet[2]))
     for k in range(5):
+        if 0.08 < s.t < 0.22 + k * 0.11:  # the steps away from the group, one by one
+            continue
         s.on(s.lay((92 + k * 19) / 1.732 + 24, 24 - (92 + k * 19) / 1.732, 0), circle(0, 0, 2.6, 16), s.quiet[2], fill=True)
     s.person(196 / 1.732 + 24, 24 - 196 / 1.732, WHITE, STONE, INK, size=1.15)
 
@@ -681,10 +786,15 @@ def community_closed(s):
     # A closed door
     s.shadow(rrect(-36, 0, 36, 16), blur=6)
     s.panel(0, 0, 0, rrect(-38, 0, 38, 106, 5), 10, WHITE, STONE)
-    door = s.panel(0, 10, 0, rrect(-29, 0, 29, 97, 3), 3, INK, INK)
-    s.on(door, circle(20, 45, 3.4, 24), ORANGE, fill=True)
-    s.on(door, rrect(-15, 62, 15, 78, 3), WHITE, fill=True)
-    s.on(door, [(-9, 70), (9, 70)], INK, width=2.4)
+    # It stands open for a moment, then closes.
+    wide = 1 - 0.6 * (ease(span(s.t, 0.08, 0.30)) - ease(span(s.t, 0.44, 0.66)))
+    room = lambda u, v: s.at(u, 10, v)  # noqa: E731
+    s.on(room, rrect(-29, 0, 29, 97, 3), "#FFE6D9", fill=True)
+    s.on(room, rrect(-29, 0, 29, 97, 3), INK, closed=True)
+    door = s.panel(0, 10, 0, rrect(-29, 0, -29 + 58 * wide, 97, 3), 3, INK, INK)
+    s.on(door, [(-29 + 49 * wide + u * wide, v) for u, v in circle(0, 45, 3.4, 24)], ORANGE, fill=True)
+    s.on(door, rrect(-29 + 14 * wide, 62, -29 + 44 * wide, 78, 3 * wide), WHITE, fill=True)
+    s.on(door, [(-29 + 20 * wide, 70), (-29 + 38 * wide, 70)], INK, width=2.4)
 
 
 @picture("peach")
@@ -702,11 +812,15 @@ def community_post(s):
     s.on(plane, [(-16, 98), (20, 98)], INK, width=3)
     s.on(plane, [(-16, 89), (4, 89)], "#CFC9BF", width=2.4)
     s.on(plane, rrect(-38, 38, 38, 78, 4), INK, fill=True)
-    s.on(plane, circle(20, 66, 6, 32), WHITE, fill=True)
+    s.on(plane, circle(20, 66 - 18 * (1 - away(s.t, (0.05, 0.14), (0.18, 0.46), ease)), 6, 32), WHITE, fill=True)
     s.on(plane, [(-38, 42), (-38, 52), (-22, 66), (-4, 50), (10, 58), (38, 44), (38, 42), (34, 38), (-34, 38)], ORANGE, fill=True)
-    s.on(plane, [(-38, 26), (34, 26)], "#CFC9BF", width=2.6)
-    s.on(plane, [(-38, 15), (12, 15)], "#CFC9BF", width=2.6)
-    s.bubble(66, 42, 26, w=52, h=34, face=ORANGE, side=DEEP, lines=(0.9, 0.5), ink=INK)
+    for i, end in enumerate((34, 12)):
+        written = 1.0 if s.t < 0.06 else span(s.t, 0.30 + i * 0.16, 0.46 + i * 0.12)
+        if written:
+            s.on(plane, [(-38, 26 - i * 11), (-38 + (end + 38) * written, 26 - i * 11)], "#CFC9BF", width=2.6)
+    size = away(s.t, (0.04, 0.12), (0.60, 0.76))
+    if size > 0.08:
+        s.bubble(66, 42, 26, w=52, h=34, face=ORANGE, side=DEEP, lines=(0.9, 0.5), ink=INK, size=size)
 
 
 # --- Billing and the system -----------------------------------------------------------------------------------------
@@ -727,8 +841,13 @@ def payment_failed(s):
     s.cy = 130
     for _, x, y in row(88, 3):
         bank_card(s, x, y, quiet=True)
-    bank_card(s, 0, 0, z=8, w=128, d=82)
-    s.warning(40, 16, 12, size=30)
+    # The card is refused: it shakes its head, and the sign comes up.
+    no = span(s.t, 0.14, 0.52)
+    side = 9 * math.sin(6 * math.pi * no) * (1 - no)
+    bank_card(s, side, -side, z=8, w=128, d=82)
+    size = away(s.t, (0.04, 0.12), (0.46, 0.62))
+    if size > 0.08:
+        s.warning(40, 16, 12, size=30 * size)
 
 
 @picture("paper")
@@ -736,7 +855,7 @@ def plan_ended(s):
     s.cy = 170
     face, side, line = s.quiet
 
-    def calendar(x, y, w, h, colours, head, cell, last, t):
+    def calendar(x, y, w, h, colours, head, cell, last, t, day=14, big=0.0):
         plane = s.panel(x, y, 0, rrect(-w / 2, 0, w / 2, h, 7), t, *colours)
         s.on(plane, rrect(-w / 2 + 1, h * 0.76, w / 2 - 1, h - 1, 6), head, fill=True)
         for k in (-1, 1):
@@ -744,12 +863,16 @@ def plan_ended(s):
         for r in range(3):
             for c in range(5):
                 u, v = -w * 0.40 + c * w * 0.172, h * 0.55 - r * h * 0.2
-                s.on(plane, rrect(u, v, u + w * 0.11, v + h * 0.11, 2), last if (r, c) == (2, 4) else cell, fill=True)
+                hit = r * 5 + c == day
+                grow = 2.4 * big if hit else 0
+                s.on(plane, rrect(u - grow, v - grow, u + w * 0.11 + grow, v + h * 0.11 + grow, 2), last if hit else cell, fill=True)
 
     for i, x, y in row(50, 5, 78):
         calendar(x, y, 62, 66, (face, side, line), mix(face, line, 0.5), mix(face, line, 0.35), mix(face, line, 0.35), 6)
     s.shadow(rrect(-50, 6, 50, 24), blur=7)
-    calendar(0, 8, 108, 108, (WHITE, STONE, INK), INK, "#DAD5CC", ORANGE, 12)
+    # Day after day, up to the last one
+    day = 14 if s.t < 0.06 else int(span(s.t, 0.08, 0.72) * 14)
+    calendar(0, 8, 108, 108, (WHITE, STONE, INK), INK, "#DAD5CC", ORANGE, 12, day, wave(span(s.t, 0.72, 0.88)))
 
 
 @picture("ink")
@@ -766,20 +889,90 @@ def system_alert(s):
     face, side, line = s.quiet
     for i, x, y in row(70, 4):
         rack(x, y, face, side, line, line)
-    rack(0, 0, WHITE, STONE, INK, INK, ORANGE)
-    s.warning(34, 40, 6, size=31, line=INK)
+    # The lamp goes out and on again, slowly, and the sign grows for a moment.
+    dark = 0.10 < s.t < 0.24 or 0.40 < s.t < 0.54
+    rack(0, 0, WHITE, STONE, INK, INK, None if dark else ORANGE)
+    s.warning(34, 40, 6, size=31 * (1 + 0.12 * (wave(span(s.t, 0.24, 0.42)) + wave(span(s.t, 0.54, 0.72)))), line=INK)
 
 
-def draw(name):
-    ground, paint = PICTURES[name]
+def still(name):
+    """The finished picture. Under 20 KB: Gmail lists a heavier one inside an email as an attachment."""
+    ground, paint, _ = PICTURES[name]
     scene = Scene(ground)
     paint(scene)
-    scene.save(name)
-    return name
+    for colours in (255, 192, 128, 96, 64, 48, 32):
+        data = io.BytesIO()
+        scene.small().quantize(colours, method=Image.Quantize.MAXCOVERAGE, kmeans=6, dither=Image.Dither.NONE).save(data, "PNG", optimize=True)
+        if len(data.getvalue()) < STILL_LIMIT:
+            break
+    for folder in (OUT, MOVING):  # also next to the moving one, for people who asked their device for less motion
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / f"{name}.png").write_bytes(data.getvalue())
+    return f"{name}.png: {len(data.getvalue()) / 1000:.1f} KB, {colours} colours"
+
+
+def write_gif(target, colours, frames, times):
+    """Pictures that share a palette, each saved as only the part that changed. Colour number COLOURS means "as before"."""
+    colours = bytes(colours).ljust(256 * 3, b"\0")
+    out = [b"GIF89a", struct.pack("<HHBBB", *frames[0].size, 0xF7, 0, 0), colours, b"\x21\xFF\x0BNETSCAPE2.0\x03\x01", struct.pack("<HB", ROUNDS - 1, 0)]
+    before = None
+    for frame, time in zip(frames, times):
+        place, part = (0, 0), frame
+        if before:
+            same = ImageChops.difference(before, frame).point([255] + [0] * 255)
+            box = ImageChops.invert(same).getbbox()
+            place, part = box[:2], frame.copy()
+            part.paste(COLOURS, (0, 0), same)
+            part = part.crop(box)
+        out += [b"\x21\xF9\x04", struct.pack("<BHBB", 0x05 if before else 0x04, time // 10, COLOURS if before else 0, 0)]
+        out += [b"\x2C", struct.pack("<HHHHB", *place, *part.size, 0), b"\x08"]
+        codes = io.BytesIO()
+        part.encoderinfo = {"interlace": 0}
+        ImageFile._save(part, codes, [ImageFile._Tile("gif", (0, 0, *part.size), 0, "L")])
+        out += [codes.getvalue(), b"\0"]
+        before = frame
+    target.write_bytes(b"".join(out) + b";")
+
+
+def moving(name):
+    """The same picture in motion, for the public website. It plays a few times, then rests on the finished picture."""
+    ground, paint, seconds = PICTURES[name]
+    count = round(seconds * 1000 / FRAME)
+    frames = []
+    for i in range(count + 1):
+        scene = Scene(ground, i / count if i < count else 0.0, 4)
+        paint(scene)
+        frames.append(scene.small())
+    # One palette for all frames, or the colours would shimmer.
+    picks = [frames[round(k * (count - 1) / 5)] for k in range(6)]
+    board = Image.new("RGB", (W * SAVED, H * SAVED * len(picks)))
+    for k, pick in enumerate(picks):
+        board.paste(pick, (0, k * H * SAVED))
+    # The big flat colours get places of their own in it: the ground has to be exactly the colour of the email behind it.
+    flat = [colour for _, colour in sorted(board.getcolors(board.width * board.height), reverse=True)[:FLAT]]
+    palette = board.quantize(COLOURS - FLAT, method=Image.Quantize.MAXCOVERAGE, kmeans=4, dither=Image.Dither.NONE)
+    colours = [*palette.getpalette("RGB")[:(COLOURS - FLAT) * 3], *(value for colour in flat for value in colour)]
+    shown, times = [], []
+    for frame in frames:
+        drawn, frame = frame, Image.frombytes("L", frame.size, frame.quantize(palette=palette, dither=Image.Dither.NONE).tobytes())
+        for k, colour in enumerate(flat):
+            red, green, blue = ImageChops.difference(drawn, Image.new("RGB", drawn.size, colour)).split()
+            frame.paste(COLOURS - FLAT + k, (0, 0), ImageChops.lighter(ImageChops.lighter(red, green), blue).point([255] + [0] * 255))
+        if shown and ImageChops.difference(shown[-1], frame).getbbox() is None:
+            times[-1] += FRAME
+        else:
+            shown.append(frame)
+            times.append(FRAME)
+    MOVING.mkdir(parents=True, exist_ok=True)
+    target = MOVING / f"{name}.gif"
+    write_gif(target, colours, shown, times)
+    return f"{name}.gif: {target.stat().st_size / 1000:.0f} KB, {len(shown)} frames"
 
 
 if __name__ == "__main__":
-    names = sys.argv[1:] or list(PICTURES)
-    with ProcessPoolExecutor(3) as pool:
-        for done in pool.map(draw, names):
-            print(f"{done}: {(OUT / f'{done}.png').stat().st_size / 1024:.0f} KB")
+    names = [name for name in sys.argv[1:] if name in PICTURES] or list(PICTURES)
+    jobs = [still] if "--still" in sys.argv else [moving] if "--moving" in sys.argv else [still, moving]
+    with ProcessPoolExecutor(4) as pool:
+        for job in jobs:
+            for done in pool.map(job, names):
+                print(done, flush=True)

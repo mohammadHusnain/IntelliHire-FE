@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 from django.core import mail
+from PIL import Image, ImageChops
 from django.test import override_settings
 
 from apps.common import email_design as design
@@ -25,6 +26,7 @@ BLOCKS = [
 ]
 
 
+MOVING = design.FOLDER.parents[4] / "frontend" / "public" / "email"
 ART = sorted(path.stem for path in (design.FOLDER / "art").glob("*.png"))
 
 
@@ -89,8 +91,40 @@ def test_nothing_in_the_message_is_downloaded():
 @pytest.mark.parametrize("name", ART)
 def test_every_picture_is_light_and_has_the_right_size(name):
     data = (design.FOLDER / "art" / f"{name}.png").read_bytes()
-    assert data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) < 45_000
+    assert data[:8] == b"\x89PNG\r\n\x1a\n" 
+    assert len(data) < 20_000  # Gmail lists a heavier picture as an attachment under the subject
     assert (int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")) == (1160, 464)
+
+
+@pytest.mark.skipif(not MOVING.is_dir(), reason="the website is not in this checkout")
+@pytest.mark.parametrize("name", ART)
+def test_every_picture_has_a_moving_one_on_the_website(name):
+    """It plays three times, and starts and ends finished: old Outlook only shows the first frame."""
+    path = MOVING / f"{name}.gif"
+    assert path.stat().st_size < 600_000 and (MOVING / f"{name}.png").read_bytes() == (design.FOLDER / "art" / f"{name}.png").read_bytes()
+    with Image.open(path) as moving:
+        assert moving.size == (1160, 464) and moving.n_frames > 5 and moving.info["loop"] == 2
+        first = moving.convert("RGB")
+        time = 0
+        for frame in range(moving.n_frames):
+            moving.seek(frame)
+            time += moving.info["duration"]
+        assert 3000 <= time <= 4500
+        assert ImageChops.difference(first, moving.convert("RGB")).getbbox() is None
+
+
+@pytest.mark.django_db
+def test_the_moving_picture_comes_from_the_website_and_is_not_attached(settings, django_capture_on_commit_callbacks):
+    settings.EMAIL_PICTURES_URL = "https://site.example/email"
+    message = composed(picture="verify")
+    assert 'src="https://site.example/email/verify.gif"' in message["html_body"]
+    assert '(prefers-reduced-motion: reduce)" srcset="https://site.example/email/verify.png"' in message["html_body"]
+    assert 'bgcolor="#0D0D0D" style="background:#0D0D0D;' in message["html_body"]  # its own ground, while it loads
+    assert "site.example" not in message["body"]
+    with django_capture_on_commit_callbacks(execute=True):
+        send_email_on_commit(to="user@example.com", subject="Hello", **message)
+    images = [part for part in mail.outbox[0].message().walk() if part.get_content_maintype() == "image"]
+    assert [image["Content-ID"] for image in images] == ["<intellihire-logo>"]
 
 
 def test_every_email_names_a_picture_that_exists_and_none_is_left_over():
