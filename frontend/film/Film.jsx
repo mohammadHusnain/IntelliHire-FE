@@ -28,7 +28,7 @@ export default function Film({ t, cut, caret }) {
       {seen(Talk, 14.6, 20.25)}
       <i
         className="f-dot"
-        style={{ left: dot.x - dot.w / 2, top: dot.y - dot.h / 2, width: dot.w, height: dot.h, background: `color-mix(in srgb, var(--orange), #E33B00 ${logo * 100}%)`, transform: `rotate(${dot.turn}rad) scale(${dot.stretch}, ${dot.squeeze})` }}
+        style={{ left: dot.x - dot.w / 2, top: dot.y - dot.h / 2, width: dot.w, height: dot.h, background: `color-mix(in srgb, var(--orange), #E5450C ${logo * 100}%)`, transform: `rotate(${dot.turn}rad) scale(${dot.stretch}, ${dot.squeeze})` }}
       />
       {seen(Chosen, 23.8, 25.2)}
       <Practise t={t} L={L} />

@@ -29,7 +29,7 @@ export const CUTS = {
 };
 
 /** The orange dot in the logo picture, as parts of its width. */
-export const logoDot = ({ logo: { x, y, w } }) => ({ x: x + w * 0.0526, y: y + w * 0.0411, w: w * 0.056, h: w * 0.056 });
+export const logoDot = ({ logo: { x, y, w } }) => ({ x: x + w * 0.052, y: y + w * 0.0412, w: w * 0.0545, h: w * 0.0545 });
 
 export const PUBLISH = { w: 300, h: 120 };
 
