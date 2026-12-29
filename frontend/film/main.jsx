@@ -4,6 +4,7 @@ import "@fontsource-variable/dm-sans";
 import "@/styles/fonts.css";
 import "@/components/landing/landing.css";
 import "./film.css";
+import logo from "@/assets/logo/logo.png";
 import Film from "./Film";
 import { CUTS } from "./layout";
 import { LENGTH } from "./time";
@@ -41,6 +42,10 @@ function carets({ role: { lines, x, y, size } }) {
 }
 
 await document.fonts.load('500 100px "DM Sans Variable"');
+// Ready before its scene, or the photograph is taken while the browser is still unpacking it.
+const picture = new Image();
+picture.src = logo;
+await picture.decode();
 const caret = carets(CUTS[cut]);
 const root = createRoot(document.getElementById("film"));
 
