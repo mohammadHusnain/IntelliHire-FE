@@ -17,6 +17,8 @@ _media = tempfile.mkdtemp(prefix="intellihire-test-media-")
 MEDIA_ROOT = os.path.join(_media, "public")
 PRIVATE_MEDIA_ROOT = os.path.join(_media, "private")
 
+EMAIL_PICTURES_URL = ""
+
 CELERY_TASK_ALWAYS_EAGER = True
 CELERY_TASK_EAGER_PROPAGATES = True
 AI_PROVIDER = "fake"
