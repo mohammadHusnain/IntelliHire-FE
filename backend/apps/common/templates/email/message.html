@@ -11,104 +11,183 @@
 <style>
   a { color: #B93A12; }
   @media (max-width: 620px) {
-    .outer { padding: 16px 12px 32px !important; }
-    .pad { padding-left: 22px !important; padding-right: 22px !important; }
-    .title { font-size: 23px !important; line-height: 30px !important; }
+    .outer { padding: 0 0 32px !important; }
+    .sheet { border-radius: 0 !important; border-left: 0 !important; border-right: 0 !important; border-top: 0 !important; }
+    .pad { padding-left: 20px !important; padding-right: 20px !important; }
+    .title { font-size: 26px !important; line-height: 32px !important; }
     .btn { width: 100% !important; }
     .btn a { display: block !important; }
-    .code { font-size: 32px !important; letter-spacing: 7px !important; }
+    .code { font-size: 34px !important; letter-spacing: 8px !important; }
     .label { width: 104px !important; }
+    .tile { padding-left: 12px !important; padding-right: 8px !important; }
+    .stage { font-size: 12px !important; line-height: 16px !important; }
   }
 </style>
 </head>
-<body style="margin:0;padding:0;background:#FAFAF8;-webkit-text-size-adjust:100%;">
-<div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:#FAFAF8;">{{ preview }}{% for _ in "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" %}&#847;&zwnj;&nbsp;{% endfor %}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FAFAF8" style="background:#FAFAF8;">
-<tr><td class="outer" align="center" style="padding:36px 16px 44px;">
+<body style="margin:0;padding:0;background:#F1EFEA;-webkit-text-size-adjust:100%;">
+<div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:#F1EFEA;">{{ preview }}{% for _ in "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" %}&#847;&zwnj;&nbsp;{% endfor %}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F1EFEA" style="background:#F1EFEA;">
+<tr><td class="outer" align="center" style="padding:32px 16px 44px;">
 <!--[if mso]><table role="presentation" width="580" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px;margin:0 auto;font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0D0D0D;">
 
-<tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border:1px solid #ECEAE8;border-radius:16px;">
+<tr><td class="sheet" bgcolor="#FFFFFF" style="background:#FFFFFF;border:1px solid #E4E0D8;border-radius:18px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 
-<tr><td class="pad" style="padding:26px 40px 22px;border-bottom:1px solid #ECEAE8;">
-<img src="{{ logo }}" width="140" alt="IntelliHire" style="display:block;width:140px;height:auto;border:0;outline:none;font-size:20px;line-height:40px;font-weight:700;color:#0D0D0D;">
+<tr><td class="pad" style="padding:20px 36px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td valign="middle"><img src="{{ logo }}" width="128" alt="IntelliHire" style="display:block;width:128px;height:auto;border:0;outline:none;font-size:20px;line-height:36px;font-weight:700;color:#0D0D0D;"></td>
+{% if company %}<td align="right" valign="middle" style="padding-left:16px;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="right"><tr>
+<td valign="middle" style="font-size:14px;line-height:18px;font-weight:500;color:#0D0D0D;text-align:right;word-break:break-word;">{{ company.name }}</td>
+<td width="10" style="width:10px;font-size:1px;line-height:1px;">&nbsp;</td>
+<td width="30" valign="middle" style="width:30px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="30" height="30" align="center" valign="middle" bgcolor="{{ company.mark.ground }}" style="width:30px;height:30px;background:{{ company.mark.ground }};border-radius:8px;font-size:14px;line-height:30px;font-weight:600;color:{{ company.mark.ink }};">{{ company.mark.letter }}</td></tr></table></td>
+</tr></table>
+</td>{% endif %}
+</tr></table>
 </td></tr>
-
-<tr><td class="pad" style="padding:32px 40px 0;">
-<h1 class="title" style="margin:0;font-size:26px;line-height:34px;font-weight:600;letter-spacing:-0.3px;color:#0D0D0D;">{{ heading }}</h1>
-<p style="margin:18px 0 0;font-size:16px;line-height:26px;color:#0D0D0D;">{{ greeting }}</p>
+{% if picture %}
+<tr><td style="font-size:0;line-height:0;"><img src="{{ picture }}" width="578" alt="" style="display:block;width:100%;max-width:578px;height:auto;border:0;outline:none;"></td></tr>
+{% endif %}
+<tr><td class="pad" style="padding:{% if picture %}32px{% else %}12px{% endif %} 36px 0;">
+<h1 class="title" style="margin:0;font-size:30px;line-height:37px;font-weight:600;letter-spacing:-0.7px;color:#0D0D0D;word-break:break-word;">{{ heading }}</h1>
+<p style="margin:16px 0 0;font-size:16px;line-height:26px;font-weight:500;color:#0D0D0D;word-break:break-word;">{{ greeting }}</p>
 </td></tr>
 {% for block in blocks %}
 {% if block.kind == "text" %}
-<tr><td class="pad" style="padding:{{ block.gap|default:0 }}px 40px 0;">{% for paragraph in block.paragraphs %}
-<p style="margin:12px 0 0;font-size:16px;line-height:26px;color:#44403C;">{{ paragraph|linebreaksbr }}</p>{% endfor %}
+<tr><td class="pad" style="padding:{{ block.gap|default:0 }}px 36px 0;">{% for paragraph in block.paragraphs %}
+<p style="margin:10px 0 0;font-size:16px;line-height:26px;color:#44403C;word-break:break-word;">{{ paragraph|linebreaksbr }}</p>{% endfor %}
 </td></tr>
 {% elif block.kind == "button" %}
-<tr><td class="pad" style="padding:26px 40px 0;">
+<tr><td class="pad" style="padding:24px 36px 0;">
 <table role="presentation" class="btn" cellpadding="0" cellspacing="0" border="0"><tr>
-<td class="btn" align="center" bgcolor="#FF5A1F" style="background:#FF5A1F;border-radius:10px;"><a href="{{ block.url }}" target="_blank" style="display:inline-block;padding:14px 26px;font-size:16px;line-height:20px;font-weight:600;color:#0D0D0D;text-decoration:none;border-radius:10px;">{{ block.label }}</a></td>
+<td class="btn" align="center" bgcolor="#FF5A1F" style="background:#FF5A1F;border-radius:12px;"><a href="{{ block.url }}" target="_blank" style="display:inline-block;padding:16px 30px;font-size:16px;line-height:20px;font-weight:600;color:#0D0D0D;text-decoration:none;border-radius:12px;">{{ block.label }}</a></td>
 </tr></table>
-<p style="margin:16px 0 0;font-size:13px;line-height:20px;color:#6B6560;">If the button does not work, copy this link into your browser:<br><a href="{{ block.url }}" target="_blank" style="color:#B93A12;text-decoration:underline;word-break:break-all;">{{ block.url }}</a></p>
 </td></tr>
 {% elif block.kind == "code" %}
-<tr><td class="pad" style="padding:24px 40px 0;">
+<tr><td class="pad" style="padding:24px 36px 0;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-<td class="code" align="center" bgcolor="#0D0D0D" style="background:#0D0D0D;border-radius:12px;padding:24px 12px 24px 22px;font-size:38px;line-height:44px;font-weight:600;letter-spacing:10px;color:#FFFFFF;">{{ block.value }}</td>
+<td align="center" bgcolor="#0D0D0D" style="background:#0D0D0D;border-radius:14px;padding:26px 12px {% if block.hint %}20px{% else %}26px{% endif %};">
+<p class="code" style="margin:0;padding-left:12px;font-size:42px;line-height:48px;font-weight:600;letter-spacing:12px;color:#FFFFFF;">{{ block.value }}</p>{% if block.hint %}
+<p style="margin:8px 0 0;font-size:14px;line-height:20px;color:#B8B2A8;">{{ block.hint }}</p>{% endif %}
+</td></tr></table>
+</td></tr>
+{% elif block.kind == "tiles" and block.rows %}
+<tr><td class="pad" style="padding:24px 36px 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F7F5F2" style="background:#F7F5F2;border-radius:14px;"><tr>{% for row in block.rows %}
+<td class="tile" width="{{ block.share }}%" valign="top" style="width:{{ block.share }}%;padding:16px 12px 16px 20px;{% if not forloop.first %}border-left:1px solid #E4E0D8;{% endif %}">
+<p style="margin:0;font-size:13px;line-height:18px;color:#6B6560;">{{ row.label }}</p>
+<p style="margin:4px 0 0;font-size:16px;line-height:22px;font-weight:600;color:#0D0D0D;word-break:break-word;">{{ row.value }}</p>
+</td>{% endfor %}
 </tr></table>
 </td></tr>
-{% elif block.kind == "facts" and block.rows %}
-<tr><td class="pad" style="padding:26px 40px 0;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #ECEAE8;">{% for row in block.rows %}
-<tr>
-<td class="label" width="150" valign="top" style="width:150px;padding:11px 12px 11px 0;border-bottom:1px solid #ECEAE8;font-size:14px;line-height:22px;color:#6B6560;">{{ row.label }}</td>
-<td valign="top" style="padding:11px 0;border-bottom:1px solid #ECEAE8;font-size:14px;line-height:22px;font-weight:500;color:#0D0D0D;word-break:break-word;">{{ row.value }}</td>
-</tr>{% endfor %}
+{% elif block.kind == "ticket" %}
+<tr><td class="pad" style="padding:24px 36px 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0D0D0D" style="background:#0D0D0D;border-radius:14px;">
+<tr><td colspan="{{ block.rows|length|default:1 }}" style="padding:22px 24px 20px;">
+<p style="margin:0;font-size:22px;line-height:28px;font-weight:600;letter-spacing:-0.3px;color:#FFFFFF;word-break:break-word;">{{ block.title }}</p>
+<p style="margin:4px 0 0;font-size:15px;line-height:22px;color:#D3CDC3;word-break:break-word;">{{ block.subtitle }}</p>
+</td></tr>{% if block.rows %}
+<tr>{% for row in block.rows %}
+<td valign="top" style="padding:16px 12px 20px {% if forloop.first %}24px{% else %}8px{% endif %};border-top:2px dashed #46413D;">
+<p style="margin:0;font-size:13px;line-height:18px;color:#B8B2A8;">{{ row.label }}</p>
+<p style="margin:3px 0 0;font-size:15px;line-height:21px;font-weight:600;color:#FFFFFF;word-break:break-word;">{{ row.value }}</p>
+</td>{% endfor %}
+</tr>{% endif %}
 </table>
 </td></tr>
+{% elif block.kind == "card" %}
+<tr><td class="pad" style="padding:24px 36px 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #E4E0D8;border-radius:14px;">
+<tr><td style="padding:18px 20px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td width="44" valign="{% if block.rows or block.headline or block.body %}top{% else %}middle{% endif %}" style="width:44px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="44" height="44" align="center" valign="middle" bgcolor="{{ block.mark.ground }}" style="width:44px;height:44px;background:{{ block.mark.ground }};border-radius:11px;font-size:19px;line-height:44px;font-weight:600;color:{{ block.mark.ink }};">{{ block.mark.letter }}</td></tr></table></td>
+<td valign="middle" style="padding-left:14px;">
+<p style="margin:0;font-size:17px;line-height:23px;font-weight:600;color:#0D0D0D;word-break:break-word;">{{ block.name }}</p>{% if block.about %}
+<p style="margin:1px 0 0;font-size:14px;line-height:20px;color:#6B6560;word-break:break-word;">{{ block.about }}</p>{% endif %}
+</td>{% if block.chip %}
+<td align="right" valign="middle" style="padding-left:10px;"><span style="display:inline-block;white-space:nowrap;padding:5px 11px;background:#FFE6D9;border-radius:8px;font-size:13px;line-height:18px;font-weight:600;color:#8A2A08;">{{ block.chip }}</span></td>{% endif %}
+</tr></table>
+</td></tr>{% if block.headline or block.body %}
+<tr><td style="padding:16px 20px 18px;border-top:1px solid #E4E0D8;">{% if block.headline %}
+<p style="margin:0;font-size:18px;line-height:25px;font-weight:600;color:#0D0D0D;word-break:break-word;">{{ block.headline }}</p>{% endif %}{% if block.body %}
+<p style="margin:{% if block.headline %}6px{% else %}0{% endif %} 0 0;font-size:15px;line-height:24px;color:#44403C;word-break:break-word;">{{ block.body|linebreaksbr }}</p>{% endif %}
+</td></tr>{% endif %}{% for row in block.rows %}
+<tr><td style="padding:0 20px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #ECEAE8;"><tr>
+<td class="label" width="150" valign="top" style="width:150px;padding:11px 12px 11px 0;font-size:14px;line-height:22px;color:#6B6560;">{{ row.label }}</td>
+<td valign="top" style="padding:11px 0;font-size:14px;line-height:22px;font-weight:500;color:#0D0D0D;word-break:break-word;">{{ row.value }}</td>
+</tr></table>
+</td></tr>{% endfor %}
+</table>
+</td></tr>
+{% elif block.kind == "deadline" %}
+<tr><td class="pad" style="padding:24px 36px 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td width="68" valign="middle" style="width:68px;">
+<table role="presentation" width="68" cellpadding="0" cellspacing="0" border="0" style="width:68px;border:1px solid #0D0D0D;border-radius:12px;">
+<tr><td align="center" bgcolor="#FF5A1F" style="background:#FF5A1F;border-radius:11px 11px 0 0;border-bottom:1px solid #0D0D0D;padding:4px 0;font-size:13px;line-height:18px;font-weight:600;color:#0D0D0D;">{{ block.month }}</td></tr>
+<tr><td align="center" style="padding:5px 0 7px;font-size:28px;line-height:34px;font-weight:600;letter-spacing:-0.5px;color:#0D0D0D;">{{ block.day }}</td></tr>
+</table>
+</td>
+<td valign="middle" style="padding-left:18px;">
+<p style="margin:0;font-size:14px;line-height:20px;color:#6B6560;">{{ block.label }}</p>
+<p style="margin:1px 0 0;font-size:18px;line-height:25px;font-weight:600;color:#0D0D0D;">{{ block.date }}</p>{% if block.detail %}
+<p style="margin:1px 0 0;font-size:14px;line-height:20px;color:#6B6560;">{{ block.detail }}</p>{% endif %}
+</td></tr></table>
+</td></tr>
+{% elif block.kind == "stages" %}
+<tr><td class="pad" style="padding:30px 36px 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>{% for row in block.rows %}
+<td width="{{ block.share }}%" valign="top" style="width:{{ block.share }}%;padding-right:{% if forloop.last %}0{% else %}8px{% endif %};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td height="6" bgcolor="{% if row.state == "current" %}#FF5A1F{% elif row.state == "done" %}#0D0D0D{% else %}#E4E0D8{% endif %}" style="height:6px;background:{% if row.state == "current" %}#FF5A1F{% elif row.state == "done" %}#0D0D0D{% else %}#E4E0D8{% endif %};border-radius:3px;font-size:1px;line-height:1px;">&nbsp;</td></tr></table>
+<p class="stage" style="margin:10px 0 0;font-size:14px;line-height:19px;font-weight:{% if row.state == "current" %}600{% else %}500{% endif %};color:{% if row.state == "current" or row.state == "done" %}#0D0D0D{% else %}#6B6560{% endif %};">{{ row.label }}</p>
+<p class="stage" style="margin:2px 0 0;font-size:13px;line-height:18px;color:{% if row.state == "current" %}#B93A12{% else %}#6B6560{% endif %};">{{ row.word }}</p>
+</td>{% endfor %}
+</tr></table>
+</td></tr>
 {% elif block.kind == "steps" %}
-<tr><td class="pad" style="padding:28px 40px 0;">
-<h2 style="margin:0 0 4px;font-size:16px;line-height:24px;font-weight:600;color:#0D0D0D;">{{ block.title }}</h2>
+<tr><td class="pad" style="padding:32px 36px 0;">
+<h2 style="margin:0 0 4px;font-size:18px;line-height:25px;font-weight:600;color:#0D0D0D;">{{ block.title }}</h2>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{% for item in block.items %}
 <tr>
-<td width="28" valign="top" style="width:28px;padding:8px 0 0;font-size:15px;line-height:24px;font-weight:600;color:#B93A12;">{{ forloop.counter }}</td>
-<td valign="top" style="padding:8px 0 0;font-size:15px;line-height:24px;color:#44403C;">{{ item }}</td>
+<td width="42" valign="top" style="width:42px;padding:10px 0 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="28" height="28" align="center" valign="middle" bgcolor="#FFE6D9" style="width:28px;height:28px;background:#FFE6D9;border-radius:14px;font-size:14px;line-height:28px;font-weight:600;color:#8A2A08;">{{ forloop.counter }}</td></tr></table></td>
+<td valign="top" style="padding:12px 0 0;font-size:15px;line-height:24px;color:#44403C;">{{ item }}</td>
 </tr>{% endfor %}
 </table>
 </td></tr>
 {% elif block.kind == "quote" and block.value %}
-<tr><td class="pad" style="padding:26px 40px 0;">
+<tr><td class="pad" style="padding:24px 36px 0;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-<td bgcolor="#FFF0E9" style="background:#FFF0E9;border-radius:12px;padding:18px 20px;">
-<p style="margin:0;font-size:14px;line-height:22px;font-weight:600;color:#0D0D0D;">{{ block.title }}</p>
-<p style="margin:4px 0 0;font-size:15px;line-height:24px;color:#44403C;word-break:break-word;">{{ block.value|linebreaksbr }}</p>
+<td bgcolor="#FFF0E9" style="background:#FFF0E9;border-radius:14px;padding:18px 22px;">
+<p style="margin:0;font-size:14px;line-height:20px;color:#8A2A08;">{{ block.title }}</p>
+<p style="margin:4px 0 0;font-size:16px;line-height:25px;font-weight:500;color:#0D0D0D;word-break:break-word;">{{ block.value|linebreaksbr }}</p>
 </td></tr></table>
 </td></tr>
 {% elif block.kind == "links" %}
-<tr><td class="pad" style="padding:24px 40px 0;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #ECEAE8;">{% for row in block.rows %}
-<tr><td style="padding:16px 0;border-bottom:1px solid #ECEAE8;">
-<p style="margin:0;font-size:16px;line-height:24px;font-weight:600;color:#0D0D0D;">{{ row.title }}</p>
+{% for row in block.rows %}<tr><td class="pad" style="padding:{% if forloop.first %}24px{% else %}12px{% endif %} 36px 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #E4E0D8;border-radius:14px;"><tr><td style="padding:18px 20px 20px;">
+<p style="margin:0;font-size:17px;line-height:24px;font-weight:600;color:#0D0D0D;word-break:break-word;">{{ row.title }}</p>
 <p style="margin:2px 0 0;font-size:14px;line-height:22px;color:#6B6560;">{{ row.detail }}</p>
-<p style="margin:8px 0 0;font-size:15px;line-height:24px;font-weight:600;"><a href="{{ row.url }}" target="_blank" style="color:#B93A12;text-decoration:underline;">{{ block.label }}</a></p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:14px;"><tr><td bgcolor="#FFFFFF" style="border:1px solid #0D0D0D;border-radius:10px;"><a href="{{ row.url }}" target="_blank" style="display:inline-block;padding:10px 18px;font-size:15px;line-height:20px;font-weight:600;color:#0D0D0D;text-decoration:none;">{{ block.label }}</a></td></tr></table>
+</td></tr></table>
 </td></tr>{% endfor %}
-</table>
-</td></tr>
 {% elif block.kind == "note" %}
-<tr><td class="pad" style="padding:26px 40px 0;">
+<tr><td class="pad" style="padding:{% if block.close %}14px{% else %}30px{% endif %} 36px 0;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-<td bgcolor="#F5F4F1" style="background:#F5F4F1;border-radius:12px;padding:18px 20px;">
+<td style="{% if not block.close %}border-top:1px solid #E4E0D8;padding-top:20px;{% endif %}">
 <p style="margin:0;font-size:14px;line-height:22px;font-weight:600;color:#0D0D0D;">{{ block.title }}</p>
-<p style="margin:4px 0 0;font-size:14px;line-height:22px;color:#57534E;">{{ block.body }}</p>
+<p style="margin:2px 0 0;font-size:14px;line-height:22px;color:#6B6560;word-break:break-word;">{{ block.body }}</p>
 </td></tr></table>
 </td></tr>
 {% endif %}
 {% endfor %}
-<tr><td style="padding:0 0 38px;font-size:1px;line-height:1px;">&nbsp;</td></tr>
+<tr><td style="padding:0 0 36px;font-size:1px;line-height:1px;">&nbsp;</td></tr>
 </table>
 </td></tr>
 
-<tr><td class="pad" style="padding:22px 40px 0;font-size:13px;line-height:20px;color:#6B6560;">
+<tr><td class="pad" style="padding:22px 36px 0;font-size:13px;line-height:20px;color:#6B6560;word-break:break-word;">{% if button %}
+<p style="margin:0 0 10px;">If the button does not work, copy this link into your browser:<br><a href="{{ button.url }}" target="_blank" style="color:#6B6560;text-decoration:underline;word-break:break-all;">{{ button.url }}</a></p>{% endif %}
 <p style="margin:0;">{{ reason }}</p>{% if support %}
 <p style="margin:6px 0 0;">{{ help_line }} Write to <a href="mailto:{{ support }}" style="color:#6B6560;text-decoration:underline;">{{ support }}</a></p>{% endif %}
 <p style="margin:14px 0 0;">{{ sender }} &copy; {{ year }} IntelliHire</p>

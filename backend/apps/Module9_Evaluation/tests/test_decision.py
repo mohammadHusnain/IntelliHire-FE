@@ -50,11 +50,19 @@ class TestRecording:
             assert private not in email.body_text, private
         assert HRDecision.objects.get().notified_candidate is True
 
-    @pytest.mark.parametrize("decision, phrase", [("selected", "pleased to let you know"), ("on_hold", "on hold")])
-    def test_each_decision_has_its_own_plain_wording(self, clients, application, decision, phrase, django_capture_on_commit_callbacks):
+    @pytest.mark.parametrize(
+        "decision, phrase, picture",
+        [
+            ("selected", "pleased to let you know", "decision-selected"),
+            ("on_hold", "on hold", "decision-on-hold"),
+            ("rejected", "decided not to move forward", "decision-letter"),
+        ],
+    )
+    def test_each_decision_has_its_own_plain_wording_and_picture(self, clients, application, decision, phrase, picture, django_capture_on_commit_callbacks):
         with django_capture_on_commit_callbacks(execute=True):
             decide(clients[MemberRole.ADMIN], application, decision)
-        assert phrase in OutboundEmail.objects.get(kind="application_decision").body_text
+        email = OutboundEmail.objects.get(kind="application_decision")
+        assert phrase in email.body_text and f'src="cid:intellihire-{picture}"' in email.body_html
 
     def test_notify_false_sends_nothing(self, clients, application, django_capture_on_commit_callbacks):
         with django_capture_on_commit_callbacks(execute=True):

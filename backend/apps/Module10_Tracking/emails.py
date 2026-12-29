@@ -17,6 +17,7 @@ def send_tracking_links(email, entries):
         kind="tracking_links",
         sensitive=True,
         **compose(
+            picture="tracking",
             heading="Your application links",
             preview="Follow each of your applications, no account needed.",
             blocks=[
@@ -40,6 +41,7 @@ def send_interview_reminder(session, raw_token):
         sensitive=True,
         related=session,
         **compose(
+            picture="interview-reminder",
             heading="Your interview is still waiting",
             name=application.full_name,
             preview=f"Please start before {when(session.expires_at)}.",
@@ -48,7 +50,7 @@ def send_interview_reminder(session, raw_token):
                 *interview_blocks(session, raw_token),
                 note("Use this link", "It replaces the one in the earlier email. It is private, please do not share it."),
             ],
-            company=company,
+            company=application.job.company,
             reason=f"You received this email because {company} invited you to an interview.",
         ),
     )

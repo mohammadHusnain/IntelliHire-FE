@@ -1,4 +1,4 @@
-from apps.common.email_design import button, compose, facts, note, site_url, text, when
+from apps.common.email_design import button, compose, note, site_url, stages, text, ticket, when
 from apps.common.mail import send_email_on_commit
 
 
@@ -21,21 +21,18 @@ def send_application_received(application, raw_tracking_token=""):
         sensitive=bool(raw_tracking_token),
         related=application,
         **compose(
+            picture="application-received",
             heading="We received your application",
             name=application.full_name,
             preview=f"{job.title} at {company}. Your reference is {application.reference}.",
             blocks=[
                 text(f"Thank you for applying for {job.title} at {company}. Your application has reached the recruiting team."),
-                facts(
-                    ("Role", job.title),
-                    ("Company", company),
-                    ("Reference", application.reference),
-                    ("Submitted", when(application.submitted_at)),
-                ),
+                ticket(job.title, company, ("Reference", application.reference), ("Submitted", when(application.submitted_at))),
+                stages(("CV review", "current"), ("Screening interview", "waiting"), ("Technical interview", "waiting"), ("Decision", "waiting")),
                 text("Keep the reference number if you need to contact the company about your application."),
                 *(follow if raw_tracking_token else []),
             ],
-            company=company,
+            company=job.company,
             reason=f"You received this email because you applied for a job at {company}.",
         ),
     )
