@@ -123,9 +123,9 @@ MAX_REQUEST_BYTES = 12 * 1024 * 1024
 
 FRONTEND_URL = env("FRONTEND_URL").rstrip("/")
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="IntelliHire <no-reply@localhost>")
-# Where the moving email pictures (frontend/public/email) are public, for example https://the-website/email.
-# Empty: a still picture travels inside each email instead.
-EMAIL_PICTURES_URL = env("EMAIL_PICTURES_URL", default="").rstrip("/")
+# Where the moving email pictures (frontend/public/email) are public. Set it to nothing to put a still picture inside
+# each email instead.
+EMAIL_PICTURES_URL = env("EMAIL_PICTURES_URL", default="https://intelli-hire-fe.vercel.app/email").rstrip("/")
 
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=["http://localhost:5173"])
 CORS_ALLOW_CREDENTIALS = False
