@@ -13,7 +13,7 @@ from apps.Module6_CVAnalysis.models import CVAnalysis, JobScreeningConfig
 
 from ..models import InterviewSession
 from ..services import invite as invite_service
-from ..services import links
+from ..services import links, notices
 
 pytestmark = pytest.mark.django_db
 URL = "/api/applications/{}/interviews/"
@@ -56,6 +56,30 @@ class TestInvite:
         assert email.to_email == application.email and email.sensitive is True
         assert f"{settings.FRONTEND_URL}/interview/{fixed_token}" in email.body_text
         assert "Backend Developer" in email.subject and "minutes" in email.body_text and "AI" in email.body_text
+        assert 'src="cid:intellihire-interview-' in email.body_html and application.job.company.name in email.body_html
+
+    @pytest.mark.parametrize(
+        "kind, before, line",
+        [
+            ("screening", None, "CV review: done\nScreening interview: now\nTechnical interview: later\nDecision: later"),
+            ("technical", "completed", "CV review: done\nScreening interview: done\nTechnical interview: now\nDecision: later"),
+            ("technical", "expired", "CV review: done\nScreening interview: skipped\nTechnical interview: now\nDecision: later"),
+        ],
+    )
+    def test_the_email_shows_the_stage_the_application_is_at(self, application, session_factory, kind, before, line):
+        if before:
+            session_factory(application, status=before)
+        session = session_factory(application, kind=kind)
+        notices.send_invitation(session, session.raw_token)
+        email = OutboundEmail.objects.get(kind="interview_invitation")
+        assert line in email.body_text and f"You are invited to a {kind} interview" in email.body_html
+
+    @pytest.mark.parametrize("live, picture", [(True, "interview-technical"), (False, "interview-written")])
+    def test_the_picture_shows_how_the_interview_is_done(self, application, session_factory, monkeypatch, live, picture):
+        monkeypatch.setattr(notices, "is_call", lambda session: live)
+        session = session_factory(application, kind="technical")
+        notices.send_invitation(session, session.raw_token)
+        assert f'src="cid:intellihire-{picture}"' in OutboundEmail.objects.get(kind="interview_invitation").body_html
 
     def test_a_candidate_with_an_account_is_also_notified_without_the_link(self, clients, application, user_factory, fixed_token):
         candidate = user_factory()

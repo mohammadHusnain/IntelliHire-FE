@@ -7,7 +7,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.common.choices import UserRole, UserStatus
-from apps.common.email_design import button, compose, facts, quote, site_url, text, when
+from apps.common.email_design import button, compose, site_url, text, ticket, when
 
 from .models import AIRequestLog, AIRequestStatus, AlertKind, AlertSeverity, EmailStatus, OutboundEmail, SystemAlert
 from .outbox import send_email
@@ -46,12 +46,12 @@ def _notify_admins(alert):
         subject=f"[IntelliHire] {alert.get_kind_display()}",
         kind="system_alert",
         **compose(
+            picture="system-alert",
             heading="IntelliHire needs your attention",
             preview=alert.message,
             blocks=[
                 text("A critical system alert was raised."),
-                quote(alert.get_kind_display(), alert.message),
-                facts(("Severity", alert.get_severity_display()), ("Raised", when(alert.created_at))),
+                ticket(alert.get_kind_display(), alert.message, ("Severity", alert.get_severity_display()), ("Raised", when(alert.created_at))),
                 button("Open the admin dashboard", site_url("/admin/dashboard")),
             ],
             reason="You received this email because you are a platform administrator of IntelliHire.",

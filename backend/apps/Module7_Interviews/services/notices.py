@@ -1,10 +1,11 @@
 """Who hears about what: HR notifications and the candidate's invitation. Ids and codes only in payloads and events."""
 from apps.common.choices import MemberRole, UserStatus
-from apps.common.email_design import button, compose, facts, note, steps, text, when
+from apps.common.email_design import button, compose, deadline, note, stages, steps, text, tiles, when
 from apps.common.mail import send_email_on_commit
 from apps.Module2_CompanyManagement.models import CompanyMember
 from apps.Module5_Foundation.notifications import notify, notify_many
 
+from ..models import FINISHED_STATUSES, SessionKind
 from .links import interview_url
 
 NOTIFY_ROLES = (MemberRole.ADMIN, MemberRole.HR_MANAGER, MemberRole.RECRUITER)
@@ -52,34 +53,46 @@ def notify_hr(session, kind, title, body=""):
     )  # fmt: skip
 
 
+def is_call(session):
+    from .kinds import rules_for
+
+    return getattr(rules_for(session.kind), "live", False)
+
+
+def _stages(session):
+    """The same four stages the candidate sees on the tracking page, seen from this interview."""
+    technical = session.kind == SessionKind.TECHNICAL
+    screened = technical and session.application.interviews.filter(kind=SessionKind.SCREENING, status__in=FINISHED_STATUSES).exists()
+    return stages(
+        ("CV review", "done"),
+        ("Screening interview", ("done" if screened else "skipped") if technical else "current"),
+        ("Technical interview", "current" if technical else "waiting"),
+        ("Decision", "waiting"),
+    )
+
+
 def interview_blocks(session, raw_token):
     """What a candidate needs before starting, the same in the invitation and in the reminder."""
-    from .kinds import rules_for
 
     minutes = estimated_minutes(session)
     length = f"about {minutes} minute{'' if minutes == 1 else 's'}"
-    if getattr(rules_for(session.kind), "live", False):
+    if is_call(session):
         format_name, how = "Spoken call", [
             "You talk with an AI interviewer. Speak naturally and it replies out loud.",
             f"It takes {length} and ends by itself when the time is up.",
-            "You need a working microphone and a quiet place. Headphones help. You do not need an account.",
+            "You need a working microphone and a quiet place. Headphones help.",
             "What you say is transcribed for the hiring team. A person reviews the result.",
         ]
     else:
         format_name, how = f"{session.question_target} written questions", [
             "You read each question and type your answer.",
             f"It takes {length}. You can pause and come back with the same link.",
-            "You do not need an account.",
         ]
     return [
+        deadline("Please start before", session.expires_at),
+        tiles(("Format", format_name), ("Time needed", length.capitalize()), ("Account", "Not needed")),
         button("Start the interview", interview_url(raw_token)),
-        facts(
-            ("Role", session.role_title),
-            ("Company", session.application.job.company.name),
-            ("Format", format_name),
-            ("Time needed", length.capitalize()),
-            ("Please start before", when(session.expires_at)),
-        ),
+        _stages(session),
         steps("How it works", *how),
     ]
 
@@ -96,7 +109,8 @@ def send_invitation(session, raw_token):
         sensitive=True,
         related=session,
         **compose(
-            heading="Your interview invitation",
+            picture=f"interview-{session.kind}" if is_call(session) else "interview-written",
+            heading=f"You are invited to a {kind} interview",
             name=application.full_name,
             preview=f"{session.role_title} at {company}. Please start before {when(session.expires_at)}.",
             blocks=[
@@ -105,7 +119,7 @@ def send_invitation(session, raw_token):
                 note("How AI is used", AI_DISCLAIMER),
                 note("Keep this link private", "It opens your interview. Please do not share it."),
             ],
-            company=company,
+            company=application.job.company,
             reason=f"You received this email because you applied for a job at {company}.",
         ),
     )

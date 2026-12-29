@@ -12,7 +12,7 @@ from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
 
-from apps.common.email_design import attach_logo
+from apps.common.email_design import attach_pictures
 
 from .models import EmailStatus, OutboundEmail
 from .sanitize import clean_text
@@ -124,7 +124,7 @@ def deliver(email_id):
         message = EmailMultiAlternatives(email.subject, email.body_text, settings.DEFAULT_FROM_EMAIL, [email.to_email])
         if email.body_html:
             message.attach_alternative(email.body_html, "text/html")
-            attach_logo(message, email.body_html)
+            attach_pictures(message, email.body_html)
         _send(message)
     except Exception as exc:  # noqa: BLE001 - classified below; delivery errors never propagate
         return _failed(email, exc)
